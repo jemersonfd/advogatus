@@ -39,6 +39,7 @@ export default async function EmailConfigPage({ searchParams }: Props) {
           <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma empresa cadastrada.</p>
         ) : (
           <EmailConfigForm
+            key={selectedCompanyId}
             companies={companies}
             selectedCompanyId={selectedCompanyId}
             initial={config}

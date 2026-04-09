@@ -65,8 +65,6 @@ export async function saveEmailConfig(
     parsed = r.data;
   }
 
-  const existing = await prisma.emailConfig.findUnique({ where: { companyId } });
-
   if (parsed.provider === "SMTP") {
     await prisma.emailConfig.upsert({
       where: { companyId },
