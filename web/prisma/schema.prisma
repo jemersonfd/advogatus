@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -27,13 +27,13 @@ model User {
   email           String    @unique
   username        String    @unique
   oab             String?
-  /// Tom suave na agenda (chave: sky | mint | rose | …); só relevante para colaboradores.
+  /// Tom suave na agenda (chave: sky | mint | rose | ...); so relevante para colaboradores.
   agendaColor     String?
   passwordHash    String
   name            String
   /// ADMIN | MANAGER | USER
   role            String    @default("USER")
-  /// Admin da plataforma não possui escritório vinculado.
+  /// Admin da plataforma nao possui escritorio vinculado.
   companyId       String?
   company         Company?  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   acceptedTermsAt DateTime?
@@ -62,7 +62,7 @@ model Process {
   id        String   @id @default(cuid())
   title     String
   number    String?
-  status    String   @default("ACTIVE") // ACTIVE | ARCHIVED
+  status    String   @default("ACTIVE")
   companyId String
   company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
@@ -89,7 +89,7 @@ model Deadline {
   updatedAt DateTime @updatedAt
 }
 
-/// Configuração global de e-mail (Admin). Uma linha singleton.
+/// Configuracao global de e-mail (Admin). Uma linha singleton.
 model EmailConfig {
   id               String        @id @default("default")
   /// SMTP | GMAIL_OAUTH
@@ -97,7 +97,7 @@ model EmailConfig {
   smtpHost         String?
   smtpPort         Int?
   smtpUser         String?
-  smtpPassword     String? // em produção: criptografar ou usar secret manager
+  smtpPassword     String?
   smtpSecure       Boolean       @default(true)
   gmailClientId    String?
   gmailClientSecret String?
