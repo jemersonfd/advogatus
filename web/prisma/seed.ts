@@ -73,6 +73,22 @@ async function main() {
     },
   });
 
+  // Cliente de demonstracao (role=CLIENT, sem e-mail obrigatorio)
+  const clientExists = await prisma.user.findUnique({ where: { username: "cliente.alpha" } });
+  if (!clientExists) {
+    await prisma.user.create({
+      data: {
+        username: "cliente.alpha",
+        email: null,
+        passwordHash,
+        name: "Cliente Alpha",
+        role: "CLIENT",
+        companyId: company.id,
+        acceptedTermsAt: new Date(),
+      },
+    });
+  }
+
   const processCount = await prisma.process.count({ where: { companyId: company.id } });
   if (processCount === 0) {
     await prisma.process.createMany({
@@ -89,16 +105,6 @@ async function main() {
           status: "ACTIVE",
           companyId: company.id,
         },
-      ],
-    });
-  }
-
-  const clientCount = await prisma.client.count({ where: { companyId: company.id } });
-  if (clientCount === 0) {
-    await prisma.client.createMany({
-      data: [
-        { name: "Cliente Novo Alpha", email: "alpha@email.com", companyId: company.id },
-        { name: "Cliente Novo Beta", email: "beta@email.com", companyId: company.id },
       ],
     });
   }
@@ -159,6 +165,7 @@ async function main() {
   console.log("  Admin:", admin.email);
   console.log("  Sócio (Manager): socio@escritorio.local");
   console.log("  Advogado (User): advogado@escritorio.local");
+  console.log("  Cliente (Client): cliente.alpha (login por username, sem e-mail)");
 }
 
 main()

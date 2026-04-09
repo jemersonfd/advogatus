@@ -18,6 +18,7 @@ const roleLabels: Record<string, string> = {
   [ROLES.ADMIN]: "Admin da plataforma",
   [ROLES.MANAGER]: "Sócio / Gestor do escritório",
   [ROLES.USER]: "Advogado / Colaborador",
+  [ROLES.CLIENT]: "Cliente",
 };
 
 export function DashboardShell({
@@ -39,6 +40,7 @@ export function DashboardShell({
     { href: "/dashboard/agenda", label: "Agenda", icon: CalendarIcon, show: true },
     { href: "/dashboard/empresas", label: "Escritórios", icon: BuildingIcon, show: isAdmin },
     { href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon, show: canManageUsers },
+    { href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon, show: canManageUsers },
     { href: "/dashboard/configuracoes/email", label: "E-mail", icon: MailIcon, show: isAdmin },
   ].filter((i) => i.show);
 
@@ -169,6 +171,16 @@ function UsersIcon({ className = "h-4 w-4" }: NavIconProps) {
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 7.5a3 3 0 11-6 0 3 3 0 016 0z" />
       <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5a7.5 7.5 0 0115 0" />
+    </svg>
+  );
+}
+
+function ClientIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 12a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 6.75h-3M18 5.25v3" />
     </svg>
   );
 }

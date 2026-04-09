@@ -10,7 +10,10 @@ export default async function UsuariosPage() {
 
   const [users, companies] = await Promise.all([
     prisma.user.findMany({
-      where: isAdmin ? {} : { companyId: managerCompanyId ?? "__none__" },
+      where: {
+        role: { not: ROLES.CLIENT },
+        ...(isAdmin ? {} : { companyId: managerCompanyId ?? "__none__" }),
+      },
       orderBy: { createdAt: "desc" },
       include: { company: true },
     }),
@@ -25,7 +28,7 @@ export default async function UsuariosPage() {
       <div className="flex flex-col gap-2">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Usuários</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">Gerencie os usuários.</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">Gerencie os usuários do sistema.</p>
         </div>
       </div>
 
@@ -34,7 +37,7 @@ export default async function UsuariosPage() {
           id: u.id,
           name: u.name,
           username: u.username,
-          email: u.email,
+          email: u.email ?? "",
           oab: u.oab,
           role: u.role,
           companyId: u.companyId,

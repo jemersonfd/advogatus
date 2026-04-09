@@ -39,9 +39,10 @@ export async function getDashboardMetrics(session: Session) {
         },
       },
     }),
-    prisma.client.count({
+    prisma.user.count({
       where: {
         ...companyFilter,
+        role: ROLES.CLIENT,
         createdAt: { gte: monthAgo },
       },
     }),

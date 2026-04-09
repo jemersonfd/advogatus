@@ -17,7 +17,6 @@ model Company {
   updatedAt DateTime  @updatedAt
   users     User[]
   processes Process[]
-  clients   Client[]
   deadlines Deadline[]
   events    CalendarEvent[]
   emailConfig EmailConfig?
@@ -25,16 +24,15 @@ model Company {
 
 model User {
   id              String    @id @default(cuid())
-  email           String    @unique
+  /// Opcional para clientes (role=CLIENT); obrigatorio para os demais.
+  email           String?   @unique
   username        String    @unique
   oab             String?
-  /// Tom suave na agenda (chave: sky | mint | rose | ...); so relevante para colaboradores.
   agendaColor     String?
   passwordHash    String
   name            String
-  /// ADMIN | MANAGER | USER
+  /// ADMIN | MANAGER | USER | CLIENT
   role            String    @default("USER")
-  /// Admin da plataforma nao possui escritorio vinculado.
   companyId       String?
   company         Company?  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   acceptedTermsAt DateTime?
@@ -64,16 +62,6 @@ model Process {
   title     String
   number    String?
   status    String   @default("ACTIVE")
-  companyId String
-  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Client {
-  id        String   @id @default(cuid())
-  name      String
-  email     String?
   companyId String
   company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
