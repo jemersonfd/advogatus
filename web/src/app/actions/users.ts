@@ -1,0 +1,170 @@
+"use server";
+
+import { prisma } from "@/lib/prisma";
+import { requireManagerOrAdmin } from "@/lib/auth-helpers";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import bcrypt from "bcryptjs";
+import { ROLES } from "@/lib/roles";
+import { isAgendaUserColorKey } from "@/lib/agenda-user-colors";
+
+const userCreateSchema = z.object({
+  name: z.string().min(2),
+  username: z
+    .string()
+    .min(3)
+    .regex(/^[a-z0-9._-]+$/i, "Username inválido"),
+  email: z.string().email(),
+  oab: z.string().trim().optional(),
+  password: z.string().min(6),
+  role: z.enum([ROLES.MANAGER, ROLES.USER]),
+  companyId: z.string().min(1),
+});
+
+export async function createUserByAdmin(formData: FormData) {
+  const session = await requireManagerOrAdmin();
+  const parsed = userCreateSchema.safeParse({
+    name: formData.get("name"),
+    username: formData.get("username"),
+    email: formData.get("email"),
+    oab: formData.get("oab") || undefined,
+    password: formData.get("password"),
+    role: formData.get("role"),
+    companyId: formData.get("companyId"),
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  }
+  const { name, username, email, oab, password, role, companyId } = parsed.data;
+  const normalizedUsername = username.toLowerCase().trim();
+  const normalized = email.toLowerCase().trim();
+  const normalizedOab = oab?.trim() || null;
+
+  let agendaColor: string | null = null;
+  if (role === ROLES.USER) {
+    const raw = String(formData.get("agendaColor") ?? "").trim();
+    if (!isAgendaUserColorKey(raw)) throw new Error("Escolha uma cor da agenda");
+    agendaColor = raw;
+  }
+
+  if (session.user.role === ROLES.MANAGER && session.user.companyId !== companyId) {
+    throw new Error("Você só pode criar usuários do seu escritório");
+  }
+
+  const exists = await prisma.user.findUnique({ where: { email: normalized } });
+  if (exists) throw new Error("E-mail já cadastrado");
+  const usernameExists = await prisma.user.findUnique({ where: { username: normalizedUsername } });
+  if (usernameExists) throw new Error("Username já cadastrado");
+
+  const company = await prisma.company.findUnique({ where: { id: companyId } });
+  if (!company) throw new Error("Escritório não encontrado");
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  await prisma.user.create({
+    data: {
+      name,
+      username: normalizedUsername,
+      email: normalized,
+      oab: normalizedOab,
+      passwordHash,
+      role,
+      companyId,
+      agendaColor,
+      acceptedTermsAt: new Date(),
+    },
+  });
+  revalidatePath("/dashboard/usuarios");
+  revalidatePath("/dashboard/agenda");
+}
+
+const userUpdateSchema = z.object({
+  name: z.string().min(2),
+  username: z
+    .string()
+    .min(3)
+    .regex(/^[a-z0-9._-]+$/i, "Username inválido"),
+  email: z.string().email(),
+  oab: z.string().trim().optional(),
+  role: z.enum([ROLES.MANAGER, ROLES.USER]),
+  companyId: z.string().min(1),
+});
+
+export async function updateUserByAdmin(formData: FormData) {
+  const session = await requireManagerOrAdmin();
+  const userId = String(formData.get("id") ?? "");
+  if (!userId) throw new Error("Usuário inválido");
+  const parsed = userUpdateSchema.safeParse({
+    name: formData.get("name"),
+    username: formData.get("username"),
+    email: formData.get("email"),
+    oab: formData.get("oab") || undefined,
+    role: formData.get("role"),
+    companyId: formData.get("companyId"),
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  }
+  const { name, username, email, oab, role, companyId } = parsed.data;
+  const normalizedUsername = username.toLowerCase().trim();
+  const normalized = email.toLowerCase().trim();
+  const normalizedOab = oab?.trim() || null;
+
+  let agendaColor: string | null = null;
+  if (role === ROLES.USER) {
+    const raw = String(formData.get("agendaColor") ?? "").trim();
+    if (!isAgendaUserColorKey(raw)) throw new Error("Escolha uma cor da agenda");
+    agendaColor = raw;
+  }
+
+  const target = await prisma.user.findUnique({ where: { id: userId } });
+  if (!target) throw new Error("Usuário não encontrado");
+  if (session.user.role === ROLES.MANAGER) {
+    if (!session.user.companyId) throw new Error("Sua conta não está vinculada a escritório");
+    if (target.companyId !== session.user.companyId || companyId !== session.user.companyId) {
+      throw new Error("Você só pode editar usuários do seu escritório");
+    }
+  }
+
+  const other = await prisma.user.findFirst({
+    where: { email: normalized, NOT: { id: userId } },
+  });
+  if (other) throw new Error("E-mail já usado por outro usuário");
+  const otherUsername = await prisma.user.findFirst({
+    where: { username: normalizedUsername, NOT: { id: userId } },
+  });
+  if (otherUsername) throw new Error("Username já usado por outro usuário");
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      name,
+      username: normalizedUsername,
+      email: normalized,
+      oab: normalizedOab,
+      role,
+      companyId,
+      agendaColor,
+    },
+  });
+  revalidatePath("/dashboard/usuarios");
+  revalidatePath("/dashboard/agenda");
+}
+
+export async function deleteUserByAdmin(formData: FormData) {
+  const session = await requireManagerOrAdmin();
+  const userId = String(formData.get("id") ?? "");
+  if (!userId) throw new Error("Usuário inválido");
+  if (session.user.id === userId) {
+    throw new Error("Não é possível excluir sua própria conta");
+  }
+  const target = await prisma.user.findUnique({ where: { id: userId } });
+  if (!target) throw new Error("Usuário não encontrado");
+  if (session.user.role === ROLES.MANAGER) {
+    if (!session.user.companyId || target.companyId !== session.user.companyId) {
+      throw new Error("Você só pode excluir usuários do seu escritório");
+    }
+  }
+  await prisma.user.delete({ where: { id: userId } });
+  revalidatePath("/dashboard/usuarios");
+}
