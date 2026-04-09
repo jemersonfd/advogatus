@@ -8,16 +8,23 @@ import bcrypt from "bcryptjs";
 import { ROLES } from "@/lib/roles";
 import { isAgendaUserColorKey } from "@/lib/agenda-user-colors";
 
+const emailField = z
+  .string()
+  .email()
+  .optional()
+  .or(z.literal(""))
+  .transform((v) => (v === "" ? undefined : v));
+
 const userCreateSchema = z.object({
   name: z.string().min(2),
   username: z
     .string()
     .min(3)
     .regex(/^[a-z0-9._-]+$/i, "Username inválido"),
-  email: z.string().email(),
+  email: emailField,
   oab: z.string().trim().optional(),
   password: z.string().min(6),
-  role: z.enum([ROLES.MANAGER, ROLES.USER]),
+  role: z.enum([ROLES.MANAGER, ROLES.USER, ROLES.CLIENT]),
   companyId: z.string().min(1),
 });
 
@@ -26,7 +33,7 @@ export async function createUserByAdmin(formData: FormData) {
   const parsed = userCreateSchema.safeParse({
     name: formData.get("name"),
     username: formData.get("username"),
-    email: formData.get("email"),
+    email: formData.get("email") || "",
     oab: formData.get("oab") || undefined,
     password: formData.get("password"),
     role: formData.get("role"),
@@ -37,8 +44,8 @@ export async function createUserByAdmin(formData: FormData) {
   }
   const { name, username, email, oab, password, role, companyId } = parsed.data;
   const normalizedUsername = username.toLowerCase().trim();
-  const normalized = email.toLowerCase().trim();
-  const normalizedOab = oab?.trim() || null;
+  const normalizedEmail = email ? email.toLowerCase().trim() : undefined;
+  const normalizedOab = role !== ROLES.CLIENT ? (oab?.trim() || null) : null;
 
   let agendaColor: string | null = null;
   if (role === ROLES.USER) {
@@ -47,12 +54,18 @@ export async function createUserByAdmin(formData: FormData) {
     agendaColor = raw;
   }
 
+  if (role !== ROLES.CLIENT && !normalizedEmail) {
+    throw new Error("E-mail é obrigatório para este papel");
+  }
+
   if (session.user.role === ROLES.MANAGER && session.user.companyId !== companyId) {
     throw new Error("Você só pode criar usuários do seu escritório");
   }
 
-  const exists = await prisma.user.findUnique({ where: { email: normalized } });
-  if (exists) throw new Error("E-mail já cadastrado");
+  if (normalizedEmail) {
+    const exists = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (exists) throw new Error("E-mail já cadastrado");
+  }
   const usernameExists = await prisma.user.findUnique({ where: { username: normalizedUsername } });
   if (usernameExists) throw new Error("Username já cadastrado");
 
@@ -65,7 +78,7 @@ export async function createUserByAdmin(formData: FormData) {
     data: {
       name,
       username: normalizedUsername,
-      email: normalized,
+      email: normalizedEmail ?? null,
       oab: normalizedOab,
       passwordHash,
       role,
@@ -75,6 +88,7 @@ export async function createUserByAdmin(formData: FormData) {
     },
   });
   revalidatePath("/dashboard/usuarios");
+  revalidatePath("/dashboard/clientes");
   revalidatePath("/dashboard/agenda");
 }
 
@@ -84,9 +98,9 @@ const userUpdateSchema = z.object({
     .string()
     .min(3)
     .regex(/^[a-z0-9._-]+$/i, "Username inválido"),
-  email: z.string().email(),
+  email: emailField,
   oab: z.string().trim().optional(),
-  role: z.enum([ROLES.MANAGER, ROLES.USER]),
+  role: z.enum([ROLES.MANAGER, ROLES.USER, ROLES.CLIENT]),
   companyId: z.string().min(1),
 });
 
@@ -97,7 +111,7 @@ export async function updateUserByAdmin(formData: FormData) {
   const parsed = userUpdateSchema.safeParse({
     name: formData.get("name"),
     username: formData.get("username"),
-    email: formData.get("email"),
+    email: formData.get("email") || "",
     oab: formData.get("oab") || undefined,
     role: formData.get("role"),
     companyId: formData.get("companyId"),
@@ -107,14 +121,18 @@ export async function updateUserByAdmin(formData: FormData) {
   }
   const { name, username, email, oab, role, companyId } = parsed.data;
   const normalizedUsername = username.toLowerCase().trim();
-  const normalized = email.toLowerCase().trim();
-  const normalizedOab = oab?.trim() || null;
+  const normalizedEmail = email ? email.toLowerCase().trim() : undefined;
+  const normalizedOab = role !== ROLES.CLIENT ? (oab?.trim() || null) : null;
 
   let agendaColor: string | null = null;
   if (role === ROLES.USER) {
     const raw = String(formData.get("agendaColor") ?? "").trim();
     if (!isAgendaUserColorKey(raw)) throw new Error("Escolha uma cor da agenda");
     agendaColor = raw;
+  }
+
+  if (role !== ROLES.CLIENT && !normalizedEmail) {
+    throw new Error("E-mail é obrigatório para este papel");
   }
 
   const target = await prisma.user.findUnique({ where: { id: userId } });
@@ -126,10 +144,12 @@ export async function updateUserByAdmin(formData: FormData) {
     }
   }
 
-  const other = await prisma.user.findFirst({
-    where: { email: normalized, NOT: { id: userId } },
-  });
-  if (other) throw new Error("E-mail já usado por outro usuário");
+  if (normalizedEmail) {
+    const other = await prisma.user.findFirst({
+      where: { email: normalizedEmail, NOT: { id: userId } },
+    });
+    if (other) throw new Error("E-mail já usado por outro usuário");
+  }
   const otherUsername = await prisma.user.findFirst({
     where: { username: normalizedUsername, NOT: { id: userId } },
   });
@@ -140,7 +160,7 @@ export async function updateUserByAdmin(formData: FormData) {
     data: {
       name,
       username: normalizedUsername,
-      email: normalized,
+      email: normalizedEmail ?? null,
       oab: normalizedOab,
       role,
       companyId,
@@ -148,6 +168,7 @@ export async function updateUserByAdmin(formData: FormData) {
     },
   });
   revalidatePath("/dashboard/usuarios");
+  revalidatePath("/dashboard/clientes");
   revalidatePath("/dashboard/agenda");
 }
 
@@ -167,4 +188,5 @@ export async function deleteUserByAdmin(formData: FormData) {
   }
   await prisma.user.delete({ where: { id: userId } });
   revalidatePath("/dashboard/usuarios");
+  revalidatePath("/dashboard/clientes");
 }

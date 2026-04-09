@@ -18,12 +18,19 @@ type UserItem = {
   id: string;
   name: string;
   username: string;
-  email: string;
+  email: string | null;
   oab: string | null;
   role: string;
   companyId: string | null;
   companyName: string | null;
   agendaColor: string | null;
+};
+
+const ROLE_LABELS: Record<string, string> = {
+  [ROLES.ADMIN]: "Admin",
+  [ROLES.MANAGER]: "Sócio / Gestor",
+  [ROLES.USER]: "Advogado / Colaborador",
+  [ROLES.CLIENT]: "Cliente",
 };
 
 export function UsersCrud({
@@ -77,7 +84,7 @@ export function UsersCrud({
             <tr key={u.id} className="border-b border-slate-100 dark:border-zinc-800">
               <td className="px-4 py-3 text-slate-900 dark:text-white">{u.name}</td>
               <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{u.username}</td>
-              <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{u.email}</td>
+              <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{u.email ?? "—"}</td>
               <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{u.oab ?? "—"}</td>
               <td className="px-4 py-3">
                 {u.role === ROLES.USER && u.agendaColor && isAgendaUserColorKey(u.agendaColor) ? (
@@ -89,7 +96,9 @@ export function UsersCrud({
                   <span className="text-slate-400">—</span>
                 )}
               </td>
-              <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{u.role}</td>
+              <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                {ROLE_LABELS[u.role] ?? u.role}
+              </td>
               <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{u.companyName ?? "—"}</td>
               <td className="px-4 py-3">
                 <div className="flex justify-end gap-2">
@@ -170,6 +179,8 @@ function UserCreateForm({
 }) {
   const defaultCompanyId = !canSelectCompany && companies.length === 1 ? companies[0].id : "";
   const [role, setRole] = useState<string>(ROLES.MANAGER);
+  const isClient = role === ROLES.CLIENT;
+
   return (
     <form
       action={async (formData) => {
@@ -180,8 +191,13 @@ function UserCreateForm({
     >
       <Field label="Nome" name="name" required />
       <Field label="Username" name="username" required minLength={3} />
-      <Field label="E-mail" name="email" type="email" required />
-      <Field label="OAB (opcional)" name="oab" />
+      <Field
+        label={isClient ? "E-mail (opcional)" : "E-mail"}
+        name="email"
+        type="email"
+        required={!isClient}
+      />
+      {!isClient && <Field label="OAB (opcional)" name="oab" />}
       <Field label="Senha inicial" name="password" type="password" minLength={6} required />
       <div>
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Papel</label>
@@ -194,6 +210,7 @@ function UserCreateForm({
         >
           <option value={ROLES.MANAGER}>Sócio / Gestor (Manager)</option>
           <option value={ROLES.USER}>Advogado / Colaborador</option>
+          <option value={ROLES.CLIENT}>Cliente</option>
         </select>
       </div>
       {role === ROLES.USER && <AgendaColorField />}
@@ -241,6 +258,7 @@ function UserEditForm({
   onSubmitted: () => void;
 }) {
   const [role, setRole] = useState(user.role);
+  const isClient = role === ROLES.CLIENT;
   const agendaDefaultForField: AgendaUserColorKey =
     user.role === ROLES.USER && user.agendaColor && isAgendaUserColorKey(user.agendaColor)
       ? user.agendaColor
@@ -257,8 +275,14 @@ function UserEditForm({
       <input type="hidden" name="id" value={user.id} />
       <Field label="Nome" name="name" required defaultValue={user.name} />
       <Field label="Username" name="username" required minLength={3} defaultValue={user.username} />
-      <Field label="E-mail" name="email" type="email" required defaultValue={user.email} />
-      <Field label="OAB (opcional)" name="oab" defaultValue={user.oab ?? ""} />
+      <Field
+        label={isClient ? "E-mail (opcional)" : "E-mail"}
+        name="email"
+        type="email"
+        required={!isClient}
+        defaultValue={user.email ?? ""}
+      />
+      {!isClient && <Field label="OAB (opcional)" name="oab" defaultValue={user.oab ?? ""} />}
       <div>
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Papel</label>
         <select
@@ -270,6 +294,7 @@ function UserEditForm({
         >
           <option value={ROLES.MANAGER}>Sócio / Gestor (Manager)</option>
           <option value={ROLES.USER}>Advogado / Colaborador</option>
+          <option value={ROLES.CLIENT}>Cliente</option>
         </select>
       </div>
       {role === ROLES.USER && (
