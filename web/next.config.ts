@@ -2,13 +2,17 @@ import type { NextConfig } from "next";
 import path from "path";
 import { fileURLToPath } from "url";
 
-/** Pasta do app Next (`web/`), não o monorepo pai — evita aviso do Turbopack com outro lockfile. */
 const appDir = path.dirname(fileURLToPath(import.meta.url));
+
+const replitDomain = process.env.REPLIT_DEV_DOMAIN;
 
 const nextConfig: NextConfig = {
   turbopack: {
     root: appDir,
   },
+  ...(replitDomain && {
+    allowedDevOrigins: [replitDomain],
+  }),
 };
 
 export default nextConfig;
