@@ -1,10 +1,11 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 export function LoginForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
   const [error, setError] = useState<string | null>(null);
@@ -32,8 +33,10 @@ export function LoginForm() {
       setError("Login/e-mail ou senha incorretos.");
       return;
     }
-    if (res?.url) {
-      window.location.href = res.url;
+
+    if (res?.ok) {
+      router.push(callbackUrl);
+      router.refresh();
     }
   }
 
