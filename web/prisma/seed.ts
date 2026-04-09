@@ -6,19 +6,6 @@ const prisma = new PrismaClient();
 async function main() {
   const passwordHash = await bcrypt.hash("senha123", 10);
 
-  await prisma.emailConfig.upsert({
-    where: { id: "default" },
-    create: {
-      id: "default",
-      provider: "SMTP",
-      smtpHost: "smtp.exemplo.com",
-      smtpPort: 587,
-      smtpSecure: true,
-      fromEmail: "noreply@exemplo.com",
-    },
-    update: {},
-  });
-
   const admin = await prisma.user.upsert({
     where: { email: "admin@advogados.local" },
     update: { username: "admin" },
@@ -42,6 +29,19 @@ async function main() {
       state: "SP",
       city: "São Paulo",
     },
+  });
+
+  await prisma.emailConfig.upsert({
+    where: { companyId: company.id },
+    create: {
+      companyId: company.id,
+      provider: "SMTP",
+      smtpHost: "smtp.exemplo.com",
+      smtpPort: 587,
+      smtpSecure: true,
+      fromEmail: "noreply@exemplo.com",
+    },
+    update: {},
   });
 
   await prisma.user.upsert({

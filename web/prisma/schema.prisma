@@ -20,6 +20,7 @@ model Company {
   clients   Client[]
   deadlines Deadline[]
   events    CalendarEvent[]
+  emailConfig EmailConfig?
 }
 
 model User {
@@ -89,19 +90,20 @@ model Deadline {
   updatedAt DateTime @updatedAt
 }
 
-/// Configuracao global de e-mail (Admin). Uma linha singleton.
+/// Configuracao de e-mail por empresa (Admin).
 model EmailConfig {
-  id               String        @id @default("default")
+  companyId        String   @id
+  company          Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   /// SMTP | GMAIL_OAUTH
-  provider         String        @default("SMTP")
+  provider         String   @default("SMTP")
   smtpHost         String?
   smtpPort         Int?
   smtpUser         String?
   smtpPassword     String?
-  smtpSecure       Boolean       @default(true)
+  smtpSecure       Boolean  @default(true)
   gmailClientId    String?
   gmailClientSecret String?
   gmailRefreshToken String?
   fromEmail        String?
-  updatedAt        DateTime      @updatedAt
+  updatedAt        DateTime @updatedAt
 }

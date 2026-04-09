@@ -31,6 +31,13 @@ export async function saveEmailConfig(
   formData: FormData
 ): Promise<EmailConfigState> {
   await requireAdmin();
+
+  const companyId = String(formData.get("companyId") ?? "").trim();
+  if (!companyId) return { error: "Selecione uma empresa." };
+
+  const company = await prisma.company.findUnique({ where: { id: companyId } });
+  if (!company) return { error: "Empresa não encontrada." };
+
   const provider = formData.get("provider") as string;
 
   let parsed: z.infer<typeof emailConfigSchema>;
@@ -58,18 +65,18 @@ export async function saveEmailConfig(
     parsed = r.data;
   }
 
-  const existing = await prisma.emailConfig.findUnique({ where: { id: "default" } });
+  const existing = await prisma.emailConfig.findUnique({ where: { companyId } });
 
   if (parsed.provider === "SMTP") {
     await prisma.emailConfig.upsert({
-      where: { id: "default" },
+      where: { companyId },
       create: {
-        id: "default",
+        companyId,
         provider: "SMTP",
         smtpHost: parsed.smtpHost,
         smtpPort: parsed.smtpPort,
         smtpUser: parsed.smtpUser,
-        smtpPassword: parsed.smtpPassword ?? existing?.smtpPassword ?? null,
+        smtpPassword: parsed.smtpPassword ?? null,
         smtpSecure: parsed.smtpSecure,
         fromEmail: parsed.fromEmail,
       },
@@ -88,9 +95,9 @@ export async function saveEmailConfig(
     });
   } else {
     await prisma.emailConfig.upsert({
-      where: { id: "default" },
+      where: { companyId },
       create: {
-        id: "default",
+        companyId,
         provider: "GMAIL_OAUTH",
         gmailClientId: parsed.gmailClientId,
         gmailClientSecret: parsed.gmailClientSecret,
