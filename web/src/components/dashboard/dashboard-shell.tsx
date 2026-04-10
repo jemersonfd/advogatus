@@ -169,19 +169,34 @@ export function DashboardShell({
 
       {/* ── Main ── */}
       <div className="flex flex-1 flex-col md:min-w-0">
-        {/* Mobile hamburger — only visible on small screens */}
-        <div className="flex h-12 items-center border-b border-slate-200 bg-white px-4 md:hidden">
-          <button
-            type="button"
-            className="inline-flex rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Abrir menu"
-          >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-        </div>
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className="inline-flex rounded-md p-2 text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800 md:hidden"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Abrir menu"
+            >
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">{user.name}</p>
+              <p className="text-xs text-slate-400 dark:text-zinc-400">{roleLabels[user.role] ?? user.role}</p>
+            </div>
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                Sair
+              </button>
+            </form>
+          </div>
+        </header>
         <main className="flex-1 p-4 md:p-8">{children}</main>
       </div>
     </div>
