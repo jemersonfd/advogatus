@@ -22,15 +22,6 @@ export default async function UsuariosPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="flex flex-col gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Usuários</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Gerencie todos os usuários do sistema, incluindo sócios, advogados e clientes.
-          </p>
-        </div>
-      </div>
-
       <UsersCrud
         users={users.map((u) => ({
           id: u.id,
