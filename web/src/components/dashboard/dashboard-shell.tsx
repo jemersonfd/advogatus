@@ -16,8 +16,8 @@ type NavIconProps = { className?: string };
 
 const roleLabels: Record<string, string> = {
   [ROLES.ADMIN]: "Admin da plataforma",
-  [ROLES.MANAGER]: "Sócio / Gestor do escritório",
-  [ROLES.USER]: "Advogado / Colaborador",
+  [ROLES.MANAGER]: "Sócio / Gestor",
+  [ROLES.USER]: "Advogado",
   [ROLES.CLIENT]: "Cliente",
 };
 
@@ -36,19 +36,24 @@ export function DashboardShell({
   const canManageUsers = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
 
   const nav = [
-    { href: "/dashboard", label: "Visão geral", icon: HomeIcon, show: true },
-    { href: "/dashboard/agenda", label: "Agenda", icon: CalendarIcon, show: true },
-    { href: "/dashboard/empresas", label: "Escritórios", icon: BuildingIcon, show: isAdmin },
-    { href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon, show: canManageUsers },
-    { href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon, show: canManageUsers },
-    { href: "/dashboard/configuracoes/email", label: "E-mail", icon: MailIcon, show: isAdmin },
-  ].filter((i) => i.show);
+    { href: "/dashboard", label: "Visão geral", icon: HomeIcon },
+    { href: "/dashboard/agenda", label: "Agenda", icon: CalendarIcon },
+    ...(isAdmin ? [{ href: "/dashboard/empresas", label: "Escritórios", icon: BuildingIcon }] : []),
+    ...(canManageUsers ? [{ href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon }] : []),
+    ...(canManageUsers ? [{ href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon }] : []),
+    ...(isAdmin ? [{ href: "/dashboard/configuracoes/email", label: "E-mail", icon: MailIcon }] : []),
+  ];
 
-  const sidebarWidth = collapsed ? "w-[72px]" : "w-56";
+  const sidebarWidth = collapsed ? "w-[68px]" : "w-60";
+  const initials = (user.name ?? "?")
+    .split(" ")
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
 
   return (
     <div className="flex min-h-screen bg-slate-100 dark:bg-zinc-950">
-      {/* Mobile overlay */}
       {sidebarOpen && (
         <button
           type="button"
@@ -58,28 +63,31 @@ export function DashboardShell({
         />
       )}
 
-      {/* Sidebar — dark brand */}
+      {/* ── Sidebar ── */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-brand-900 transition-all duration-200 md:static md:z-0 ${
-          sidebarWidth
-        } ${sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-200 md:static md:z-0 ${sidebarWidth} ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        }`}
+        style={{ background: "linear-gradient(160deg, #0d1f32 0%, #0a2540 100%)" }}
       >
-        <div className="flex h-14 items-center justify-between border-b border-white/10 px-3">
+        {/* Logo */}
+        <div className={`flex h-16 shrink-0 items-center border-b border-white/10 ${collapsed ? "justify-center px-2" : "gap-3 px-5"}`}>
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-white shadow-sm">
+            <ScaleIcon className="h-4 w-4" />
+          </div>
           {!collapsed && (
-            <Link href="/dashboard" className="truncate text-sm font-bold text-white">
-              Advocatus
-            </Link>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold tracking-wide text-white">Advocatus</p>
+              <p className="truncate text-[10px] font-medium uppercase tracking-widest text-white/50">Gestão jurídica</p>
+            </div>
           )}
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            className="hidden rounded-md p-2 text-white/90 hover:bg-white/10 md:inline-flex"
-            title={collapsed ? "Expandir menu" : "Recolher menu"}
-          >
-            {collapsed ? "»" : "«"}
-          </button>
         </div>
-        <nav className="flex flex-1 flex-col gap-1 p-2">
+
+        {/* Nav */}
+        <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-4">
+          {!collapsed && (
+            <p className="mb-2 px-2 text-[9px] font-bold uppercase tracking-widest text-white/30">Menu</p>
+          )}
           {nav.map((item) => {
             const active = pathname === item.href;
             const Icon = item.icon;
@@ -88,21 +96,78 @@ export function DashboardShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                className={`group relative flex items-center rounded-xl py-2.5 text-sm font-semibold transition-all ${
+                  collapsed ? "justify-center px-2" : "gap-3 px-3"
+                } ${
                   active
-                    ? "bg-white/15 text-white"
-                    : "text-white/90 hover:bg-white/10 hover:text-white"
-                } ${collapsed ? "justify-center" : "gap-2.5"}`}
+                    ? "bg-white/10 text-white shadow-sm"
+                    : "text-white/60 hover:bg-white/5 hover:text-white/90"
+                }`}
                 title={collapsed ? item.label : undefined}
               >
-                <Icon className="h-5 w-5 shrink-0" />
+                {active && (
+                  <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r-full bg-brand-500" />
+                )}
+                <Icon className={`h-[18px] w-[18px] shrink-0 transition-colors ${active ? "text-brand-500" : "text-white/50 group-hover:text-white/80"}`} />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
           })}
         </nav>
+
+        {/* Bottom: user + collapse */}
+        <div className="shrink-0 border-t border-white/10">
+          {!collapsed && (
+            <div className="flex items-center gap-3 px-4 py-3">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-500/30 text-xs font-bold text-white">
+                {initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+                <p className="truncate text-[10px] text-white/40">{roleLabels[user.role] ?? user.role}</p>
+              </div>
+              <form action={signOutAction}>
+                <button
+                  type="submit"
+                  title="Sair"
+                  className="rounded-lg p-1.5 text-white/40 transition-colors hover:bg-white/10 hover:text-white/80"
+                >
+                  <LogoutIcon className="h-4 w-4" />
+                </button>
+              </form>
+            </div>
+          )}
+          {collapsed && (
+            <form action={signOutAction} className="flex justify-center py-3">
+              <button
+                type="submit"
+                title="Sair"
+                className="rounded-lg p-2 text-white/40 hover:bg-white/10 hover:text-white/80"
+              >
+                <LogoutIcon className="h-4 w-4" />
+              </button>
+            </form>
+          )}
+
+          {/* Collapse toggle */}
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            className={`hidden w-full items-center border-t border-white/10 px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-white/30 transition-colors hover:text-white/60 md:flex ${collapsed ? "justify-center" : "gap-2"}`}
+          >
+            {collapsed ? (
+              <ChevronRightIcon className="h-3 w-3" />
+            ) : (
+              <>
+                <ChevronLeftIcon className="h-3 w-3" />
+                <span>Recolher</span>
+              </>
+            )}
+          </button>
+        </div>
       </aside>
 
+      {/* ── Main ── */}
       <div className="flex flex-1 flex-col md:min-w-0">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95">
           <div className="flex items-center gap-3">
@@ -112,21 +177,20 @@ export function DashboardShell({
               onClick={() => setSidebarOpen(true)}
               aria-label="Abrir menu"
             >
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <span className="text-sm font-medium text-slate-500 dark:text-zinc-400">Painel</span>
           </div>
           <div className="flex items-center gap-3">
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium text-slate-900 dark:text-white">{user.name}</p>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">{roleLabels[user.role] ?? user.role}</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">{user.name}</p>
+              <p className="text-xs text-slate-400 dark:text-zinc-400">{roleLabels[user.role] ?? user.role}</p>
             </div>
             <form action={signOutAction}>
               <button
                 type="submit"
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
                 Sair
               </button>
@@ -139,58 +203,92 @@ export function DashboardShell({
   );
 }
 
+/* ── Icons ── */
 function HomeIcon({ className = "h-4 w-4" }: NavIconProps) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 10.5L12 3l9 7.5" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 9.75V21h13.5V9.75" />
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 10.5L12 3l9 7.5" />
+      <path d="M5.25 9.75V21h13.5V9.75" />
     </svg>
   );
 }
 
 function CalendarIcon({ className = "h-4 w-4" }: NavIconProps) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 3v3M16.5 3v3M4.5 9h15" />
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <rect x="4.5" y="5.25" width="15" height="15.75" rx="2.25" />
+      <path d="M7.5 3v3M16.5 3v3M4.5 9h15" />
     </svg>
   );
 }
 
 function BuildingIcon({ className = "h-4 w-4" }: NavIconProps) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 21h16.5" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M6 21V6.75L12 4.5l6 2.25V21" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 10.5h.01M15 10.5h.01M9 14.25h.01M15 14.25h.01" />
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3.75 21h16.5M6 21V6.75L12 4.5l6 2.25V21" />
+      <path d="M9 10.5h.01M15 10.5h.01M9 14.25h.01M15 14.25h.01" />
     </svg>
   );
 }
 
 function UsersIcon({ className = "h-4 w-4" }: NavIconProps) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 7.5a3 3 0 11-6 0 3 3 0 016 0z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5a7.5 7.5 0 0115 0" />
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15.75 7.5a3 3 0 11-6 0 3 3 0 016 0z" />
+      <path d="M4.5 19.5a7.5 7.5 0 0115 0" />
     </svg>
   );
 }
 
 function ClientIcon({ className = "h-4 w-4" }: NavIconProps) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 12a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 6.75h-3M18 5.25v3" />
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975" />
+      <path d="M12 12a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z" />
+      <path d="M19.5 6.75h-3M18 5.25v3" />
     </svg>
   );
 }
 
 function MailIcon({ className = "h-4 w-4" }: NavIconProps) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <rect x="3.75" y="5.25" width="16.5" height="13.5" rx="2.25" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 6l7.5 6 7.5-6" />
+      <path d="M4.5 6l7.5 6 7.5-6" />
+    </svg>
+  );
+}
+
+function ScaleIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3v18M3 6l9-3 9 3M5 10l-2 6h4l-2-6zM19 10l-2 6h4l-2-6z" />
+      <path d="M3 20h18" />
+    </svg>
+  );
+}
+
+function LogoutIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15" />
+      <path d="M18 12H9m9 0l-3-3m3 3l-3 3" />
+    </svg>
+  );
+}
+
+function ChevronLeftIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 18l6-6-6-6" />
     </svg>
   );
 }
