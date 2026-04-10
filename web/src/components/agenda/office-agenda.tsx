@@ -733,20 +733,14 @@ function TimeGrid({
                             }}
                           >
                             <div className="min-w-0 w-full">
-                              <p className="flex min-w-0 items-baseline gap-1.5 text-left leading-tight">
+                              <p className="flex min-w-0 flex-col text-left leading-tight">
                                 <span
                                   className={`shrink-0 text-[10px] font-medium ${agendaEventTimeClasses(e.userColorKey)}`}
                                 >
                                   {formatTime(e.startAt)} – {formatTime(e.endAt)}
                                 </span>
                                 <span
-                                  className="shrink-0 select-none text-[10px] text-slate-400/90 dark:text-zinc-500/90"
-                                  aria-hidden
-                                >
-                                  ·
-                                </span>
-                                <span
-                                  className={`min-w-0 truncate text-xs font-semibold ${agendaEventTitleClasses(e.userColorKey)}`}
+                                  className={`min-w-0 truncate text-[10px] font-semibold ${agendaEventTitleClasses(e.userColorKey)}`}
                                 >
                                   {e.title}
                                 </span>
