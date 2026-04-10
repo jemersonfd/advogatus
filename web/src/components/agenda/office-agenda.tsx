@@ -288,6 +288,11 @@ export function OfficeAgenda({
         <div className="overflow-x-auto [-webkit-overflow-scrolling:touch] md:overflow-visible">
           <div className="min-w-[min(100%,320px)] md:min-w-0">
             <div className="grid grid-cols-7 gap-px bg-slate-200 dark:bg-zinc-800">
+              {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((wd) => (
+                <div key={wd} className="bg-slate-50 py-1 text-center text-[9px] font-medium uppercase tracking-wide text-slate-500 dark:bg-zinc-800 dark:text-zinc-400 md:text-[10px]">
+                  {wd}
+                </div>
+              ))}
               {monthDays.map((day) => {
                 const key = keyDay(day);
                 const dayEvents = eventsByDay.get(key) ?? [];
@@ -304,7 +309,7 @@ export function OfficeAgenda({
                         isCurrentMonth ? "text-slate-700 dark:text-zinc-200" : "text-slate-400"
                       }`}
                     >
-                      {day.getDate()} <span className="opacity-60 text-[8px] font-normal md:text-[9px]">{weekdayPt(day)}</span>
+                      {day.getDate()} <span className="opacity-60 text-[9px] font-normal md:text-[10px]">{weekdayFullPt(day)}</span>
                     </button>
                     <div className="mt-0.5 flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden md:mt-1 md:space-y-1">
                       {dayEvents.slice(0, 2).map((e) => (
@@ -384,7 +389,10 @@ export function OfficeAgenda({
         onClose={() => setSelectedMonthDay(null)}
         title={
           selectedMonthDay
-            ? selectedMonthDay.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })
+            ? (() => {
+                const [y, mo, dd] = keyDay(selectedMonthDay).split('-').map(Number);
+                return new Date(y, mo - 1, dd).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+              })()
             : ""
         }
       >
@@ -1246,10 +1254,15 @@ function TimeSelect({
   );
 }
 
+const WEEKDAYS_FULL = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+function weekdayFullPt(d: Date) {
+  return WEEKDAYS_FULL[d.getDay()];
+}
+
 function startOfWeek(d: Date) {
   const date = new Date(d);
   const day = date.getDay();
-  const diff = (day + 6) % 7;
+  const diff = day; // 0=Sun first
   date.setDate(date.getDate() - diff);
   date.setHours(0, 0, 0, 0);
   return date;
