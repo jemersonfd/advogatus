@@ -16,8 +16,7 @@ export default async function AgendaPage() {
   if (!companyId) {
     return (
       <div className="mx-auto max-w-5xl">
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Agenda</h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-slate-600 dark:text-slate-400">
           Sua conta não está vinculada a um escritório.
         </p>
       </div>
@@ -39,11 +38,6 @@ export default async function AgendaPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Agenda compartilhada</h1>
-      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-        Compromissos de todos os colaboradores.
-      </p>
-
       <OfficeAgenda
         companyId={companyId}
         members={members}

@@ -103,68 +103,30 @@ export function OfficeAgenda({
   }
 
   return (
-    <section className="relative mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white pb-20 md:pb-0 dark:border-zinc-800 dark:bg-zinc-900">
-      <header className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 md:flex-row md:flex-wrap md:items-center md:justify-between dark:border-zinc-800">
-        {/* Mobile: filtro em cima, setas embaixo */}
-        <div className="flex w-full min-w-0 flex-col gap-3 md:hidden">
-          <div className="flex w-full min-w-0 justify-stretch">
-            <div className="flex w-full gap-2 rounded-xl border border-slate-300 bg-brand-50/90 p-1.5 dark:border-zinc-600 dark:bg-zinc-900/60">
-              <button
-                type="button"
-                onClick={() => setView("day")}
-                aria-pressed={view === "day"}
-                className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  view === "day"
-                    ? "bg-brand text-white shadow-sm dark:bg-white dark:text-zinc-900"
-                    : "text-slate-600 hover:bg-white/80 dark:text-zinc-300 dark:hover:bg-zinc-800/80"
-                }`}
-              >
-                <svg
-                  className="h-5 w-5 shrink-0 opacity-90"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.75}
-                  aria-hidden
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6.75 3v2.25M17.25 3v2.25M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75a2.25 2.25 0 00-2.25-2.25h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"
-                  />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 12h.008v.008H12V12z" />
-                </svg>
-                <span className="truncate">Dia</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setView("month")}
-                aria-pressed={view === "month"}
-                className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  view === "month"
-                    ? "bg-brand text-white shadow-sm dark:bg-white dark:text-zinc-900"
-                    : "text-slate-600 hover:bg-white/80 dark:text-zinc-300 dark:hover:bg-zinc-800/80"
-                }`}
-              >
-                <svg
-                  className="h-5 w-5 shrink-0 opacity-90"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.75}
-                  aria-hidden
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25A2.25 2.25 0 018.25 10.5H6A2.25 2.25 0 013.75 8.25V6zM13.5 6A2.25 2.25 0 0115.75 3.75h2.25A2.25 2.25 0 0121 6v2.25A2.25 2.25 0 0118 10.5h-2.25A2.25 2.25 0 0113.5 8.25V6zM13.5 15.75A2.25 2.25 0 0115.75 13.5h2.25A2.25 2.25 0 0121 15.75v2.25A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25zM3.75 15.75A2.25 2.25 0 016 13.5h2.25A2.25 2.25 0 0110.5 15.75v2.25A2.25 2.25 0 018.25 20.25H6A2.25 2.25 0 013.75 18v-2.25z"
-                  />
-                </svg>
-                <span className="truncate">Mês</span>
-              </button>
-            </div>
+    <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white pb-20 md:pb-0 dark:border-zinc-800 dark:bg-zinc-900">
+      <header className="border-b border-slate-100 dark:border-zinc-800">
+        {/* Título + botão novo compromisso (desktop) */}
+        <div className="flex items-center justify-between px-6 py-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Agenda compartilhada</h2>
+            <p className="mt-0.5 text-sm text-slate-400">Compromissos de todos os colaboradores</p>
           </div>
-          <div className="flex min-w-0 max-w-full items-center justify-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => { setCreateSlot(defaultNewEventRangeForToday()); setOpenCreate(true); }}
+            className="hidden items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 md:flex"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Novo compromisso
+          </button>
+        </div>
+
+        {/* Barra de navegação */}
+        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 md:px-6 dark:border-zinc-800">
+          {/* Prev / Hoje / Next + label */}
+          <div className="flex min-w-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -172,13 +134,20 @@ export function OfficeAgenda({
                 else if (view === "week") setAnchorDate(addDays(anchorDate, -7));
                 else setAnchorDate(addMonths(anchorDate, -1));
               }}
-              className="shrink-0 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-zinc-600"
+              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
+              title="Anterior"
             >
-              ←
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
             </button>
-            <p className="min-w-0 max-w-[min(100%,18rem)] shrink px-1 text-center text-sm font-medium text-slate-800 dark:text-zinc-100">
-              {formatAgendaPeriodLabel(view, anchorDate, dayRef, weekDays)}
-            </p>
+            <button
+              type="button"
+              onClick={() => setAnchorDate(new Date())}
+              className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              Hoje
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -186,69 +155,73 @@ export function OfficeAgenda({
                 else if (view === "week") setAnchorDate(addDays(anchorDate, 7));
                 else setAnchorDate(addMonths(anchorDate, 1));
               }}
-              className="shrink-0 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-zinc-600"
+              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
+              title="Próximo"
             >
-              →
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
             </button>
-          </div>
-        </div>
-
-        {/* Desktop / web: setas + período, depois filtro — uma linha */}
-        <div className="hidden min-w-0 flex-1 flex-wrap items-center gap-2 md:flex">
-          <div className="flex min-w-0 max-w-full items-center gap-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                if (view === "day") setAnchorDate(addDays(anchorDate, -1));
-                else if (view === "week") setAnchorDate(addDays(anchorDate, -7));
-                else setAnchorDate(addMonths(anchorDate, -1));
-              }}
-              className="shrink-0 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-zinc-600"
-            >
-              ←
-            </button>
-            <p className="min-w-0 max-w-[min(100%,18rem)] shrink px-1 text-center text-sm font-medium text-slate-800 sm:max-w-none dark:text-zinc-100">
+            <span className="ml-1 hidden truncate text-sm font-semibold capitalize text-slate-800 dark:text-zinc-100 sm:block">
               {formatAgendaPeriodLabel(view, anchorDate, dayRef, weekDays)}
-            </p>
+            </span>
+          </div>
+
+          {/* Seletor de granularidade */}
+          <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1 gap-0.5 dark:border-zinc-700 dark:bg-zinc-800/50">
             <button
               type="button"
-              onClick={() => {
-                if (view === "day") setAnchorDate(addDays(anchorDate, 1));
-                else if (view === "week") setAnchorDate(addDays(anchorDate, 7));
-                else setAnchorDate(addMonths(anchorDate, 1));
-              }}
-              className="shrink-0 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-zinc-600"
+              onClick={() => setView("day")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                view === "day"
+                  ? "bg-white text-slate-900 shadow-sm dark:bg-zinc-700 dark:text-white"
+                  : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+              }`}
             >
-              →
+              Dia
             </button>
-          </div>
-          <div className="inline-flex shrink-0 rounded-md border border-slate-300 p-0.5 dark:border-zinc-600">
-            {(["day", "week", "month"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setView(v)}
-                className={`rounded px-2 py-1 text-xs ${
-                  view === v ? "bg-brand text-white dark:bg-white dark:text-zinc-900" : "text-slate-600"
-                }`}
-              >
-                {v === "day" ? "Dia" : v === "week" ? "Semana" : "Mês"}
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={() => setView("week")}
+              className={`hidden rounded-lg px-3 py-1.5 text-xs font-semibold transition md:block ${
+                view === "week"
+                  ? "bg-white text-slate-900 shadow-sm dark:bg-zinc-700 dark:text-white"
+                  : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+              }`}
+            >
+              Semana
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("month")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                view === "month"
+                  ? "bg-white text-slate-900 shadow-sm dark:bg-zinc-700 dark:text-white"
+                  : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+              }`}
+            >
+              Mês
+            </button>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setCreateSlot(defaultNewEventRangeForToday());
-            setOpenCreate(true);
-          }}
-          className="fixed bottom-6 right-4 z-40 max-w-[calc(100vw-2rem)] rounded-full bg-brand px-4 py-3 text-sm font-medium text-white shadow-lg dark:bg-white dark:text-zinc-900 md:static md:z-auto md:max-w-none md:rounded-lg md:px-3 md:py-2 md:shadow-none"
-        >
-          Novo compromisso
-        </button>
+        {/* Label do período — mobile only */}
+        <div className="border-t border-slate-100 px-4 py-2 text-center text-sm font-semibold capitalize text-slate-700 sm:hidden dark:border-zinc-800 dark:text-zinc-200">
+          {formatAgendaPeriodLabel(view, anchorDate, dayRef, weekDays)}
+        </div>
       </header>
+
+      {/* Botão flutuante mobile */}
+      <button
+        type="button"
+        onClick={() => { setCreateSlot(defaultNewEventRangeForToday()); setOpenCreate(true); }}
+        className="fixed bottom-6 right-4 z-40 flex items-center gap-2 rounded-full bg-brand px-4 py-3 text-sm font-semibold text-white shadow-lg md:hidden"
+      >
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Novo
+      </button>
 
       {moveError && (
         <p className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
