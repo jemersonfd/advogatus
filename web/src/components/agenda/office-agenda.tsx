@@ -48,6 +48,7 @@ export function OfficeAgenda({
   const [openCreate, setOpenCreate] = useState(false);
   const [editing, setEditing] = useState<EventItem | null>(null);
   const [deleting, setDeleting] = useState<EventItem | null>(null);
+  const [selectedMonthDay, setSelectedMonthDay] = useState<Date | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [createSlot, setCreateSlot] = useState<{ startIso: string; endIso: string } | null>(null);
   const router = useRouter();
@@ -296,13 +297,15 @@ export function OfficeAgenda({
                     key={key}
                     className="flex min-h-[76px] min-w-0 flex-col bg-white p-1 dark:bg-zinc-900 md:min-h-[150px] md:p-2"
                   >
-                    <p
-                      className={`text-[10px] font-medium leading-none md:text-xs ${
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMonthDay(day)}
+                      className={`text-[10px] font-medium leading-none hover:underline md:text-xs ${
                         isCurrentMonth ? "text-slate-700 dark:text-zinc-200" : "text-slate-400"
                       }`}
                     >
                       {day.getDate()}
-                    </p>
+                    </button>
                     <div className="mt-0.5 flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden md:mt-1 md:space-y-1">
                       {dayEvents.slice(0, 2).map((e) => (
                         <button
@@ -374,6 +377,84 @@ export function OfficeAgenda({
             }}
           />
         )}
+      </AppModal>
+
+      <AppModal
+        open={!!selectedMonthDay}
+        onClose={() => setSelectedMonthDay(null)}
+        title={
+          selectedMonthDay
+            ? selectedMonthDay.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })
+            : ""
+        }
+      >
+        {selectedMonthDay && (() => {
+          const key = keyDay(selectedMonthDay);
+          const dayEvts = events
+            .filter((e) => keyDay(new Date(e.startAt)) === key)
+            .sort((a, b) => +new Date(a.startAt) - +new Date(b.startAt));
+          return (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  {dayEvts.length === 0
+                    ? "Nenhum compromisso neste dia"
+                    : `${dayEvts.length} compromisso${dayEvts.length > 1 ? "s" : ""}`}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const d = selectedMonthDay!;
+                    const start = new Date(d); start.setHours(9, 0, 0, 0);
+                    const end = new Date(d); end.setHours(10, 0, 0, 0);
+                    setSelectedMonthDay(null);
+                    setCreateSlot({ startIso: start.toISOString(), endIso: end.toISOString() });
+                    setOpenCreate(true);
+                  }}
+                  className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-white dark:text-zinc-900"
+                >
+                  + Novo compromisso
+                </button>
+              </div>
+              {dayEvts.length > 0 && (
+                <ul className="flex flex-col divide-y divide-slate-100 dark:divide-zinc-800">
+                  {dayEvts.map((e) => (
+                    <li key={e.id}>
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedMonthDay(null); setEditing(e); }}
+                        className="flex w-full items-start gap-3 rounded-lg px-2 py-3 text-left hover:bg-slate-50 dark:hover:bg-zinc-800/60"
+                      >
+                        <div className="flex flex-col items-center gap-0.5 pt-0.5">
+                          <span className={`text-[10px] font-semibold ${agendaEventTimeClasses(e.userColorKey)}`}>
+                            {formatTime(e.startAt)}
+                          </span>
+                          <span className="text-[9px] text-slate-400 dark:text-zinc-500">–</span>
+                          <span className={`text-[10px] font-semibold ${agendaEventTimeClasses(e.userColorKey)}`}>
+                            {formatTime(e.endAt)}
+                          </span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className={`truncate text-sm font-semibold ${agendaEventTitleClasses(e.userColorKey)}`}>
+                            {e.title}
+                          </p>
+                          <p className={`truncate text-xs ${agendaEventMetaClasses(e.userColorKey)}`}>
+                            {e.userName}
+                          </p>
+                          {e.description && (
+                            <p className="mt-0.5 line-clamp-2 text-xs text-slate-500 dark:text-zinc-400">
+                              {e.description}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })()}
       </AppModal>
 
       <ConfirmDeleteModal
