@@ -29,68 +29,92 @@ export function ClientsCrud({
   const [deleting, setDeleting] = useState<ClientItem | null>(null);
 
   return (
-    <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-zinc-800">
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Listagem de clientes</h2>
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">Clientes</h2>
+          <p className="mt-0.5 text-sm text-slate-400">
+            {clients.length} {clients.length === 1 ? "cliente cadastrado" : "clientes cadastrados"}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => setOpenCreate(true)}
-          className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
+          className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
         >
-          Adicionar novo
+          <PlusIcon />
+          Novo cliente
         </button>
       </div>
 
-      <table className="min-w-full text-left text-sm">
-        <thead className="border-b border-slate-200 bg-brand-50 dark:border-zinc-800 dark:bg-zinc-800/50">
-          <tr>
-            <th className="px-4 py-3 font-medium text-slate-700 dark:text-slate-300">Nome</th>
-            <th className="px-4 py-3 font-medium text-slate-700 dark:text-slate-300">Username</th>
-            <th className="px-4 py-3 font-medium text-slate-700 dark:text-slate-300">E-mail</th>
-            <th className="px-4 py-3 font-medium text-slate-700 dark:text-slate-300">Escritório</th>
-            <th className="px-4 py-3 font-medium text-slate-700 dark:text-slate-300 text-right">Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          {clients.length === 0 && (
-            <tr>
-              <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                Nenhum cliente cadastrado.
-              </td>
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <table className="min-w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-100">
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Nome</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Username</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">E-mail</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Escritório</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Ações</th>
             </tr>
-          )}
-          {clients.map((c) => (
-            <tr key={c.id} className="border-b border-slate-100 dark:border-zinc-800">
-              <td className="px-4 py-3 text-slate-900 dark:text-white">{c.name}</td>
-              <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{c.username}</td>
-              <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{c.email ?? "—"}</td>
-              <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{c.companyName ?? "—"}</td>
-              <td className="px-4 py-3">
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditing(c)}
-                    className="rounded-md p-2 text-slate-600 hover:bg-brand-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                    title="Editar"
-                  >
-                    <EditIcon />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleting(c)}
-                    className="rounded-md p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                    title="Excluir"
-                  >
-                    <TrashIcon />
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {clients.length === 0 && (
+              <tr>
+                <td colSpan={5}>
+                  <div className="flex flex-col items-center gap-2 py-16 text-center">
+                    <UserEmptyIcon />
+                    <p className="text-sm font-medium text-slate-500">Nenhum cliente cadastrado</p>
+                    <p className="text-xs text-slate-400">Clique em "Novo cliente" para adicionar</p>
+                  </div>
+                </td>
+              </tr>
+            )}
+            {clients.map((c) => {
+              const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+              return (
+                <tr key={c.id} className="group border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70">
+                  <td className="px-6 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
+                        {initials}
+                      </div>
+                      <span className="font-medium text-slate-900">{c.name}</span>
+                    </div>
+                  </td>
+                  <td className="px-6 py-3.5 text-slate-500">{c.username}</td>
+                  <td className="px-6 py-3.5 text-slate-500">{c.email ?? <span className="text-slate-300">—</span>}</td>
+                  <td className="px-6 py-3.5 text-slate-500">{c.companyName ?? <span className="text-slate-300">—</span>}</td>
+                  <td className="px-6 py-3.5">
+                    <div className="flex justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(c)}
+                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
+                        title="Editar"
+                      >
+                        <EditIcon />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleting(c)}
+                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                        title="Excluir"
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-      <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Adicionar cliente">
+      <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Novo cliente">
         <ClientCreateForm
           companies={companies}
           canSelectCompany={canSelectCompany}
@@ -111,11 +135,7 @@ export function ClientsCrud({
 
       <ConfirmDeleteModal
         open={!!deleting}
-        description={
-          deleting
-            ? `Deseja realmente excluir o cliente "${deleting.name}"? Esta ação não poderá ser desfeita.`
-            : ""
-        }
+        description={deleting ? `Deseja realmente excluir o cliente "${deleting.name}"? Esta ação não poderá ser desfeita.` : ""}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
           if (!deleting) return;
@@ -129,161 +149,90 @@ export function ClientsCrud({
   );
 }
 
-function ClientCreateForm({
-  companies,
-  canSelectCompany,
-  onSubmitted,
-}: {
-  companies: Company[];
-  canSelectCompany: boolean;
-  onSubmitted: () => void;
-}) {
+function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
   const defaultCompanyId = !canSelectCompany && companies.length === 1 ? companies[0].id : "";
   return (
-    <form
-      action={async (formData) => {
-        await createClient(formData);
-        onSubmitted();
-      }}
-      className="grid gap-4 sm:grid-cols-2"
-    >
+    <form action={async (fd) => { await createClient(fd); onSubmitted(); }} className="grid gap-4 sm:grid-cols-2">
       <Field label="Nome" name="name" required />
       <Field label="Username" name="username" required minLength={3} />
       <Field label="E-mail (opcional)" name="email" type="email" />
       <Field label="Senha inicial" name="password" type="password" minLength={6} required />
       {canSelectCompany ? (
         <div className="sm:col-span-2">
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Escritório</label>
-          <select
-            name="companyId"
-            required
-            defaultValue={defaultCompanyId}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
-          >
+          <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">Escritório</label>
+          <select name="companyId" required defaultValue={defaultCompanyId} className={inputCls}>
             <option value="">Selecione...</option>
-            {companies.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
       ) : (
         <input type="hidden" name="companyId" value={defaultCompanyId} />
       )}
-      <div className="sm:col-span-2 flex justify-end">
-        <button
-          type="submit"
-          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
-        >
-          Criar cliente
-        </button>
+      <div className="sm:col-span-2 flex justify-end pt-2">
+        <SubmitBtn>Criar cliente</SubmitBtn>
       </div>
     </form>
   );
 }
 
-function ClientEditForm({
-  client,
-  companies,
-  canSelectCompany,
-  onSubmitted,
-}: {
-  client: ClientItem;
-  companies: Company[];
-  canSelectCompany: boolean;
-  onSubmitted: () => void;
-}) {
+function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { client: ClientItem; companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
   return (
-    <form
-      action={async (formData) => {
-        await updateClient(formData);
-        onSubmitted();
-      }}
-      className="grid gap-4 sm:grid-cols-2"
-    >
+    <form action={async (fd) => { await updateClient(fd); onSubmitted(); }} className="grid gap-4 sm:grid-cols-2">
       <input type="hidden" name="id" value={client.id} />
       <Field label="Nome" name="name" required defaultValue={client.name} />
       <Field label="Username" name="username" required minLength={3} defaultValue={client.username} />
       <Field label="E-mail (opcional)" name="email" type="email" defaultValue={client.email ?? ""} />
       {canSelectCompany ? (
         <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Escritório</label>
-          <select
-            name="companyId"
-            required
-            defaultValue={client.companyId ?? ""}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
-          >
+          <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">Escritório</label>
+          <select name="companyId" required defaultValue={client.companyId ?? ""} className={inputCls}>
             <option value="">Selecione...</option>
-            {companies.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
       ) : (
         <input type="hidden" name="companyId" value={client.companyId ?? ""} />
       )}
-      <div className="sm:col-span-2 flex justify-end">
-        <button
-          type="submit"
-          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
-        >
-          Salvar alterações
-        </button>
+      <div className="sm:col-span-2 flex justify-end pt-2">
+        <SubmitBtn>Salvar alterações</SubmitBtn>
       </div>
     </form>
   );
 }
 
-function Field({
-  label,
-  name,
-  type = "text",
-  required,
-  minLength,
-  defaultValue,
-}: {
-  label: string;
-  name: string;
-  type?: string;
-  required?: boolean;
-  minLength?: number;
-  defaultValue?: string;
-}) {
+/* ── Shared UI ── */
+
+const inputCls = "mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/10";
+
+function Field({ label, name, type = "text", required, minLength, defaultValue }: { label: string; name: string; type?: string; required?: boolean; minLength?: number; defaultValue?: string }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">{label}</label>
-      <input
-        name={name}
-        type={type}
-        required={required}
-        minLength={minLength}
-        defaultValue={defaultValue}
-        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
-      />
+      <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</label>
+      <input name={name} type={type} required={required} minLength={minLength} defaultValue={defaultValue} className={inputCls} />
     </div>
   );
 }
 
-function EditIcon() {
+function SubmitBtn({ children }: { children: React.ReactNode }) {
   return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" />
-    </svg>
+    <button type="submit" className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600">
+      {children}
+    </button>
   );
 }
 
+function PlusIcon() {
+  return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
+}
+
+function EditIcon() {
+  return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" /></svg>;
+}
+
 function TrashIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M3 6h18" />
-      <path d="M8 6V4h8v2" />
-      <path d="M19 6l-1 14H6L5 6" />
-      <path d="M10 11v6M14 11v6" />
-    </svg>
-  );
+  return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>;
+}
+
+function UserEmptyIcon() {
+  return <svg className="h-10 w-10 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0115 0" /></svg>;
 }
