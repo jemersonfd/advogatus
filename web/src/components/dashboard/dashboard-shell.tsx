@@ -193,9 +193,10 @@ export function DashboardShell({
             <form action={signOutAction}>
               <button
                 type="submit"
-                className="rounded-lg border border-white/20 px-3 py-1.5 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
+                title="Sair"
+                className="rounded-lg p-1.5 text-white/40 transition-colors hover:bg-white/10 hover:text-white/80"
               >
-                Sair
+                <LogoutIcon className="h-4 w-4" />
               </button>
             </form>
           </div>
