@@ -40,10 +40,10 @@ Inspirada no design LegalPoint (teal-navy). Definida em `web/src/app/globals.css
 
 | Token Tailwind  | Hex       | Uso                                         |
 |-----------------|-----------|---------------------------------------------|
-| `bg-brand`      | `#192d3b` | Botões primários, nav ativa, CTAs           |
-| `bg-brand-800`  | `#142431` | Hover de botões primários                   |
-| `bg-brand-600`  | `#26435a` | Focus ring / border de inputs               |
-| `bg-brand-50`   | `#edf4f8` | Fundo de páginas (login, dashboard)         |
+| `bg-brand`      | `#1a4f7e` | Botões primários, sidebar, CTAs             |
+| `bg-brand-800`  | `#153f63` | Hover de botões primários                   |
+| `bg-brand-600`  | `#1f5f97` | Focus ring / border de inputs               |
+| `bg-brand-50`   | `#eaf4fc` | Acento de cards / table header              |
 
 > Para adicionar uma nova cor, inclua `--color-brand-XXX: #hex` no bloco `@theme inline` do `globals.css` e reinicie o servidor (mudança de configuração).
 

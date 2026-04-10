@@ -60,7 +60,7 @@ export function DashboardShell({
 
       {/* Sidebar — dark brand */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-brand transition-all duration-200 dark:bg-brand-900 md:static md:z-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-brand-900 transition-all duration-200 md:static md:z-0 ${
           sidebarWidth
         } ${sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
       >
