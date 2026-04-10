@@ -445,6 +445,7 @@ function TaskForm({
 }) {
   const defaultAssignees = initial ? initial.assignees.map((a) => a.userId) : [];
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>(defaultAssignees);
+  const [formError, setFormError] = useState<string | null>(null);
 
   function toggleAssignee(id: string) {
     setSelectedAssignees((prev) =>
@@ -453,10 +454,15 @@ function TaskForm({
   }
 
   async function handleSubmit(fd: FormData) {
+    setFormError(null);
     fd.delete("assigneeIds");
     for (const uid of selectedAssignees) fd.append("assigneeIds", uid);
-    await action(fd);
-    onSubmitted();
+    try {
+      await action(fd);
+      onSubmitted();
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "Ocorreu um erro ao salvar");
+    }
   }
 
   const dueDateValue = initial?.dueDate
@@ -532,6 +538,10 @@ function TaskForm({
           <p className="mt-1 text-xs text-red-500">Selecione ao menos um responsável</p>
         )}
       </div>
+
+      {formError && (
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>
+      )}
 
       <div className="flex justify-end pt-2">
         <button

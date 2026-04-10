@@ -12,8 +12,14 @@ const taskPayloadSchema = z.object({
   title: z.string().min(2, "Título deve ter ao menos 2 caracteres"),
   description: z.string().optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
-  dueDate: z.string().optional(),
-  assigneeIds: z.array(z.string()).min(1, "Selecione ao menos um responsável"),
+  dueDate: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || !isNaN(new Date(v).getTime()),
+      "Data-limite inválida"
+    ),
+  assigneeIds: z.array(z.string().cuid("ID de responsável inválido")).min(1, "Selecione ao menos um responsável"),
 });
 
 const statusSchema = z.enum(["PLANNED", "READY", "IN_PROGRESS", "IN_REVIEW", "DONE"]);
