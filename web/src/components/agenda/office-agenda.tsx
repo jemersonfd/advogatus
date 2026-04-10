@@ -108,7 +108,7 @@ export function OfficeAgenda({
         {/* Título + botão novo compromisso (desktop) */}
         <div className="flex items-center justify-between px-6 py-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Agenda compartilhada</h2>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Agenda compartilhada</h2>
             <p className="mt-0.5 text-sm text-slate-400">Compromissos de todos os colaboradores</p>
           </div>
           <button
