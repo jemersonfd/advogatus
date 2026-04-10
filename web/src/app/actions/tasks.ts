@@ -8,65 +8,68 @@ import { z } from "zod";
 
 const REVALIDATE = "/dashboard/tarefas";
 
-const taskSchema = z.object({
+const taskPayloadSchema = z.object({
   title: z.string().min(2, "Título deve ter ao menos 2 caracteres"),
   description: z.string().optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
   dueDate: z.string().optional(),
-  companyId: z.string().min(1),
   assigneeIds: z.array(z.string()).min(1, "Selecione ao menos um responsável"),
 });
 
 const statusSchema = z.enum(["PLANNED", "READY", "IN_PROGRESS", "IN_REVIEW", "DONE"]);
 
-async function ensureTaskPermission(companyId: string) {
+/**
+ * Returns session and validates the caller is ADMIN or MANAGER.
+ * For MANAGER, also checks the given companyId matches their own.
+ */
+async function requireManagerOrAdmin(companyId: string) {
   const session = await requireSession();
   const { role, companyId: userCompanyId } = session.user;
-  if (role === ROLES.CLIENT) throw new Error("Sem permissão");
-  if (
-    (role === ROLES.MANAGER || role === ROLES.USER) &&
-    userCompanyId !== companyId
-  ) {
+
+  if (role !== ROLES.ADMIN && role !== ROLES.MANAGER) {
+    throw new Error("Sem permissão: operação restrita a Admin e Gestor");
+  }
+  if (role === ROLES.MANAGER && userCompanyId !== companyId) {
     throw new Error("Sem permissão para este escritório");
   }
   return session;
 }
 
-async function ensureEditPermission(taskId: string) {
-  const session = await requireSession();
-  const { role, id: userId, companyId: userCompanyId } = session.user;
-  if (role === ROLES.CLIENT) throw new Error("Sem permissão");
-
-  const task = await prisma.task.findUnique({
-    where: { id: taskId },
-    include: { assignees: true },
+/**
+ * Validates all assigneeIds are non-CLIENT users belonging to the given company.
+ */
+async function validateAssignees(assigneeIds: string[], companyId: string) {
+  const valid = await prisma.user.findMany({
+    where: {
+      id: { in: assigneeIds },
+      companyId,
+      role: { not: ROLES.CLIENT },
+    },
+    select: { id: true },
   });
-  if (!task) throw new Error("Tarefa não encontrada");
-
-  if (role === ROLES.MANAGER || role === ROLES.USER) {
-    if (userCompanyId !== task.companyId) throw new Error("Sem permissão para este escritório");
+  if (valid.length !== assigneeIds.length) {
+    throw new Error("Um ou mais responsáveis são inválidos para este escritório");
   }
-  if (role === ROLES.USER) {
-    const isAssigned = task.assignees.some((a) => a.userId === userId);
-    if (!isAssigned) throw new Error("Você não é responsável por esta tarefa");
-  }
-  return { task, session };
 }
 
 export async function createTask(formData: FormData) {
+  const companyId = String(formData.get("companyId") ?? "");
+  if (!companyId) throw new Error("Escritório inválido");
+
+  await requireManagerOrAdmin(companyId);
+
   const assigneeIds = formData.getAll("assigneeIds").map(String);
-  const parsed = taskSchema.safeParse({
+  const parsed = taskPayloadSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description") || undefined,
     priority: formData.get("priority"),
     dueDate: formData.get("dueDate") || undefined,
-    companyId: formData.get("companyId"),
     assigneeIds,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
-  await ensureTaskPermission(data.companyId);
+  await validateAssignees(data.assigneeIds, companyId);
 
   await prisma.task.create({
     data: {
@@ -74,7 +77,7 @@ export async function createTask(formData: FormData) {
       description: data.description ?? null,
       priority: data.priority,
       dueDate: data.dueDate ? new Date(data.dueDate) : null,
-      companyId: data.companyId,
+      companyId,
       assignees: {
         create: data.assigneeIds.map((uid) => ({ userId: uid })),
       },
@@ -87,27 +90,24 @@ export async function updateTask(formData: FormData) {
   const taskId = String(formData.get("id") ?? "");
   if (!taskId) throw new Error("Tarefa inválida");
 
+  // Fetch persisted task first — never trust form companyId for auth
+  const existing = await prisma.task.findUnique({ where: { id: taskId } });
+  if (!existing) throw new Error("Tarefa não encontrada");
+
+  await requireManagerOrAdmin(existing.companyId);
+
   const assigneeIds = formData.getAll("assigneeIds").map(String);
-  const parsed = taskSchema.safeParse({
+  const parsed = taskPayloadSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description") || undefined,
     priority: formData.get("priority"),
     dueDate: formData.get("dueDate") || undefined,
-    companyId: formData.get("companyId"),
     assigneeIds,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
-  const session = await requireSession();
-  const { role, companyId: userCompanyId } = session.user;
-  if (role === ROLES.CLIENT) throw new Error("Sem permissão");
-  if (
-    (role === ROLES.MANAGER || role === ROLES.USER) &&
-    userCompanyId !== data.companyId
-  ) {
-    throw new Error("Sem permissão para este escritório");
-  }
+  await validateAssignees(data.assigneeIds, existing.companyId);
 
   await prisma.$transaction([
     prisma.taskAssignee.deleteMany({ where: { taskId } }),
@@ -135,7 +135,24 @@ export async function updateTaskStatus(formData: FormData) {
   const parsed = statusSchema.safeParse(statusRaw);
   if (!parsed.success) throw new Error("Status inválido");
 
-  await ensureEditPermission(taskId);
+  const session = await requireSession();
+  const { role, id: userId, companyId: userCompanyId } = session.user;
+
+  if (role === ROLES.CLIENT) throw new Error("Sem permissão");
+
+  const task = await prisma.task.findUnique({
+    where: { id: taskId },
+    include: { assignees: true },
+  });
+  if (!task) throw new Error("Tarefa não encontrada");
+
+  if (role === ROLES.MANAGER || role === ROLES.USER) {
+    if (userCompanyId !== task.companyId) throw new Error("Sem permissão para este escritório");
+  }
+  if (role === ROLES.USER) {
+    const isAssigned = task.assignees.some((a) => a.userId === userId);
+    if (!isAssigned) throw new Error("Você não é responsável por esta tarefa");
+  }
 
   await prisma.task.update({
     where: { id: taskId },
@@ -148,15 +165,10 @@ export async function deleteTask(formData: FormData) {
   const taskId = String(formData.get("id") ?? "");
   if (!taskId) throw new Error("Tarefa inválida");
 
-  const session = await requireSession();
-  const { role, companyId: userCompanyId } = session.user;
-  if (role === ROLES.CLIENT || role === ROLES.USER) throw new Error("Sem permissão");
-
   const task = await prisma.task.findUnique({ where: { id: taskId } });
   if (!task) return;
-  if (role === ROLES.MANAGER && userCompanyId !== task.companyId) {
-    throw new Error("Sem permissão para este escritório");
-  }
+
+  await requireManagerOrAdmin(task.companyId);
 
   await prisma.task.delete({ where: { id: taskId } });
   revalidatePath(REVALIDATE);
