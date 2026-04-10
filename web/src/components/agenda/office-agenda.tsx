@@ -82,7 +82,7 @@ export function OfficeAgenda({
                         <span className={`text-[10px] font-medium ${agendaEventTimeClasses(e.userColorKey)}`}>
                           {format(new Date(e.startAt), "HH:mm")} – {format(new Date(e.endAt), "HH:mm")}
                         </span>
-                        <span className={`text-[11px] font-semibold leading-snug ${agendaEventTitleClasses(e.userColorKey)}`}>
+                        <span className={`block whitespace-normal break-words text-[11px] font-semibold leading-snug ${agendaEventTitleClasses(e.userColorKey)}`}>
                           {e.title}
                         </span>
                       </div>
@@ -107,7 +107,7 @@ export function OfficeAgenda({
                         <span className={`text-[10px] font-medium ${agendaEventTimeClasses(e.userColorKey)}`}>
                           {format(new Date(e.startAt), "HH:mm")} – {format(new Date(e.endAt), "HH:mm")}
                         </span>
-                        <span className={`text-[11px] font-semibold leading-snug ${agendaEventTitleClasses(e.userColorKey)}`}>
+                        <span className={`block whitespace-normal break-words text-[11px] font-semibold leading-snug ${agendaEventTitleClasses(e.userColorKey)}`}>
                           {e.title}
                         </span>
                       </div>
