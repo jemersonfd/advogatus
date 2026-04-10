@@ -19,6 +19,21 @@ SaaS white-label para escritórios de advocacia brasileiros.
 cd web && npm run dev
 ```
 
+## Regra crítica — quando NÃO reiniciar o servidor
+
+> **NÃO reiniciar o servidor** para mudanças que envolvam apenas frontend:
+> componentes React, estilos Tailwind, páginas do App Router, lógica de UI.
+> O Turbopack (HMR) aplica essas mudanças automaticamente sem derrubar a sessão do usuário.
+>
+> **Reiniciar APENAS quando**:
+> - Mudar `auth.ts` ou qualquer configuração do NextAuth
+> - Alterar variáveis de ambiente / secrets
+> - Instalar ou remover pacotes npm
+> - Mudar arquivos de configuração raiz (`next.config.*`, `tailwind.config.*`, etc.)
+> - Alterar `middleware.ts` / `proxy.ts`
+>
+> Reiniciar desnecessariamente derruba a sessão autenticada do usuário, forçando novo login.
+
 ## Variáveis de ambiente necessárias
 
 - `AUTH_SECRET` — segredo para assinar tokens JWT do NextAuth (já configurado nos Secrets do Replit)
