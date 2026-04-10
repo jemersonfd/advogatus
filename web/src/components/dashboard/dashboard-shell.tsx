@@ -66,14 +66,14 @@ export function DashboardShell({
       >
         <div className="flex h-14 items-center justify-between border-b border-white/10 px-3">
           {!collapsed && (
-            <Link href="/dashboard" className="truncate text-sm font-semibold text-white">
+            <Link href="/dashboard" className="truncate text-sm font-bold text-white">
               Advocatus
             </Link>
           )}
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden rounded-md p-2 text-white/60 hover:bg-white/10 md:inline-flex"
+            className="hidden rounded-md p-2 text-white/90 hover:bg-white/10 md:inline-flex"
             title={collapsed ? "Expandir menu" : "Recolher menu"}
           >
             {collapsed ? "»" : "«"}
@@ -88,14 +88,14 @@ export function DashboardShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`flex items-center rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                   active
                     ? "bg-white/15 text-white"
-                    : "text-white/70 hover:bg-white/10 hover:text-white"
+                    : "text-white/90 hover:bg-white/10 hover:text-white"
                 } ${collapsed ? "justify-center" : "gap-2.5"}`}
                 title={collapsed ? item.label : undefined}
               >
-                <Icon className="h-4.5 w-4.5 shrink-0" />
+                <Icon className="h-5 w-5 shrink-0" />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
