@@ -103,9 +103,28 @@ web/
 | advogado       | USER    | —                    |
 | cliente.alpha  | CLIENT  | (sem e-mail)         |
 
+## Estratégia de migrações
+
+O projeto utiliza `prisma migrate` com provider **postgresql**. Em 10/04/2026, os arquivos de migração sqlite legados foram substituídos por um único baseline postgresql:
+
+- `web/prisma/migrations/20260410000000_baseline_postgresql/migration.sql` — captura o schema completo atual
+- O banco já estava sincronizado via `prisma db push`; o baseline foi registrado com `prisma migrate resolve --applied`
+
+**Para novos ambientes (deploy, CI):** rodar `npx prisma migrate deploy` no diretório `web/` aplica o baseline e sincroniza o banco.
+
+## Permissões no Kanban
+
+| Role    | Criar/editar/excluir | Mover status |
+|---------|----------------------|--------------|
+| ADMIN   | Qualquer empresa     | Qualquer     |
+| MANAGER | Só própria empresa   | Qualquer     |
+| USER    | Não permitido        | Só cards próprios |
+| CLIENT  | Não permitido        | Não permitido |
+
 ## Convenções de código
 
 - Usar `write` (não `edit`) para arquivos com template literals, para evitar falhas de substituição.
 - `revalidatePath` deve ser chamado em todas as server actions que alteram dados.
 - E-mail é obrigatório para MANAGER e USER; opcional apenas para CLIENT.
 - MANAGER só enxerga dados da própria empresa; ADMIN enxerga tudo.
+- Server actions do Kanban: nunca confiar no `companyId` do form; sempre buscar do banco.
