@@ -312,10 +312,15 @@ export function OfficeAgenda({
                           className={`flex w-full min-w-0 flex-col gap-0 rounded px-0.5 py-0.5 text-left text-[9px] leading-tight md:px-1.5 md:py-1 md:text-xs ${agendaMonthCellButtonClasses(e.userColorKey)}`}
                           title={`${e.title} (${formatTime(e.startAt)})`}
                         >
-                          <span className={`shrink-0 ${agendaMonthCellTimeClasses(e.userColorKey)}`}>
-                            {formatTime(e.startAt)}
+                          <span className={`shrink-0 text-[9px] font-medium md:text-[10px] ${agendaMonthCellTimeClasses(e.userColorKey)}`}>
+                            {formatTime(e.startAt)} – {formatTime(e.endAt)}
                           </span>
-                          <span className="min-w-0 break-words whitespace-normal font-medium text-[8px] md:text-[10px]">{e.title}</span>
+                          <span className="min-w-0 truncate text-[9px] font-semibold md:text-[10px]">
+                            {e.title}
+                          </span>
+                          <span className="truncate text-[9px] opacity-80 md:text-[10px]">
+                            {e.userName}
+                          </span>
                         </button>
                       ))}
                       {dayEvents.length > 2 && (
