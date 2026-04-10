@@ -90,11 +90,26 @@ export function KanbanBoard({
   const [deleting, setDeleting] = useState<TaskItem | null>(null);
   const [filterUserId, setFilterUserId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<TaskStatus | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
   const draggingId = useRef<string | null>(null);
 
   const tasks = filterUserId
     ? initialTasks.filter((t) => t.assignees.some((a) => a.userId === filterUserId))
     : initialTasks;
+
+  /* ── Status change (drag + dropdown) ── */
+  async function handleStatusChange(id: string, status: TaskStatus) {
+    setStatusError(null);
+    const fd = new FormData();
+    fd.set("id", id);
+    fd.set("status", status);
+    try {
+      await updateTaskStatus(fd);
+      router.refresh();
+    } catch (e) {
+      setStatusError(e instanceof Error ? e.message : "Não foi possível mover a atividade");
+    }
+  }
 
   /* ── Drag & Drop ── */
   function onDragStart(id: string) {
@@ -108,15 +123,7 @@ export function KanbanBoard({
     if (!id) return;
     const task = initialTasks.find((t) => t.id === id);
     if (!task || task.status === status) return;
-    const fd = new FormData();
-    fd.set("id", id);
-    fd.set("status", status);
-    try {
-      await updateTaskStatus(fd);
-      router.refresh();
-    } catch {
-      /* no-op */
-    }
+    await handleStatusChange(id, status);
   }
 
   const isAdmin = canEdit;
@@ -177,6 +184,20 @@ export function KanbanBoard({
         ))}
       </div>
 
+      {/* Status-change error banner */}
+      {statusError && (
+        <div className="flex items-center justify-between border-b border-red-200 bg-red-50 px-6 py-2">
+          <p className="text-sm text-red-700">{statusError}</p>
+          <button
+            type="button"
+            onClick={() => setStatusError(null)}
+            className="ml-4 text-red-400 hover:text-red-600"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+      )}
+
       {/* Board */}
       <div className="overflow-x-auto p-4 [-webkit-overflow-scrolling:touch]">
         <div className="flex min-w-max gap-4">
@@ -222,13 +243,7 @@ export function KanbanBoard({
                       onEdit={() => setEditing(task)}
                       onDelete={() => setDeleting(task)}
                       onDragStart={() => onDragStart(task.id)}
-                      onStatusChange={async (newStatus) => {
-                        const fd = new FormData();
-                        fd.set("id", task.id);
-                        fd.set("status", newStatus);
-                        await updateTaskStatus(fd);
-                        router.refresh();
-                      }}
+                      onStatusChange={(newStatus) => handleStatusChange(task.id, newStatus)}
                       columns={COLUMNS}
                     />
                   ))}
