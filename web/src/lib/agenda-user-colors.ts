@@ -53,7 +53,7 @@ export function agendaEventCardClasses(colorKey: string | null | undefined): str
     case "sand":
       return "border-amber-200/85 bg-amber-50/95 shadow-sm dark:border-amber-700/65 dark:bg-amber-950/70";
     case "mist":
-      return "border-slate-200/90 bg-slate-100/95 shadow-sm dark:border-zinc-600/80 dark:bg-zinc-800/85";
+      return "border-slate-200/90 bg-brand-50/95 shadow-sm dark:border-zinc-600/80 dark:bg-zinc-800/85";
     default:
       return "border-blue-200 bg-blue-50/95 shadow-sm dark:border-blue-900/60 dark:bg-blue-950/80";
   }
@@ -145,7 +145,7 @@ export function agendaMonthCellButtonClasses(colorKey: string | null | undefined
     case "mist":
       return "bg-slate-200/90 text-slate-900 dark:bg-zinc-700/80 dark:text-zinc-100";
     default:
-      return "bg-slate-100 text-slate-900 dark:bg-zinc-800 dark:text-zinc-100";
+      return "bg-brand-50 text-slate-900 dark:bg-zinc-800 dark:text-zinc-100";
   }
 }
 

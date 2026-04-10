@@ -37,7 +37,7 @@ export function RegisterForm() {
           required
           minLength={2}
           autoComplete="name"
-          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
         />
       </div>
       <div>
@@ -51,7 +51,7 @@ export function RegisterForm() {
           required
           minLength={3}
           autoComplete="username"
-          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
         />
       </div>
       <div>
@@ -64,7 +64,7 @@ export function RegisterForm() {
           type="email"
           required
           autoComplete="email"
-          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
         />
       </div>
       <div>
@@ -78,7 +78,7 @@ export function RegisterForm() {
           required
           minLength={6}
           autoComplete="new-password"
-          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
         />
       </div>
       <label className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300">
@@ -86,7 +86,7 @@ export function RegisterForm() {
           type="checkbox"
           name="acceptTerms"
           required
-          className="mt-1 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-500 dark:border-zinc-600"
+          className="mt-1 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-brand-600 dark:border-zinc-600"
         />
         <span>
           Li e aceito os{" "}
@@ -103,7 +103,7 @@ export function RegisterForm() {
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 rounded-lg bg-slate-900 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+        className="mt-2 rounded-lg bg-brand py-2.5 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-60 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
       >
         {pending ? "Criando conta…" : "Criar conta"}
       </button>

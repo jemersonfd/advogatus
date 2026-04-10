@@ -36,7 +36,7 @@ export function EmailConfigForm({ companies, selectedCompanyId, initial, saveAct
         <select
           value={selectedCompanyId ?? ""}
           onChange={handleCompanyChange}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
         >
           {companies.map((c) => (
             <option key={c.id} value={c.id}>
@@ -189,7 +189,7 @@ export function EmailConfigForm({ companies, selectedCompanyId, initial, saveAct
           <button
             type="submit"
             disabled={pending}
-            className="mt-8 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900"
+            className="mt-8 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900"
           >
             {pending ? "Salvando…" : "Salvar configuração"}
           </button>

@@ -108,14 +108,14 @@ export function OfficeAgenda({
         {/* Mobile: filtro em cima, setas embaixo */}
         <div className="flex w-full min-w-0 flex-col gap-3 md:hidden">
           <div className="flex w-full min-w-0 justify-stretch">
-            <div className="flex w-full gap-2 rounded-xl border border-slate-300 bg-slate-50/90 p-1.5 dark:border-zinc-600 dark:bg-zinc-900/60">
+            <div className="flex w-full gap-2 rounded-xl border border-slate-300 bg-brand-50/90 p-1.5 dark:border-zinc-600 dark:bg-zinc-900/60">
               <button
                 type="button"
                 onClick={() => setView("day")}
                 aria-pressed={view === "day"}
                 className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   view === "day"
-                    ? "bg-slate-900 text-white shadow-sm dark:bg-white dark:text-zinc-900"
+                    ? "bg-brand text-white shadow-sm dark:bg-white dark:text-zinc-900"
                     : "text-slate-600 hover:bg-white/80 dark:text-zinc-300 dark:hover:bg-zinc-800/80"
                 }`}
               >
@@ -142,7 +142,7 @@ export function OfficeAgenda({
                 aria-pressed={view === "month"}
                 className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   view === "month"
-                    ? "bg-slate-900 text-white shadow-sm dark:bg-white dark:text-zinc-900"
+                    ? "bg-brand text-white shadow-sm dark:bg-white dark:text-zinc-900"
                     : "text-slate-600 hover:bg-white/80 dark:text-zinc-300 dark:hover:bg-zinc-800/80"
                 }`}
               >
@@ -229,7 +229,7 @@ export function OfficeAgenda({
                 type="button"
                 onClick={() => setView(v)}
                 className={`rounded px-2 py-1 text-xs ${
-                  view === v ? "bg-slate-900 text-white dark:bg-white dark:text-zinc-900" : "text-slate-600"
+                  view === v ? "bg-brand text-white dark:bg-white dark:text-zinc-900" : "text-slate-600"
                 }`}
               >
                 {v === "day" ? "Dia" : v === "week" ? "Semana" : "Mês"}
@@ -244,7 +244,7 @@ export function OfficeAgenda({
             setCreateSlot(defaultNewEventRangeForToday());
             setOpenCreate(true);
           }}
-          className="fixed bottom-6 right-4 z-40 max-w-[calc(100vw-2rem)] rounded-full bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg dark:bg-white dark:text-zinc-900 md:static md:z-auto md:max-w-none md:rounded-lg md:px-3 md:py-2 md:shadow-none"
+          className="fixed bottom-6 right-4 z-40 max-w-[calc(100vw-2rem)] rounded-full bg-brand px-4 py-3 text-sm font-medium text-white shadow-lg dark:bg-white dark:text-zinc-900 md:static md:z-auto md:max-w-none md:rounded-lg md:px-3 md:py-2 md:shadow-none"
         >
           Novo compromisso
         </button>
@@ -289,7 +289,7 @@ export function OfficeAgenda({
           <div className="min-w-[min(100%,320px)] md:min-w-0">
             <div className="grid grid-cols-7 gap-px bg-slate-200 dark:bg-zinc-800">
               {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((wd) => (
-                <div key={wd} className="bg-slate-50 py-1 text-center text-[9px] font-medium uppercase tracking-wide text-slate-500 dark:bg-zinc-800 dark:text-zinc-400 md:text-[10px]">
+                <div key={wd} className="bg-brand-50 py-1 text-center text-[9px] font-medium uppercase tracking-wide text-slate-500 dark:bg-zinc-800 dark:text-zinc-400 md:text-[10px]">
                   {wd}
                 </div>
               ))}
@@ -419,7 +419,7 @@ export function OfficeAgenda({
                     setCreateSlot({ startIso: start.toISOString(), endIso: end.toISOString() });
                     setOpenCreate(true);
                   }}
-                  className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-white dark:text-zinc-900"
+                  className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white dark:bg-white dark:text-zinc-900"
                 >
                   + Novo compromisso
                 </button>
@@ -431,7 +431,7 @@ export function OfficeAgenda({
                       <button
                         type="button"
                         onClick={() => { setSelectedMonthDay(null); setEditing(e); }}
-                        className="flex w-full items-start gap-3 rounded-lg px-2 py-3 text-left hover:bg-slate-50 dark:hover:bg-zinc-800/60"
+                        className="flex w-full items-start gap-3 rounded-lg px-2 py-3 text-left hover:bg-brand-50 dark:hover:bg-zinc-800/60"
                       >
                         <div className="flex flex-col items-center gap-0.5 pt-0.5">
                           <span className={`text-[10px] font-semibold ${agendaEventTimeClasses(e.userColorKey)}`}>
@@ -866,7 +866,7 @@ function TimeGrid({
                               <button
                                 type="button"
                                 aria-label="Compromisso anterior na pilha"
-                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-brand-50 hover:text-slate-600 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
                                 onClick={(ev) => {
                                   ev.stopPropagation();
                                   setDeckCarouselRotation((prev) => ({
@@ -895,7 +895,7 @@ function TimeGrid({
                                   ? "Recolher pilha de compromissos"
                                   : `Mostrar mais ${n - 1} compromissos sobrepostos`
                               }
-                              className="flex h-5 min-w-[1.1rem] shrink-0 items-center justify-center rounded px-0.5 text-[9px] font-medium leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                              className="flex h-5 min-w-[1.1rem] shrink-0 items-center justify-center rounded px-0.5 text-[9px] font-medium leading-none text-slate-500 hover:bg-brand-50 hover:text-slate-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                               onClick={(ev) => {
                                 ev.stopPropagation();
                                 setExpandedDeckKey((k) => (k === deckKey ? null : deckKey));
@@ -907,7 +907,7 @@ function TimeGrid({
                               <button
                                 type="button"
                                 aria-label="Próximo compromisso na pilha"
-                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-brand-50 hover:text-slate-600 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
                                 onClick={(ev) => {
                                   ev.stopPropagation();
                                   setDeckCarouselRotation((prev) => ({
@@ -1181,7 +1181,7 @@ function EventForm({
         </div>
         <button
           type="submit"
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
         >
           {submitLabel}
         </button>

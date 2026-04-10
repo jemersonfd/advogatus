@@ -34,6 +34,19 @@ cd web && npm run dev
 >
 > Reiniciar desnecessariamente derruba a sessão autenticada do usuário, forçando novo login.
 
+## Paleta de cores da marca
+
+Inspirada no design LegalPoint (teal-navy). Definida em `web/src/app/globals.css` via `@theme inline`.
+
+| Token Tailwind  | Hex       | Uso                                         |
+|-----------------|-----------|---------------------------------------------|
+| `bg-brand`      | `#192d3b` | Botões primários, nav ativa, CTAs           |
+| `bg-brand-800`  | `#142431` | Hover de botões primários                   |
+| `bg-brand-600`  | `#26435a` | Focus ring / border de inputs               |
+| `bg-brand-50`   | `#edf4f8` | Fundo de páginas (login, dashboard)         |
+
+> Para adicionar uma nova cor, inclua `--color-brand-XXX: #hex` no bloco `@theme inline` do `globals.css` e reinicie o servidor (mudança de configuração).
+
 ## Variáveis de ambiente necessárias
 
 - `AUTH_SECRET` — segredo para assinar tokens JWT do NextAuth (já configurado nos Secrets do Replit)

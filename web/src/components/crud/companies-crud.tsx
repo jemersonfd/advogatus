@@ -26,14 +26,14 @@ export function CompaniesCrud({ companies }: { companies: Company[] }) {
         <button
           type="button"
           onClick={() => setOpenCreate(true)}
-          className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
+          className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
         >
           Adicionar novo
         </button>
       </div>
 
       <table className="min-w-full text-left text-sm">
-        <thead className="border-b border-slate-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-800/50">
+        <thead className="border-b border-slate-200 bg-brand-50 dark:border-zinc-800 dark:bg-zinc-800/50">
           <tr>
             <th className="px-4 py-3 font-medium text-slate-700 dark:text-slate-300">Nome</th>
             <th className="px-4 py-3 font-medium text-slate-700 dark:text-slate-300">CNPJ</th>
@@ -61,7 +61,7 @@ export function CompaniesCrud({ companies }: { companies: Company[] }) {
                   <button
                     type="button"
                     onClick={() => setEditing(c)}
-                    className="rounded-md p-2 text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                    className="rounded-md p-2 text-slate-600 hover:bg-brand-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
                     title="Editar"
                   >
                     <EditIcon />
@@ -208,7 +208,7 @@ function CompanyForm({
       <div className="sm:col-span-2 flex justify-end">
         <button
           type="submit"
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
         >
           {submitLabel}
         </button>

@@ -53,7 +53,7 @@ export function AppModal({ open, title, onClose, children }: AppModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+              className="shrink-0 rounded-md p-1 text-slate-500 hover:bg-brand-50 dark:text-zinc-400 dark:hover:bg-zinc-800"
             >
               ✕
             </button>

@@ -11,13 +11,13 @@ export default function LandingPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/login"
-            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
             Entrar
           </Link>
           <Link
             href="/cadastro"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
             Criar conta
           </Link>
@@ -39,13 +39,13 @@ export default function LandingPage() {
           <div className="mt-10 flex flex-wrap gap-4">
             <Link
               href="/cadastro"
-              className="inline-flex rounded-xl bg-slate-900 px-6 py-3 text-base font-medium text-white shadow-sm hover:bg-slate-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+              className="inline-flex rounded-xl bg-brand px-6 py-3 text-base font-medium text-white shadow-sm hover:bg-brand-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
             >
               Começar agora
             </Link>
             <Link
               href="/login"
-              className="inline-flex rounded-xl border border-slate-300 px-6 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 dark:border-zinc-600 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              className="inline-flex rounded-xl border border-slate-300 px-6 py-3 text-base font-medium text-slate-800 hover:bg-brand-50 dark:border-zinc-600 dark:text-zinc-100 dark:hover:bg-zinc-800"
             >
               Acesso para equipe
             </Link>

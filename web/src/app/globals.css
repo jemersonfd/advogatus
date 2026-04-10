@@ -2,7 +2,7 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0f1a22;
 }
 
 @theme inline {
@@ -10,11 +10,22 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* ── Paleta da marca ── teal-navy ── */
+  --color-brand:     #192d3b;
+  --color-brand-900: #0d1c25;
+  --color-brand-800: #142431;
+  --color-brand-700: #1d3346;
+  --color-brand-600: #26435a;
+  --color-brand-500: #2f5270;
+  --color-brand-200: #b8d2df;
+  --color-brand-100: #dceaf2;
+  --color-brand-50:  #edf4f8;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
+    --background: #0a0f12;
     --foreground: #ededed;
   }
 }

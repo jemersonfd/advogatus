@@ -47,7 +47,7 @@ export function DashboardShell({
   const sidebarWidth = collapsed ? "w-[72px]" : "w-56";
 
   return (
-    <div className="flex min-h-screen bg-slate-100 dark:bg-zinc-950">
+    <div className="flex min-h-screen bg-brand-50 dark:bg-zinc-950">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <button
@@ -72,7 +72,7 @@ export function DashboardShell({
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden rounded-md p-2 text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800 md:inline-flex"
+            className="hidden rounded-md p-2 text-slate-600 hover:bg-brand-50 dark:text-zinc-300 dark:hover:bg-zinc-800 md:inline-flex"
             title={collapsed ? "Expandir menu" : "Recolher menu"}
           >
             {collapsed ? "»" : "«"}
@@ -89,8 +89,8 @@ export function DashboardShell({
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium ${
                   active
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-zinc-900"
-                    : "text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    ? "bg-brand text-white dark:bg-white dark:text-zinc-900"
+                    : "text-slate-700 hover:bg-brand-50 dark:text-zinc-200 dark:hover:bg-zinc-800"
                 } ${collapsed ? "justify-center" : "gap-2.5"}`}
                 title={collapsed ? item.label : undefined}
               >
@@ -107,7 +107,7 @@ export function DashboardShell({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="inline-flex rounded-md p-2 text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800 md:hidden"
+              className="inline-flex rounded-md p-2 text-slate-700 hover:bg-brand-50 dark:text-zinc-200 dark:hover:bg-zinc-800 md:hidden"
               onClick={() => setSidebarOpen(true)}
               aria-label="Abrir menu"
             >
@@ -125,7 +125,7 @@ export function DashboardShell({
             <form action={signOutAction}>
               <button
                 type="submit"
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-brand-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
                 Sair
               </button>

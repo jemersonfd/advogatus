@@ -4,7 +4,7 @@ import { RegisterForm } from "@/components/auth/register-form";
 
 export default function CadastroPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-zinc-950">
+    <div className="flex min-h-screen flex-col bg-brand-50 dark:bg-zinc-950">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-12">
         <Link href="/" className="mb-8 text-center text-lg font-semibold text-slate-900 dark:text-white">
           Advocatus
