@@ -8,37 +8,39 @@ datasource db {
 }
 
 model Company {
-  id        String    @id @default(cuid())
-  name      String
-  cnpj      String
-  state     String
-  city      String
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  users     User[]
-  processes Process[]
-  deadlines Deadline[]
-  events    CalendarEvent[]
+  id          String        @id @default(cuid())
+  name        String
+  cnpj        String
+  state       String
+  city        String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  users       User[]
+  processes   Process[]
+  deadlines   Deadline[]
+  events      CalendarEvent[]
   emailConfig EmailConfig?
+  tasks       Task[]
 }
 
 model User {
-  id              String    @id @default(cuid())
+  id              String         @id @default(cuid())
   /// Opcional para clientes (role=CLIENT); obrigatorio para os demais.
-  email           String?   @unique
-  username        String    @unique
+  email           String?        @unique
+  username        String         @unique
   oab             String?
   agendaColor     String?
   passwordHash    String
   name            String
   /// ADMIN | MANAGER | USER | CLIENT
-  role            String    @default("USER")
+  role            String         @default("USER")
   companyId       String?
-  company         Company?  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company         Company?       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   acceptedTermsAt DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
   calendarEvents  CalendarEvent[]
+  taskAssignments TaskAssignee[]
 }
 
 model CalendarEvent {
@@ -80,18 +82,46 @@ model Deadline {
 
 /// Configuracao de e-mail por empresa (Admin).
 model EmailConfig {
-  companyId        String   @id
-  company          Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId         String   @id
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   /// SMTP | GMAIL_OAUTH
-  provider         String   @default("SMTP")
-  smtpHost         String?
-  smtpPort         Int?
-  smtpUser         String?
-  smtpPassword     String?
-  smtpSecure       Boolean  @default(true)
-  gmailClientId    String?
+  provider          String   @default("SMTP")
+  smtpHost          String?
+  smtpPort          Int?
+  smtpUser          String?
+  smtpPassword      String?
+  smtpSecure        Boolean  @default(true)
+  gmailClientId     String?
   gmailClientSecret String?
   gmailRefreshToken String?
-  fromEmail        String?
-  updatedAt        DateTime @updatedAt
+  fromEmail         String?
+  updatedAt         DateTime @updatedAt
+}
+
+/// Atividade do kanban — vinculada a um escritório.
+/// status: PLANNED | READY | IN_PROGRESS | IN_REVIEW | DONE
+/// priority: LOW | MEDIUM | HIGH
+model Task {
+  id          String         @id @default(cuid())
+  title       String
+  description String?
+  status      String         @default("PLANNED")
+  priority    String         @default("MEDIUM")
+  dueDate     DateTime?
+  companyId   String
+  company     Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  assignees   TaskAssignee[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([companyId, status])
+}
+
+model TaskAssignee {
+  taskId String
+  userId String
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
 }

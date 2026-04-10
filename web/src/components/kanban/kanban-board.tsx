@@ -1,0 +1,592 @@
+"use client";
+
+import { createTask, deleteTask, updateTask, updateTaskStatus } from "@/app/actions/tasks";
+import { AppModal } from "@/components/ui/app-modal";
+import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+
+/* ─── Types ───────────────────────────────────────────────────── */
+
+export type TaskStatus = "PLANNED" | "READY" | "IN_PROGRESS" | "IN_REVIEW" | "DONE";
+export type TaskPriority = "LOW" | "MEDIUM" | "HIGH";
+
+export type TaskItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string | null;
+  companyId: string;
+  assignees: { userId: string; userName: string }[];
+};
+
+export type Member = { id: string; name: string };
+
+/* ─── Constants ───────────────────────────────────────────────── */
+
+const COLUMNS: { key: TaskStatus; label: string; color: string }[] = [
+  { key: "PLANNED",     label: "Planejadas",             color: "bg-slate-100 text-slate-600" },
+  { key: "READY",       label: "Prontas para execução",  color: "bg-blue-50 text-blue-700" },
+  { key: "IN_PROGRESS", label: "Em execução",            color: "bg-amber-50 text-amber-700" },
+  { key: "IN_REVIEW",   label: "Em revisão",             color: "bg-purple-50 text-purple-700" },
+  { key: "DONE",        label: "Finalizada",             color: "bg-emerald-50 text-emerald-700" },
+];
+
+const PRIORITY_BADGE: Record<TaskPriority, { label: string; cls: string }> = {
+  LOW:    { label: "Baixa",  cls: "bg-slate-100 text-slate-500" },
+  MEDIUM: { label: "Média",  cls: "bg-amber-100 text-amber-700" },
+  HIGH:   { label: "Alta",   cls: "bg-red-100 text-red-600" },
+};
+
+const STATUS_LABELS: Record<TaskStatus, string> = {
+  PLANNED:     "Planejadas",
+  READY:       "Prontas para execução",
+  IN_PROGRESS: "Em execução",
+  IN_REVIEW:   "Em revisão",
+  DONE:        "Finalizada",
+};
+
+/* ─── Avatar helpers ──────────────────────────────────────────── */
+
+const AVATAR_COLORS = [
+  "bg-blue-100 text-blue-700",
+  "bg-emerald-100 text-emerald-700",
+  "bg-violet-100 text-violet-700",
+  "bg-rose-100 text-rose-700",
+  "bg-amber-100 text-amber-700",
+  "bg-cyan-100 text-cyan-700",
+];
+
+function avatarColor(userId: string) {
+  let hash = 0;
+  for (let i = 0; i < userId.length; i++) hash = (hash * 31 + userId.charCodeAt(i)) & 0xffff;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
+function initials(name: string) {
+  return name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+}
+
+/* ─── Main component ──────────────────────────────────────────── */
+
+export function KanbanBoard({
+  companyId,
+  members,
+  tasks: initialTasks,
+  canEdit,
+  currentUserId,
+}: {
+  companyId: string;
+  members: Member[];
+  tasks: TaskItem[];
+  canEdit: boolean;
+  currentUserId: string;
+}) {
+  const router = useRouter();
+  const [openCreate, setOpenCreate] = useState(false);
+  const [editing, setEditing] = useState<TaskItem | null>(null);
+  const [deleting, setDeleting] = useState<TaskItem | null>(null);
+  const [filterUserId, setFilterUserId] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState<TaskStatus | null>(null);
+  const draggingId = useRef<string | null>(null);
+
+  const tasks = filterUserId
+    ? initialTasks.filter((t) => t.assignees.some((a) => a.userId === filterUserId))
+    : initialTasks;
+
+  /* ── Drag & Drop ── */
+  function onDragStart(id: string) {
+    draggingId.current = id;
+  }
+
+  async function onDrop(status: TaskStatus) {
+    const id = draggingId.current;
+    draggingId.current = null;
+    setDragOver(null);
+    if (!id) return;
+    const task = initialTasks.find((t) => t.id === id);
+    if (!task || task.status === status) return;
+    const fd = new FormData();
+    fd.set("id", id);
+    fd.set("status", status);
+    try {
+      await updateTaskStatus(fd);
+      router.refresh();
+    } catch {
+      /* no-op */
+    }
+  }
+
+  const isAdmin = canEdit;
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {/* Header */}
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">Tarefas</h2>
+          <p className="mt-0.5 text-sm text-slate-400">
+            {initialTasks.length} {initialTasks.length === 1 ? "atividade" : "atividades"} no quadro
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setOpenCreate(true)}
+              className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
+            >
+              <PlusIcon />
+              Nova atividade
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Filter bar */}
+      <div className="flex flex-wrap gap-2 border-b border-slate-100 px-6 py-3">
+        <button
+          type="button"
+          onClick={() => setFilterUserId(null)}
+          className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+            filterUserId === null
+              ? "bg-brand text-white"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          Todos
+        </button>
+        {members.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => setFilterUserId(m.id === filterUserId ? null : m.id)}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
+              filterUserId === m.id
+                ? "bg-brand text-white"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${avatarColor(m.id)}`}>
+              {initials(m.name).charAt(0)}
+            </span>
+            {m.name.split(" ")[0]}
+          </button>
+        ))}
+      </div>
+
+      {/* Board */}
+      <div className="overflow-x-auto p-4 [-webkit-overflow-scrolling:touch]">
+        <div className="flex min-w-max gap-4">
+          {COLUMNS.map((col) => {
+            const colTasks = tasks.filter((t) => t.status === col.key);
+            const isOver = dragOver === col.key;
+            return (
+              <div
+                key={col.key}
+                className={`flex w-72 flex-col rounded-xl border transition-colors ${
+                  isOver ? "border-brand/40 bg-brand-50/40" : "border-slate-200 bg-slate-50"
+                }`}
+                onDragOver={(e) => { e.preventDefault(); setDragOver(col.key); }}
+                onDragLeave={() => setDragOver(null)}
+                onDrop={() => onDrop(col.key)}
+              >
+                {/* Column header */}
+                <div className="flex items-center justify-between rounded-t-xl px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${col.color}`}>
+                      {col.label}
+                    </span>
+                  </div>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-500 shadow-sm ring-1 ring-slate-200">
+                    {colTasks.length}
+                  </span>
+                </div>
+
+                {/* Cards */}
+                <div className="flex flex-col gap-2 px-3 pb-4">
+                  {colTasks.length === 0 && (
+                    <div className="flex flex-col items-center gap-1 rounded-lg border-2 border-dashed border-slate-200 py-8 text-center">
+                      <KanbanEmptyIcon />
+                      <p className="text-xs text-slate-400">Nenhuma atividade</p>
+                    </div>
+                  )}
+                  {colTasks.map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      canEdit={canEdit}
+                      isOwnCard={task.assignees.some((a) => a.userId === currentUserId)}
+                      onEdit={() => setEditing(task)}
+                      onDelete={() => setDeleting(task)}
+                      onDragStart={() => onDragStart(task.id)}
+                      onStatusChange={async (newStatus) => {
+                        const fd = new FormData();
+                        fd.set("id", task.id);
+                        fd.set("status", newStatus);
+                        await updateTaskStatus(fd);
+                        router.refresh();
+                      }}
+                      columns={COLUMNS}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Modals */}
+      <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Nova atividade">
+        <TaskForm
+          companyId={companyId}
+          members={members}
+          submitLabel="Criar"
+          action={createTask}
+          onSubmitted={() => { setOpenCreate(false); router.refresh(); }}
+        />
+      </AppModal>
+
+      <AppModal open={!!editing} onClose={() => setEditing(null)} title="Editar atividade">
+        {editing && (
+          <TaskForm
+            companyId={companyId}
+            members={members}
+            submitLabel="Salvar"
+            action={updateTask}
+            initial={editing}
+            onSubmitted={() => { setEditing(null); router.refresh(); }}
+          />
+        )}
+      </AppModal>
+
+      <ConfirmDeleteModal
+        open={!!deleting}
+        description={deleting ? `Deseja excluir "${deleting.title}"? Esta ação não pode ser desfeita.` : ""}
+        onCancel={() => setDeleting(null)}
+        onConfirm={async () => {
+          if (!deleting) return;
+          const fd = new FormData();
+          fd.set("id", deleting.id);
+          await deleteTask(fd);
+          setDeleting(null);
+          router.refresh();
+        }}
+      />
+    </section>
+  );
+}
+
+/* ─── Task Card ───────────────────────────────────────────────── */
+
+function TaskCard({
+  task,
+  canEdit,
+  isOwnCard,
+  onEdit,
+  onDelete,
+  onDragStart,
+  onStatusChange,
+  columns,
+}: {
+  task: TaskItem;
+  canEdit: boolean;
+  isOwnCard: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+  onDragStart: () => void;
+  onStatusChange: (s: TaskStatus) => void;
+  columns: typeof COLUMNS;
+}) {
+  const [showMove, setShowMove] = useState(false);
+  const canMove = canEdit || isOwnCard;
+  const pri = PRIORITY_BADGE[task.priority];
+
+  return (
+    <div
+      draggable={canMove}
+      onDragStart={onDragStart}
+      className={`group relative rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md ${
+        canMove ? "cursor-grab active:cursor-grabbing" : ""
+      }`}
+    >
+      {/* Priority badge + actions */}
+      <div className="mb-2 flex items-center justify-between gap-1">
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${pri.cls}`}>
+          {pri.label}
+        </span>
+        {(canEdit || isOwnCard) && (
+          <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+            {canMove && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowMove((v) => !v)}
+                  title="Mover"
+                  className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-brand"
+                >
+                  <MoveIcon />
+                </button>
+                {showMove && (
+                  <div className="absolute right-0 top-7 z-20 w-52 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                    {columns
+                      .filter((c) => c.key !== task.status)
+                      .map((c) => (
+                        <button
+                          key={c.key}
+                          type="button"
+                          className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          onClick={() => { setShowMove(false); onStatusChange(c.key); }}
+                        >
+                          <span className={`rounded px-1.5 py-0.5 ${c.color}`}>{c.label}</span>
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {canEdit && (
+              <>
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  title="Editar"
+                  className="rounded-md p-1 text-slate-400 transition hover:bg-brand-50 hover:text-brand"
+                >
+                  <EditIcon />
+                </button>
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  title="Excluir"
+                  className="rounded-md p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
+                >
+                  <TrashIcon />
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Title */}
+      <p className="text-sm font-semibold text-slate-800 leading-snug">{task.title}</p>
+
+      {/* Description */}
+      {task.description && (
+        <p className="mt-1 line-clamp-2 text-xs text-slate-500">{task.description}</p>
+      )}
+
+      {/* Due date */}
+      {task.dueDate && (
+        <div className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
+          <CalendarSmIcon />
+          <span>{new Date(task.dueDate).toLocaleDateString("pt-BR")}</span>
+        </div>
+      )}
+
+      {/* Assignees */}
+      {task.assignees.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-1">
+          {task.assignees.slice(0, 4).map((a) => (
+            <div
+              key={a.userId}
+              title={a.userName}
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold ring-2 ring-white ${avatarColor(a.userId)}`}
+            >
+              {initials(a.userName)}
+            </div>
+          ))}
+          {task.assignees.length > 4 && (
+            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[9px] font-bold text-slate-500 ring-2 ring-white">
+              +{task.assignees.length - 4}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── Task Form ───────────────────────────────────────────────── */
+
+function TaskForm({
+  companyId,
+  members,
+  submitLabel,
+  action,
+  initial,
+  onSubmitted,
+}: {
+  companyId: string;
+  members: Member[];
+  submitLabel: string;
+  action: (fd: FormData) => Promise<void>;
+  initial?: TaskItem;
+  onSubmitted: () => void;
+}) {
+  const defaultAssignees = initial ? initial.assignees.map((a) => a.userId) : [];
+  const [selectedAssignees, setSelectedAssignees] = useState<string[]>(defaultAssignees);
+
+  function toggleAssignee(id: string) {
+    setSelectedAssignees((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
+  async function handleSubmit(fd: FormData) {
+    fd.delete("assigneeIds");
+    for (const uid of selectedAssignees) fd.append("assigneeIds", uid);
+    await action(fd);
+    onSubmitted();
+  }
+
+  const dueDateValue = initial?.dueDate
+    ? new Date(initial.dueDate).toISOString().split("T")[0]
+    : "";
+
+  return (
+    <form action={handleSubmit} className="grid gap-4">
+      {initial && <input type="hidden" name="id" value={initial.id} />}
+      <input type="hidden" name="companyId" value={companyId} />
+
+      {/* Title */}
+      <div>
+        <label className={labelCls}>Título</label>
+        <input name="title" required className={inputCls} defaultValue={initial?.title ?? ""} />
+      </div>
+
+      {/* Description */}
+      <div>
+        <label className={labelCls}>Descrição (opcional)</label>
+        <textarea
+          name="description"
+          rows={3}
+          className={`${inputCls} resize-none`}
+          defaultValue={initial?.description ?? ""}
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {/* Priority */}
+        <div>
+          <label className={labelCls}>Prioridade</label>
+          <select name="priority" className={inputCls} defaultValue={initial?.priority ?? "MEDIUM"}>
+            <option value="LOW">Baixa</option>
+            <option value="MEDIUM">Média</option>
+            <option value="HIGH">Alta</option>
+          </select>
+        </div>
+
+        {/* Due date */}
+        <div>
+          <label className={labelCls}>Data-limite (opcional)</label>
+          <input type="date" name="dueDate" className={inputCls} defaultValue={dueDateValue} />
+        </div>
+      </div>
+
+      {/* Assignees */}
+      <div>
+        <label className={labelCls}>Responsáveis</label>
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          {members.map((m) => {
+            const selected = selectedAssignees.includes(m.id);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => toggleAssignee(m.id)}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  selected
+                    ? "border-brand bg-brand text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-brand hover:text-brand"
+                }`}
+              >
+                <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${selected ? "bg-white/20" : avatarColor(m.id)}`}>
+                  {initials(m.name).charAt(0)}
+                </span>
+                {m.name.split(" ")[0]}
+              </button>
+            );
+          })}
+        </div>
+        {selectedAssignees.length === 0 && (
+          <p className="mt-1 text-xs text-red-500">Selecione ao menos um responsável</p>
+        )}
+      </div>
+
+      <div className="flex justify-end pt-2">
+        <button
+          type="submit"
+          disabled={selectedAssignees.length === 0}
+          className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-50"
+        >
+          {submitLabel}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ─── Shared styles ───────────────────────────────────────────── */
+
+const inputCls =
+  "mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/10";
+const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500";
+
+/* ─── Icons ───────────────────────────────────────────────────── */
+
+function PlusIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function EditIcon() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+    </svg>
+  );
+}
+
+function MoveIcon() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+      <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" />
+    </svg>
+  );
+}
+
+function CalendarSmIcon() {
+  return (
+    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M8 2v4M16 2v4M3 10h18" />
+    </svg>
+  );
+}
+
+function KanbanEmptyIcon() {
+  return (
+    <svg className="h-8 w-8 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
+      <rect x="2" y="3" width="6" height="18" rx="1.5" />
+      <rect x="10" y="3" width="6" height="12" rx="1.5" />
+      <rect x="18" y="3" width="4" height="8" rx="1.5" />
+    </svg>
+  );
+}

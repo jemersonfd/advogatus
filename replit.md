@@ -72,20 +72,27 @@ A sessão usa JWT com **30 dias de validade**. O cookie `next-auth.session-token
 ```
 web/
   prisma/
-    schema.prisma       # Schema do banco
+    schema.prisma       # Schema do banco (Task + TaskAssignee adicionados)
     seed.ts             # Seed com contas demo
   src/
     app/
-      actions/          # Server actions (auth, users, clients, agenda…)
+      actions/          # Server actions (auth, users, clients, agenda, tasks)
       dashboard/        # Páginas protegidas
+        tarefas/        # Quadro Kanban de tarefas
     components/
       agenda/           # office-agenda.tsx — componente principal da agenda
       crud/             # users-crud.tsx, clients-crud.tsx
       dashboard/        # dashboard-shell.tsx (sidebar + layout)
+      kanban/           # kanban-board.tsx — quadro Kanban de tarefas
     auth.ts             # Configuração NextAuth
     lib/
       roles.ts          # Enum de roles e helpers
 ```
+
+## Funcionalidades implementadas
+
+- **Agenda compartilhada** — CalendarEvent model, views Dia/Semana/Mês, drag-and-drop
+- **Quadro Kanban** — Task + TaskAssignee models, 5 colunas fixas (PLANNED→READY→IN_PROGRESS→IN_REVIEW→DONE), drag-and-drop HTML5, filtro por responsável, permissões por role
 
 ## Contas demo (senha: `senha123`)
 

@@ -34,10 +34,12 @@ export function DashboardShell({
 
   const isAdmin = user.role === ROLES.ADMIN;
   const canManageUsers = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
+  const canSeeTasks = user.role !== ROLES.CLIENT;
 
   const nav = [
     { href: "/dashboard", label: "Visão geral", icon: HomeIcon },
     { href: "/dashboard/agenda", label: "Agenda", icon: CalendarIcon },
+    ...(canSeeTasks ? [{ href: "/dashboard/tarefas", label: "Tarefas", icon: KanbanIcon }] : []),
     ...(isAdmin ? [{ href: "/dashboard/empresas", label: "Escritórios", icon: BuildingIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon }] : []),
@@ -293,6 +295,16 @@ function ChevronRightIcon({ className = "h-4 w-4" }: NavIconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 18l6-6-6-6" />
+    </svg>
+  );
+}
+
+function KanbanIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="5" height="18" rx="1.5" />
+      <rect x="10" y="3" width="5" height="12" rx="1.5" />
+      <rect x="17" y="3" width="4" height="8" rx="1.5" />
     </svg>
   );
 }
