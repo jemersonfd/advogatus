@@ -304,7 +304,7 @@ export function OfficeAgenda({
                         isCurrentMonth ? "text-slate-700 dark:text-zinc-200" : "text-slate-400"
                       }`}
                     >
-                      {day.getDate()}
+                      {day.getDate()} <span className="opacity-60 text-[8px] font-normal md:text-[9px]">{weekdayPt(day)}</span>
                     </button>
                     <div className="mt-0.5 flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden md:mt-1 md:space-y-1">
                       {dayEvents.slice(0, 2).map((e) => (
