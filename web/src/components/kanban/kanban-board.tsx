@@ -40,14 +40,6 @@ const PRIORITY_BADGE: Record<TaskPriority, { label: string; cls: string }> = {
   HIGH:   { label: "Alta",   cls: "bg-red-100 text-red-600" },
 };
 
-const STATUS_LABELS: Record<TaskStatus, string> = {
-  PLANNED:     "Planejadas",
-  READY:       "Prontas para execução",
-  IN_PROGRESS: "Em execução",
-  IN_REVIEW:   "Em revisão",
-  DONE:        "Finalizada",
-};
-
 /* ─── Avatar helpers ──────────────────────────────────────────── */
 
 const AVATAR_COLORS = [
