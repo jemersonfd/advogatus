@@ -11,6 +11,7 @@ type UserNav = {
   email: string | null | undefined;
   role: string;
   companyName?: string | null | undefined;
+  companySlug?: string | null | undefined;
 };
 
 type NavIconProps = { className?: string };
