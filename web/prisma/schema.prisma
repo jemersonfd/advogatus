@@ -8,23 +8,25 @@ datasource db {
 }
 
 model Company {
-  id          String        @id @default(cuid())
-  name        String
-  cnpj        String
+  id           String        @id @default(cuid())
+  name         String
+  cnpj         String
   /// Slug único para a página de login própria: base_url/slug (somente letras minúsculas, números e hífens)
-  slug        String?       @unique
+  slug         String?       @unique
   /// Token público para compartilhar o quadro kanban sem login
-  shareToken  String?       @unique
-  state       String
-  city        String
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  users       User[]
-  processes   Process[]
-  deadlines   Deadline[]
-  events      CalendarEvent[]
-  emailConfig EmailConfig?
-  tasks       Task[]
+  shareToken   String?       @unique
+  /// Cor primária da marca em hex (ex.: "#7c3aed"). Null = padrão azul-marinho.
+  primaryColor String?
+  state        String
+  city         String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  users        User[]
+  processes    Process[]
+  deadlines    Deadline[]
+  events       CalendarEvent[]
+  emailConfig  EmailConfig?
+  tasks        Task[]
 }
 
 model User {

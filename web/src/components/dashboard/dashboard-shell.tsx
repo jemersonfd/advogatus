@@ -12,6 +12,7 @@ type UserNav = {
   role: string;
   companyName?: string | null | undefined;
   companySlug?: string | null | undefined;
+  companyId?: string | null | undefined;
 };
 
 type NavIconProps = { className?: string };
@@ -23,12 +24,16 @@ const roleLabels: Record<string, string> = {
   [ROLES.CLIENT]: "Cliente",
 };
 
+const DEFAULT_GRADIENT = "linear-gradient(160deg, #0d1f32 0%, #0a2540 100%)";
+
 export function DashboardShell({
   user,
   children,
+  sidebarGradient,
 }: {
   user: UserNav;
   children: React.ReactNode;
+  sidebarGradient?: string;
 }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -37,6 +42,9 @@ export function DashboardShell({
   const isAdmin = user.role === ROLES.ADMIN;
   const canManageUsers = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
   const canSeeTasks = user.role !== ROLES.CLIENT;
+  const canCustomizeTheme = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
+
+  const gradient = sidebarGradient ?? DEFAULT_GRADIENT;
 
   const nav = [
     { href: "/dashboard", label: "Visão geral", icon: HomeIcon },
@@ -46,6 +54,7 @@ export function DashboardShell({
     ...(canManageUsers ? [{ href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon }] : []),
     ...(isAdmin ? [{ href: "/dashboard/configuracoes/email", label: "E-mail", icon: MailIcon }] : []),
+    ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/aparencia", label: "Aparência", icon: PaletteIcon }] : []),
   ];
 
   const sidebarWidth = collapsed ? "w-[68px]" : "w-60";
@@ -72,7 +81,7 @@ export function DashboardShell({
         className={`fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-200 md:static md:z-0 ${sidebarWidth} ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
-        style={{ background: "linear-gradient(160deg, #0d1f32 0%, #0a2540 100%)" }}
+        style={{ background: gradient }}
       >
         {/* Logo */}
         <div className={`flex h-16 shrink-0 items-center border-b border-white/10 ${collapsed ? "justify-center px-2" : "gap-3 px-5"}`}>
@@ -175,7 +184,7 @@ export function DashboardShell({
       <div className="flex flex-1 flex-col md:min-w-0">
         <header
           className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-white/10 px-4"
-          style={{ background: "linear-gradient(160deg, #0d1f32 0%, #0a2540 100%)" }}
+          style={{ background: gradient }}
         >
           <div className="flex items-center gap-3">
             <button
@@ -263,6 +272,18 @@ function MailIcon({ className = "h-4 w-4" }: NavIconProps) {
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <rect x="3.75" y="5.25" width="16.5" height="13.5" rx="2.25" />
       <path d="M4.5 6l7.5 6 7.5-6" />
+    </svg>
+  );
+}
+
+function PaletteIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2C6.477 2 2 6.477 2 12c0 4.236 2.636 7.855 6.356 9.312-.16-.444-.246-.917-.246-1.415 0-2.073 1.673-3.75 3.75-3.75h1.696c1.044 0 1.851-.77 1.851-1.724 0-.449-.196-.877-.546-1.18C13.46 12.29 12 10.3 12 8c0-3.314 2.686-6 6-6-.022 0-.044.002-.066.003A9.963 9.963 0 0 0 12 2z" />
+      <circle cx="6.5" cy="11.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="8.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="14" cy="5.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="8" r="1" fill="currentColor" stroke="none" />
     </svg>
   );
 }
