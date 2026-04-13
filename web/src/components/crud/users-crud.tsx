@@ -203,7 +203,7 @@ function UserEditForm({ user, companies, canSelectCompany, onSubmitted }: { user
   const [role, setRole] = useState(user.role);
   const isClient = role === ROLES.CLIENT;
   const agendaDefault: AgendaUserColorKey =
-    user.role === ROLES.USER && user.agendaColor && isAgendaUserColorKey(user.agendaColor) ? user.agendaColor : "sky";
+    user.agendaColor && isAgendaUserColorKey(user.agendaColor) ? user.agendaColor : "sky";
 
   return (
     <form action={async (fd) => { await updateUserByAdmin(fd); onSubmitted(); }} className="grid gap-4 sm:grid-cols-2">
@@ -220,7 +220,7 @@ function UserEditForm({ user, companies, canSelectCompany, onSubmitted }: { user
           <option value={ROLES.CLIENT}>Cliente</option>
         </select>
       </div>
-      {(role === ROLES.USER || role === ROLES.MANAGER) && <AgendaColorField key={`${user.id}-${role}`} defaultKey={role === user.role ? agendaDefault : "sky"} />}
+      {(role === ROLES.USER || role === ROLES.MANAGER) && <AgendaColorField key={`${user.id}-${role}`} defaultKey={agendaDefault} />}
       <div>
         <label className={labelCls}>Escritório</label>
         {!canSelectCompany && <input type="hidden" name="companyId" value={user.companyId ?? ""} />}
