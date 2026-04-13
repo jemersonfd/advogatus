@@ -180,7 +180,7 @@ function UserCreateForm({ companies, canSelectCompany, onSubmitted }: { companie
           <option value={ROLES.CLIENT}>Cliente</option>
         </select>
       </div>
-      {role === ROLES.USER && <AgendaColorField />}
+      {(role === ROLES.USER || role === ROLES.MANAGER) && <AgendaColorField />}
       {canSelectCompany ? (
         <div className="sm:col-span-2">
           <label className={labelCls}>Escritório</label>
@@ -220,7 +220,7 @@ function UserEditForm({ user, companies, canSelectCompany, onSubmitted }: { user
           <option value={ROLES.CLIENT}>Cliente</option>
         </select>
       </div>
-      {role === ROLES.USER && <AgendaColorField key={`${user.id}-${role}`} defaultKey={role === user.role ? agendaDefault : "sky"} />}
+      {(role === ROLES.USER || role === ROLES.MANAGER) && <AgendaColorField key={`${user.id}-${role}`} defaultKey={role === user.role ? agendaDefault : "sky"} />}
       <div>
         <label className={labelCls}>Escritório</label>
         {!canSelectCompany && <input type="hidden" name="companyId" value={user.companyId ?? ""} />}
