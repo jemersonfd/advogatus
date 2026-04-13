@@ -180,32 +180,33 @@ export async function reorderTask(formData: FormData) {
 
   const newStatus = parsedStatus.data;
 
-  // All tasks in the target column, excluding the dragged task, ordered by current sortOrder
-  const colTasks = await prisma.task.findMany({
-    where: { companyId: task.companyId, status: newStatus, id: { not: taskId } },
-    orderBy: { sortOrder: "asc" },
-    select: { id: true },
+  // Read + compute + write inside a single interactive transaction to prevent race conditions
+  await prisma.$transaction(async (tx) => {
+    // All tasks in the target column, excluding the dragged task, ordered by current sortOrder
+    const colTasks = await tx.task.findMany({
+      where: { companyId: task.companyId, status: newStatus, id: { not: taskId } },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true },
+    });
+
+    // Build the ordered list: insert task after afterTaskId (or at top if null)
+    let insertIndex: number;
+    if (afterTaskId) {
+      const idx = colTasks.findIndex((t) => t.id === afterTaskId);
+      insertIndex = idx >= 0 ? idx + 1 : colTasks.length;
+    } else {
+      insertIndex = 0;
+    }
+
+    const ordered = [...colTasks];
+    ordered.splice(insertIndex, 0, { id: taskId });
+
+    // Update status and reassign sortOrder for entire target column
+    await tx.task.update({ where: { id: taskId }, data: { status: newStatus } });
+    for (const [i, t] of ordered.entries()) {
+      await tx.task.update({ where: { id: t.id }, data: { sortOrder: (i + 1) * 1000 } });
+    }
   });
-
-  // Build the ordered list: insert task after afterTaskId (or at top if null)
-  let insertIndex: number;
-  if (afterTaskId) {
-    const idx = colTasks.findIndex((t) => t.id === afterTaskId);
-    insertIndex = idx >= 0 ? idx + 1 : colTasks.length;
-  } else {
-    insertIndex = 0;
-  }
-
-  const ordered = [...colTasks];
-  ordered.splice(insertIndex, 0, { id: taskId });
-
-  // Persist: update status + reassign sortOrder for entire column in a transaction
-  await prisma.$transaction([
-    prisma.task.update({ where: { id: taskId }, data: { status: newStatus } }),
-    ...ordered.map((t, i) =>
-      prisma.task.update({ where: { id: t.id }, data: { sortOrder: (i + 1) * 1000 } })
-    ),
-  ]);
 
   revalidatePath(REVALIDATE);
 }
