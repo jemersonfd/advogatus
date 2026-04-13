@@ -62,9 +62,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.id = user.id!;
         token.role = (user as { role?: string }).role ?? "USER";
         token.companyId = (user as { companyId?: string | null }).companyId ?? null;
-        if ((user as { companyId?: string | null }).companyId) {
+        const companyId = (user as { companyId?: string | null }).companyId ?? null;
+        if (companyId) {
           const company = await prisma.company.findUnique({
-            where: { id: (user as { companyId: string }).companyId },
+            where: { id: companyId },
             select: { name: true },
           });
           token.companyName = company?.name ?? null;
