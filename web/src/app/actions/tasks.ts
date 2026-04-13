@@ -20,6 +20,7 @@ const taskPayloadSchema = z.object({
       "Data-limite inválida"
     ),
   assigneeIds: z.array(z.string().cuid("ID de responsável inválido")).min(1, "Selecione ao menos um responsável"),
+  status: z.enum(["PLANNED", "READY", "IN_PROGRESS", "IN_REVIEW", "DONE"]).optional().default("PLANNED"),
 });
 
 const statusSchema = z.enum(["PLANNED", "READY", "IN_PROGRESS", "IN_REVIEW", "DONE"]);
@@ -71,6 +72,7 @@ export async function createTask(formData: FormData) {
     priority: formData.get("priority"),
     dueDate: formData.get("dueDate") || undefined,
     assigneeIds,
+    status: formData.get("status") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -82,6 +84,7 @@ export async function createTask(formData: FormData) {
       title: data.title,
       description: data.description ?? null,
       priority: data.priority,
+      status: data.status,
       dueDate: data.dueDate ? new Date(data.dueDate) : null,
       companyId,
       assignees: {

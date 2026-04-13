@@ -80,12 +80,23 @@ export function KanbanBoard({
 }) {
   const router = useRouter();
   const [openCreate, setOpenCreate] = useState(false);
+  const [createInColumn, setCreateInColumn] = useState<TaskStatus | null>(null);
   const [editing, setEditing] = useState<TaskItem | null>(null);
   const [deleting, setDeleting] = useState<TaskItem | null>(null);
   const [filterUserId, setFilterUserId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<TaskStatus | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const draggingId = useRef<string | null>(null);
+
+  function openCreateModal(colStatus?: TaskStatus) {
+    setCreateInColumn(colStatus ?? null);
+    setOpenCreate(true);
+  }
+
+  function closeCreateModal() {
+    setOpenCreate(false);
+    setCreateInColumn(null);
+  }
 
   const tasks = filterUserId
     ? initialTasks.filter((t) => t.assignees.some((a) => a.userId === filterUserId))
@@ -139,7 +150,7 @@ export function KanbanBoard({
           {isAdmin && (
             <button
               type="button"
-              onClick={() => setOpenCreate(true)}
+              onClick={() => openCreateModal()}
               className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
             >
               <PlusIcon />
@@ -218,9 +229,23 @@ export function KanbanBoard({
                       {col.label}
                     </span>
                   </div>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-500 shadow-sm ring-1 ring-slate-200">
-                    {colTasks.length}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-500 shadow-sm ring-1 ring-slate-200">
+                      {colTasks.length}
+                    </span>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        title={`Nova atividade em "${col.label}"`}
+                        onClick={() => openCreateModal(col.key)}
+                        className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm ring-1 ring-slate-200 transition hover:bg-brand hover:text-white hover:ring-brand"
+                      >
+                        <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+                          <path d="M12 5v14M5 12h14" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Cards */}
@@ -252,13 +277,18 @@ export function KanbanBoard({
       </div>
 
       {/* Modals */}
-      <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Nova atividade">
+      <AppModal
+        open={openCreate}
+        onClose={closeCreateModal}
+        title={createInColumn ? `Nova atividade — ${COLUMNS.find((c) => c.key === createInColumn)?.label ?? ""}` : "Nova atividade"}
+      >
         <TaskForm
           companyId={companyId}
           members={members}
           submitLabel="Criar"
           action={createTask}
-          onSubmitted={() => { setOpenCreate(false); router.refresh(); }}
+          initialStatus={createInColumn ?? undefined}
+          onSubmitted={() => { closeCreateModal(); router.refresh(); }}
         />
       </AppModal>
 
@@ -431,6 +461,7 @@ function TaskForm({
   submitLabel,
   action,
   initial,
+  initialStatus,
   onSubmitted,
 }: {
   companyId: string;
@@ -438,6 +469,7 @@ function TaskForm({
   submitLabel: string;
   action: (fd: FormData) => Promise<void>;
   initial?: TaskItem;
+  initialStatus?: TaskStatus;
   onSubmitted: () => void;
 }) {
   const defaultAssignees = initial ? initial.assignees.map((a) => a.userId) : [];
@@ -470,6 +502,7 @@ function TaskForm({
     <form action={handleSubmit} className="grid gap-4">
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="companyId" value={companyId} />
+      {initialStatus && <input type="hidden" name="status" value={initialStatus} />}
 
       {/* Title */}
       <div>
