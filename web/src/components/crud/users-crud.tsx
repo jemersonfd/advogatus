@@ -243,9 +243,9 @@ function AgendaColorField({ defaultKey = "sky" }: { defaultKey?: AgendaUserColor
       <label className={labelCls}>Cor na agenda</label>
       <div className="mt-1 grid grid-cols-4 gap-2">
         {AGENDA_USER_COLOR_KEYS.map((key) => (
-          <label key={key} className="flex cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white p-2 transition hover:border-brand-200">
-            <input type="radio" name="agendaColor" value={key} defaultChecked={key === initial} required className="sr-only" />
-            <span className={`h-5 w-5 rounded-full ring-2 ring-offset-2 ${AGENDA_USER_COLOR_SWATCH[key]}`} aria-hidden="true" />
+          <label key={key} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 transition hover:border-brand-200">
+            <input type="radio" name="agendaColor" value={key} defaultChecked={key === initial} required className="h-4 w-4 shrink-0 accent-brand" />
+            <span className={`h-4 w-4 rounded-full ring-2 ring-offset-2 ${AGENDA_USER_COLOR_SWATCH[key]}`} aria-hidden="true" />
           </label>
         ))}
       </div>
