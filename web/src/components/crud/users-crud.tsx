@@ -55,12 +55,82 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
           className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
         >
           <PlusIcon />
-          Novo usuário
+          <span className="hidden sm:inline">Novo usuário</span>
+          <span className="sm:hidden">Novo</span>
         </button>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
+      {/* ── Mobile card list ── */}
+      <div className="md:hidden">
+        {users.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-16 text-center">
+            <UserEmptyIcon />
+            <p className="text-sm font-medium text-slate-500">Nenhum usuário cadastrado</p>
+            <p className="text-xs text-slate-400">Toque em "Novo" para adicionar</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {users.map((u) => {
+              const initials = u.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+              return (
+                <div key={u.id} className="flex items-start gap-3 px-4 py-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
+                    {initials}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="truncate font-semibold text-slate-900">{u.name}</p>
+                      <span className={`ml-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${ROLE_COLORS[u.role] ?? "bg-slate-100 text-slate-600"}`}>
+                        {ROLE_LABELS[u.role] ?? u.role}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-slate-500">
+                      {u.email ?? <span className="text-slate-300">Sem e-mail</span>}
+                    </p>
+                    <p className="truncate text-xs text-slate-400">
+                      @{u.username}{u.oab ? ` · OAB: ${u.oab}` : ""}
+                    </p>
+                    {u.companyName && (
+                      <p className="truncate text-xs text-slate-400">{u.companyName}</p>
+                    )}
+                    {u.agendaColor && isAgendaUserColorKey(u.agendaColor) && (
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <span
+                          className={`inline-block h-3 w-3 rounded-full ring-1 ring-slate-200 ring-offset-1 ${AGENDA_USER_COLOR_SWATCH[u.agendaColor]}`}
+                        />
+                        <span className="text-[10px] text-slate-400">{AGENDA_USER_COLOR_LABELS[u.agendaColor]}</span>
+                      </div>
+                    )}
+                  </div>
+                  {u.role !== ROLES.ADMIN && (
+                    <div className="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(u)}
+                        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
+                        title="Editar"
+                      >
+                        <EditIcon />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleting(u)}
+                        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                        title="Excluir"
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* ── Desktop table ── */}
+      <div className="hidden overflow-x-auto md:block">
         <table className="min-w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100">
@@ -71,7 +141,7 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Papel</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Agenda</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Escritório</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Ações</th>
+              <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ações</th>
             </tr>
           </thead>
           <tbody>

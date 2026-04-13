@@ -44,12 +44,64 @@ export function ClientsCrud({
           className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
         >
           <PlusIcon />
-          Novo cliente
+          <span className="hidden sm:inline">Novo cliente</span>
+          <span className="sm:hidden">Novo</span>
         </button>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
+      {/* ── Mobile card list ── */}
+      <div className="md:hidden">
+        {clients.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-16 text-center">
+            <UserEmptyIcon />
+            <p className="text-sm font-medium text-slate-500">Nenhum cliente cadastrado</p>
+            <p className="text-xs text-slate-400">Toque em "Novo" para adicionar</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {clients.map((c) => {
+              const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+              return (
+                <div key={c.id} className="flex items-center gap-3 px-4 py-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
+                    {initials}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-slate-900">{c.name}</p>
+                    <p className="truncate text-xs text-slate-500">
+                      {c.email ?? <span className="text-slate-400">Sem e-mail</span>}
+                    </p>
+                    <p className="truncate text-xs text-slate-400">
+                      @{c.username}{c.companyName ? ` · ${c.companyName}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditing(c)}
+                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
+                      title="Editar"
+                    >
+                      <EditIcon />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleting(c)}
+                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                      title="Excluir"
+                    >
+                      <TrashIcon />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* ── Desktop table ── */}
+      <div className="hidden overflow-x-auto md:block">
         <table className="min-w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100">
@@ -57,7 +109,7 @@ export function ClientsCrud({
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Username</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">E-mail</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Escritório</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Ações</th>
+              <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ações</th>
             </tr>
           </thead>
           <tbody>
