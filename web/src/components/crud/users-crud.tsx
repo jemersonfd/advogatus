@@ -107,7 +107,7 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
                     </span>
                   </td>
                   <td className="px-6 py-3.5">
-                    {u.role === ROLES.USER && u.agendaColor && isAgendaUserColorKey(u.agendaColor) ? (
+                    {u.agendaColor && isAgendaUserColorKey(u.agendaColor) ? (
                       <span
                         className={`inline-block h-3.5 w-3.5 rounded-full ring-2 ring-slate-200 ring-offset-2 ${AGENDA_USER_COLOR_SWATCH[u.agendaColor]}`}
                         title={AGENDA_USER_COLOR_LABELS[u.agendaColor]}
