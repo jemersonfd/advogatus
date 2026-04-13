@@ -1,7 +1,8 @@
+import React from "react";
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { buildPalette, buildThemeCss } from "@/lib/theme";
+import { buildPalette } from "@/lib/theme";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
@@ -17,14 +18,26 @@ export default async function DashboardLayout({ children }: { children: React.Re
     primaryColor = company?.primaryColor ?? null;
   }
 
-  const themeCss = buildThemeCss(primaryColor);
   const palette = buildPalette(primaryColor);
 
+  const cssVars = primaryColor
+    ? ({
+        "--color-brand":     palette.brand,
+        "--color-brand-50":  palette.brand50,
+        "--color-brand-100": palette.brand100,
+        "--color-brand-200": palette.brand200,
+        "--color-brand-300": palette.brand300,
+        "--color-brand-400": palette.brand400,
+        "--color-brand-500": palette.brand500,
+        "--color-brand-600": palette.brand600,
+        "--color-brand-700": palette.brand700,
+        "--color-brand-800": palette.brand800,
+        "--color-brand-900": palette.brand900,
+      } as React.CSSProperties)
+    : undefined;
+
   return (
-    <>
-      {themeCss && (
-        <style dangerouslySetInnerHTML={{ __html: themeCss }} />
-      )}
+    <div style={cssVars}>
       <DashboardShell
         user={{
           name: session.user.name,
@@ -37,6 +50,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       >
         {children}
       </DashboardShell>
-    </>
+    </div>
   );
 }
