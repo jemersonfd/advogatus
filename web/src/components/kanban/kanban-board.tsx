@@ -91,6 +91,7 @@ export function KanbanBoard({
   const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const draggingId = useRef<string | null>(null);
 
   function openCreateModal(colStatus?: TaskStatus) {
@@ -120,10 +121,12 @@ export function KanbanBoard({
   function onDragStart(id: string) {
     if (readOnly) return;
     draggingId.current = id;
+    setDraggingTaskId(id);
   }
 
   function onDragEnd() {
     draggingId.current = null;
+    setDraggingTaskId(null);
     setDragOverCol(null);
     setDropTarget(null);
   }
@@ -302,7 +305,7 @@ export function KanbanBoard({
                     </div>
                   )}
                   {colTasks.map((task) => {
-                    const isDragging = draggingId.current === task.id;
+                    const isDragging = draggingTaskId === task.id;
                     const showBefore =
                       !readOnly &&
                       !isDragging &&
