@@ -183,6 +183,7 @@ export function KanbanBoard({
   }
 
   const isAdmin = canEdit && !readOnly;
+  const mobileColTasks = tasks.filter((t) => t.status === mobileCol);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -282,13 +283,13 @@ export function KanbanBoard({
 
         {/* Active column cards */}
         <div className="flex flex-col gap-2 p-4">
-          {tasks.filter((t) => t.status === mobileCol).length === 0 && (
+          {mobileColTasks.length === 0 && (
             <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-200 py-10 text-center">
               <KanbanEmptyIcon />
               <p className="text-xs text-slate-400">Nenhuma atividade nesta coluna</p>
             </div>
           )}
-          {tasks.filter((t) => t.status === mobileCol).map((task) => (
+          {mobileColTasks.map((task) => (
             <TaskCard
               key={task.id}
               task={task}
@@ -310,7 +311,7 @@ export function KanbanBoard({
               className="mt-1 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-3 text-xs font-semibold text-slate-400 transition hover:border-brand/40 hover:text-brand"
             >
               <PlusIcon />
-              Nova atividade em "{COLUMNS_FULL_LABELS[mobileCol]}"
+              Nova atividade &mdash; {COLUMNS_FULL_LABELS[mobileCol]}
             </button>
           )}
         </div>

@@ -69,11 +69,11 @@ export function ClientsCrud({
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-slate-900">{c.name}</p>
                     <p className="truncate text-xs text-slate-500">
-                      {c.email ?? <span className="text-slate-400">Sem e-mail</span>}
+                      @{c.username}{c.email ? ` · ${c.email}` : ""}
                     </p>
-                    <p className="truncate text-xs text-slate-400">
-                      @{c.username}{c.companyName ? ` · ${c.companyName}` : ""}
-                    </p>
+                    {c.companyName && (
+                      <p className="truncate text-xs text-slate-400">{c.companyName}</p>
+                    )}
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <button
