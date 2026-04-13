@@ -11,6 +11,8 @@ model Company {
   id          String        @id @default(cuid())
   name        String
   cnpj        String
+  /// Slug único para a página de login própria: base_url/slug (somente letras minúsculas, números e hífens)
+  slug        String?       @unique
   state       String
   city        String
   createdAt   DateTime      @default(now())

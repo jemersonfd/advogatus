@@ -93,6 +93,7 @@ web/
 
 - **Agenda compartilhada** — CalendarEvent model, views Dia/Semana/Mês, drag-and-drop
 - **Quadro Kanban** — Task + TaskAssignee models, 5 colunas fixas (PLANNED→READY→IN_PROGRESS→IN_REVIEW→DONE), drag-and-drop HTML5, filtro por responsável, permissões por role
+- **Página de login por slug** — cada Company pode ter `slug String? @unique`; a rota dinâmica `web/src/app/[slug]/page.tsx` renderiza uma página de login branded (gradiente navy, iniciais, nome, cidade/estado). Slugs reservados (login, dashboard, api, etc.) são bloqueados na validação da server action.
 
 ## Contas demo (senha: `senha123`)
 
@@ -107,8 +108,9 @@ web/
 
 O projeto utiliza `prisma migrate` com provider **postgresql**. Em 10/04/2026, os arquivos de migração sqlite legados foram substituídos por um único baseline postgresql:
 
-- `web/prisma/migrations/20260410000000_baseline_postgresql/migration.sql` — captura o schema completo atual
-- O banco já estava sincronizado via `prisma db push`; o baseline foi registrado com `prisma migrate resolve --applied`
+- `web/prisma/migrations/20260410000000_baseline_postgresql/migration.sql` — captura o schema completo até kanban
+- `web/prisma/migrations/20260410000001_company_slug/migration.sql` — ADD COLUMN slug + unique index em Company
+- O banco é sincronizado via `prisma db push`; migrações registradas com `prisma migrate resolve --applied`
 
 **Para novos ambientes (deploy, CI):** rodar `npx prisma migrate deploy` no diretório `web/` aplica o baseline e sincroniza o banco.
 

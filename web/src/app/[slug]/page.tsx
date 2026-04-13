@@ -1,0 +1,70 @@
+import { prisma } from "@/lib/prisma";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { LoginForm } from "@/components/auth/login-form";
+import Link from "next/link";
+
+export const dynamic = "force-dynamic";
+
+interface Props {
+  params: Promise<{ slug: string }>;
+}
+
+export default async function SlugLoginPage({ params }: Props) {
+  const { slug } = await params;
+
+  const company = await prisma.company.findUnique({
+    where: { slug },
+    select: { id: true, name: true, slug: true, city: true, state: true },
+  });
+
+  if (!company) notFound();
+
+  const initials = company.name
+    .split(" ")
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+
+  return (
+    <main className="min-h-screen bg-gradient-to-br from-[#0d1f32] to-[#0a2540] flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        {/* Card */}
+        <div className="overflow-hidden rounded-3xl bg-white shadow-2xl">
+          {/* Top band */}
+          <div className="flex flex-col items-center gap-4 bg-gradient-to-br from-[#0d1f32] to-[#0a2540] px-8 pb-8 pt-10">
+            {/* Logo / initials */}
+            <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white/10 text-2xl font-bold tracking-tight text-white ring-4 ring-white/20 backdrop-blur-sm">
+              {initials}
+            </div>
+            <div className="text-center">
+              <h1 className="text-xl font-bold text-white">{company.name}</h1>
+              <p className="mt-1 text-sm text-white/60">
+                {company.city} · {company.state}
+              </p>
+            </div>
+          </div>
+
+          {/* Form area */}
+          <div className="px-8 py-8">
+            <h2 className="mb-6 text-center text-base font-semibold text-slate-700">
+              Acesse sua conta
+            </h2>
+            <Suspense fallback={<div className="h-44 animate-pulse rounded-xl bg-slate-100" />}>
+              <LoginForm />
+            </Suspense>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <p className="mt-6 text-center text-xs text-white/30">
+          Powered by{" "}
+          <Link href="/" className="font-semibold text-white/50 underline-offset-2 hover:underline">
+            Advocatus
+          </Link>
+        </p>
+      </div>
+    </main>
+  );
+}
