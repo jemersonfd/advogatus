@@ -28,7 +28,7 @@ export default async function PublicKanbanPage({
     prisma.task.findMany({
       where: { companyId: company.id },
       include: { assignees: { include: { user: { select: { id: true, name: true } } } } },
-      orderBy: { createdAt: "desc" },
+      orderBy: { sortOrder: "asc" },
     }),
   ]);
 

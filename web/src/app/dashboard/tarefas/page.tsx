@@ -47,7 +47,7 @@ export default async function TarefasPage({
       prisma.task.findMany({
         where: { companyId: active.id },
         include: { assignees: { include: { user: { select: { id: true, name: true } } } } },
-        orderBy: { createdAt: "desc" },
+        orderBy: { sortOrder: "asc" },
       }),
     ]);
 
@@ -96,7 +96,7 @@ export default async function TarefasPage({
     prisma.task.findMany({
       where: { companyId },
       include: { assignees: { include: { user: { select: { id: true, name: true } } } } },
-      orderBy: { createdAt: "desc" },
+      orderBy: { sortOrder: "asc" },
     }),
   ]);
 

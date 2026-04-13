@@ -79,12 +79,20 @@ export async function createTask(formData: FormData) {
 
   await validateAssignees(data.assigneeIds, companyId);
 
+  // Place new task at the end of its column
+  const agg = await prisma.task.aggregate({
+    where: { companyId, status: data.status },
+    _max: { sortOrder: true },
+  });
+  const sortOrder = (agg._max.sortOrder ?? 0) + 1000;
+
   await prisma.task.create({
     data: {
       title: data.title,
       description: data.description ?? null,
       priority: data.priority,
       status: data.status,
+      sortOrder,
       dueDate: data.dueDate ? new Date(data.dueDate) : null,
       companyId,
       assignees: {
@@ -136,13 +144,20 @@ export async function updateTask(formData: FormData) {
   revalidatePath(REVALIDATE);
 }
 
-export async function updateTaskStatus(formData: FormData) {
-  const taskId = String(formData.get("id") ?? "");
-  const statusRaw = String(formData.get("status") ?? "");
+/**
+ * Moves a task to a new status and/or position within a column.
+ * afterTaskId: place task after this card (null = place at top of column).
+ * Permission model: same as updateTaskStatus (CLIENT blocked; USER must be assigned).
+ */
+export async function reorderTask(formData: FormData) {
+  const taskId = String(formData.get("taskId") ?? "");
+  const newStatusRaw = String(formData.get("newStatus") ?? "");
+  const afterTaskId = (formData.get("afterTaskId") as string | null) || null;
+
   if (!taskId) throw new Error("Tarefa inválida");
 
-  const parsed = statusSchema.safeParse(statusRaw);
-  if (!parsed.success) throw new Error("Status inválido");
+  const parsedStatus = statusSchema.safeParse(newStatusRaw);
+  if (!parsedStatus.success) throw new Error("Status inválido");
 
   const session = await requireSession();
   const { role, id: userId, companyId: userCompanyId } = session.user;
@@ -163,10 +178,35 @@ export async function updateTaskStatus(formData: FormData) {
     if (!isAssigned) throw new Error("Você não é responsável por esta tarefa");
   }
 
-  await prisma.task.update({
-    where: { id: taskId },
-    data: { status: parsed.data },
+  const newStatus = parsedStatus.data;
+
+  // All tasks in the target column, excluding the dragged task, ordered by current sortOrder
+  const colTasks = await prisma.task.findMany({
+    where: { companyId: task.companyId, status: newStatus, id: { not: taskId } },
+    orderBy: { sortOrder: "asc" },
+    select: { id: true },
   });
+
+  // Build the ordered list: insert task after afterTaskId (or at top if null)
+  let insertIndex: number;
+  if (afterTaskId) {
+    const idx = colTasks.findIndex((t) => t.id === afterTaskId);
+    insertIndex = idx >= 0 ? idx + 1 : colTasks.length;
+  } else {
+    insertIndex = 0;
+  }
+
+  const ordered = [...colTasks];
+  ordered.splice(insertIndex, 0, { id: taskId });
+
+  // Persist: update status + reassign sortOrder for entire column in a transaction
+  await prisma.$transaction([
+    prisma.task.update({ where: { id: taskId }, data: { status: newStatus } }),
+    ...ordered.map((t, i) =>
+      prisma.task.update({ where: { id: t.id }, data: { sortOrder: (i + 1) * 1000 } })
+    ),
+  ]);
+
   revalidatePath(REVALIDATE);
 }
 

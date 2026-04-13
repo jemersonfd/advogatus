@@ -1,10 +1,10 @@
 "use client";
 
-import { createTask, deleteTask, updateTask, updateTaskStatus } from "@/app/actions/tasks";
+import { createTask, deleteTask, reorderTask, updateTask } from "@/app/actions/tasks";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 
 /* ─── Types ───────────────────────────────────────────────────── */
 
@@ -61,6 +61,10 @@ function initials(name: string) {
   return name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 }
 
+/* ─── Drop target type ────────────────────────────────────────── */
+
+type DropTarget = { cardId: string; position: "before" | "after" } | null;
+
 /* ─── Main component ──────────────────────────────────────────── */
 
 export function KanbanBoard({
@@ -84,7 +88,8 @@ export function KanbanBoard({
   const [editing, setEditing] = useState<TaskItem | null>(null);
   const [deleting, setDeleting] = useState<TaskItem | null>(null);
   const [filterUserId, setFilterUserId] = useState<string | null>(null);
-  const [dragOver, setDragOver] = useState<TaskStatus | null>(null);
+  const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
+  const [dropTarget, setDropTarget] = useState<DropTarget>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const draggingId = useRef<string | null>(null);
 
@@ -102,19 +107,13 @@ export function KanbanBoard({
     ? initialTasks.filter((t) => t.assignees.some((a) => a.userId === filterUserId))
     : initialTasks;
 
-  /* ── Status change (drag + dropdown) ── */
+  /* ── Move to column end (used by the "Move" dropdown on cards) ── */
   async function handleStatusChange(id: string, status: TaskStatus) {
     if (readOnly) return;
     setStatusError(null);
-    const fd = new FormData();
-    fd.set("id", id);
-    fd.set("status", status);
-    try {
-      await updateTaskStatus(fd);
-      router.refresh();
-    } catch (e) {
-      setStatusError(e instanceof Error ? e.message : "Não foi possível mover a atividade");
-    }
+    const colTasks = initialTasks.filter((t) => t.status === status && t.id !== id);
+    const afterTaskId = colTasks.length > 0 ? colTasks[colTasks.length - 1].id : null;
+    await callReorder(id, status, afterTaskId);
   }
 
   /* ── Drag & Drop ── */
@@ -123,15 +122,55 @@ export function KanbanBoard({
     draggingId.current = id;
   }
 
-  async function onDrop(status: TaskStatus) {
+  function onDragEnd() {
+    draggingId.current = null;
+    setDragOverCol(null);
+    setDropTarget(null);
+  }
+
+  async function onDrop(colStatus: TaskStatus) {
     if (readOnly) return;
     const id = draggingId.current;
+    const currentDropTarget = dropTarget;
+
     draggingId.current = null;
-    setDragOver(null);
+    setDragOverCol(null);
+    setDropTarget(null);
+
     if (!id) return;
-    const task = initialTasks.find((t) => t.id === id);
-    if (!task || task.status === status) return;
-    await handleStatusChange(id, status);
+
+    // Compute afterTaskId based on where the card was dropped
+    const colTasksSorted = initialTasks.filter((t) => t.status === colStatus && t.id !== id);
+    let afterTaskId: string | null = null;
+
+    if (currentDropTarget && currentDropTarget.cardId !== id) {
+      if (currentDropTarget.position === "after") {
+        afterTaskId = currentDropTarget.cardId;
+      } else {
+        // "before" this card — find the card preceding it in the column
+        const idx = colTasksSorted.findIndex((t) => t.id === currentDropTarget.cardId);
+        afterTaskId = idx > 0 ? colTasksSorted[idx - 1].id : null;
+      }
+    } else {
+      // Dropped on empty column area — append to end
+      afterTaskId = colTasksSorted.length > 0 ? colTasksSorted[colTasksSorted.length - 1].id : null;
+    }
+
+    await callReorder(id, colStatus, afterTaskId);
+  }
+
+  async function callReorder(taskId: string, newStatus: TaskStatus, afterTaskId: string | null) {
+    setStatusError(null);
+    const fd = new FormData();
+    fd.set("taskId", taskId);
+    fd.set("newStatus", newStatus);
+    if (afterTaskId) fd.set("afterTaskId", afterTaskId);
+    try {
+      await reorderTask(fd);
+      router.refresh();
+    } catch (e) {
+      setStatusError(e instanceof Error ? e.message : "Não foi possível mover a atividade");
+    }
   }
 
   const isAdmin = canEdit && !readOnly;
@@ -211,15 +250,21 @@ export function KanbanBoard({
         <div className="flex min-w-max gap-4">
           {COLUMNS.map((col) => {
             const colTasks = tasks.filter((t) => t.status === col.key);
-            const isOver = dragOver === col.key;
+            const isOver = dragOverCol === col.key;
             return (
               <div
                 key={col.key}
                 className={`flex w-72 flex-col rounded-xl border transition-colors ${
                   isOver ? "border-brand/40 bg-brand-50/40" : "border-slate-200 bg-slate-50"
                 }`}
-                onDragOver={readOnly ? undefined : (e) => { e.preventDefault(); setDragOver(col.key); }}
-                onDragLeave={readOnly ? undefined : () => setDragOver(null)}
+                onDragOver={readOnly ? undefined : (e) => {
+                  e.preventDefault();
+                  setDragOverCol(col.key);
+                }}
+                onDragLeave={readOnly ? undefined : () => {
+                  setDragOverCol(null);
+                  setDropTarget(null);
+                }}
                 onDrop={readOnly ? undefined : () => onDrop(col.key)}
               >
                 {/* Column header */}
@@ -256,19 +301,58 @@ export function KanbanBoard({
                       <p className="text-xs text-slate-400">Nenhuma atividade</p>
                     </div>
                   )}
-                  {colTasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      canEdit={isAdmin}
-                      isOwnCard={!readOnly && task.assignees.some((a) => a.userId === currentUserId)}
-                      onEdit={() => setEditing(task)}
-                      onDelete={() => setDeleting(task)}
-                      onDragStart={() => onDragStart(task.id)}
-                      onStatusChange={(newStatus) => handleStatusChange(task.id, newStatus)}
-                      columns={COLUMNS}
-                    />
-                  ))}
+                  {colTasks.map((task) => {
+                    const isDragging = draggingId.current === task.id;
+                    const showBefore =
+                      !readOnly &&
+                      !isDragging &&
+                      dropTarget?.cardId === task.id &&
+                      dropTarget.position === "before";
+                    const showAfter =
+                      !readOnly &&
+                      !isDragging &&
+                      dropTarget?.cardId === task.id &&
+                      dropTarget.position === "after";
+
+                    return (
+                      <Fragment key={task.id}>
+                        {showBefore && (
+                          <div className="mx-1 h-0.5 rounded-full bg-brand opacity-70" />
+                        )}
+                        <div
+                          onDragOver={readOnly ? undefined : (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (draggingId.current === task.id) return;
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const position = e.clientY < rect.top + rect.height / 2 ? "before" : "after";
+                            setDropTarget((prev) =>
+                              prev?.cardId === task.id && prev.position === position ? prev : { cardId: task.id, position }
+                            );
+                            setDragOverCol(col.key);
+                          }}
+                          onDragLeave={() => {
+                            setDropTarget((prev) => (prev?.cardId === task.id ? null : prev));
+                          }}
+                        >
+                          <TaskCard
+                            task={task}
+                            canEdit={isAdmin}
+                            isOwnCard={!readOnly && task.assignees.some((a) => a.userId === currentUserId)}
+                            onEdit={() => setEditing(task)}
+                            onDelete={() => setDeleting(task)}
+                            onDragStart={() => onDragStart(task.id)}
+                            onDragEnd={onDragEnd}
+                            onStatusChange={(newStatus) => handleStatusChange(task.id, newStatus)}
+                            columns={COLUMNS}
+                          />
+                        </div>
+                        {showAfter && (
+                          <div className="mx-1 h-0.5 rounded-full bg-brand opacity-70" />
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </div>
               </div>
             );
@@ -331,6 +415,7 @@ function TaskCard({
   onEdit,
   onDelete,
   onDragStart,
+  onDragEnd,
   onStatusChange,
   columns,
 }: {
@@ -340,6 +425,7 @@ function TaskCard({
   onEdit: () => void;
   onDelete: () => void;
   onDragStart: () => void;
+  onDragEnd: () => void;
   onStatusChange: (s: TaskStatus) => void;
   columns: typeof COLUMNS;
 }) {
@@ -351,6 +437,7 @@ function TaskCard({
     <div
       draggable={canMove}
       onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
       className={`group relative rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md ${
         canMove ? "cursor-grab active:cursor-grabbing" : ""
       }`}
