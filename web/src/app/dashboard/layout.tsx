@@ -10,6 +10,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         name: session.user.name,
         email: session.user.email,
         role: session.user.role,
+        companyName: session.user.companyName,
       }}
     >
       {children}
