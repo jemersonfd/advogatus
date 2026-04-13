@@ -10,6 +10,7 @@ type UserNav = {
   name: string | null | undefined;
   email: string | null | undefined;
   role: string;
+  companyName?: string | null | undefined;
 };
 
 type NavIconProps = { className?: string };
@@ -79,7 +80,7 @@ export function DashboardShell({
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold tracking-wide text-white">Advocatus</p>
+              <p className="truncate text-sm font-bold tracking-wide text-white">{user.companyName ?? "Advocatus"}</p>
               <p className="truncate text-[10px] font-medium uppercase tracking-widest text-white/50">Gestão jurídica</p>
             </div>
           )}
