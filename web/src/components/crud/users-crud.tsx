@@ -222,7 +222,6 @@ function UserEditForm({ user, companies, canSelectCompany, onSubmitted }: { user
         </select>
       </div>
       {shouldShowAgendaColor && <AgendaColorField key={`${user.id}-${role}`} defaultKey={agendaDefault} />}
-      <input type="hidden" name="agendaColor" value={shouldShowAgendaColor ? agendaDefault : user.agendaColor ?? ""} />
       <div>
         <label className={labelCls}>Escritório</label>
         {!canSelectCompany && <input type="hidden" name="companyId" value={user.companyId ?? ""} />}

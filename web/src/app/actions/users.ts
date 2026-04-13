@@ -124,11 +124,10 @@ export async function updateUserByAdmin(formData: FormData) {
   const normalizedEmail = email ? email.toLowerCase().trim() : undefined;
   const normalizedOab = role !== ROLES.CLIENT ? (oab?.trim() || null) : null;
 
-  let agendaColor: string | null = null;
-  if (role === ROLES.USER) {
-    const raw = String(formData.get("agendaColor") ?? "").trim();
-    if (!isAgendaUserColorKey(raw)) throw new Error("Escolha uma cor da agenda");
-    agendaColor = raw;
+  const rawAgendaColor = String(formData.get("agendaColor") ?? "").trim();
+  const agendaColor = rawAgendaColor ? (isAgendaUserColorKey(rawAgendaColor) ? rawAgendaColor : null) : null;
+  if ((role === ROLES.USER || role === ROLES.MANAGER) && !agendaColor) {
+    throw new Error("Escolha uma cor da agenda");
   }
 
   if (role !== ROLES.CLIENT && !normalizedEmail) {
@@ -164,7 +163,7 @@ export async function updateUserByAdmin(formData: FormData) {
       oab: normalizedOab,
       role,
       companyId,
-      agendaColor,
+      agendaColor: agendaColor ?? null,
     },
   });
   revalidatePath("/dashboard/usuarios");
