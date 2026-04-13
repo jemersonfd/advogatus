@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { buildPalette } from "@/lib/theme";
+import { useRouter } from "next/navigation";
+import { buildPalette, isValidHex } from "@/lib/theme";
 import { saveCompanyTheme } from "@/app/actions/theme";
 
 const PRESET_COLORS = [
@@ -15,6 +16,8 @@ const PRESET_COLORS = [
   { label: "Ardósia escura", value: "#334155" },
 ];
 
+const DEFAULT_COLOR = "#1a4f7e";
+
 type Company = { id: string; name: string; primaryColor: string | null };
 
 type Props = {
@@ -25,18 +28,20 @@ type Props = {
 };
 
 export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, currentColor, isAdmin }: Props) {
+  const router = useRouter();
   const [companyId, setCompanyId] = useState(initialCompanyId ?? "");
-  const [color, setColor] = useState(currentColor ?? "#1a4f7e");
+  const [color, setColor] = useState(currentColor ?? DEFAULT_COLOR);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const palette = buildPalette(color === "#1a4f7e" && !currentColor ? null : color);
+  const previewColor = isValidHex(color) ? color : DEFAULT_COLOR;
+  const palette = buildPalette(previewColor);
 
   function handleCompanyChange(id: string) {
     setCompanyId(id);
     const company = companies.find((c) => c.id === id);
-    setColor(company?.primaryColor ?? "#1a4f7e");
+    setColor(company?.primaryColor ?? DEFAULT_COLOR);
     setSaved(false);
     setError(null);
   }
@@ -48,6 +53,7 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
       const res = await saveCompanyTheme(companyId, color);
       if (res.success) {
         setSaved(true);
+        router.refresh();
       } else {
         setError(res.error ?? "Erro ao salvar.");
       }
@@ -60,8 +66,9 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
     startTransition(async () => {
       const res = await saveCompanyTheme(companyId, null);
       if (res.success) {
-        setColor("#1a4f7e");
+        setColor(DEFAULT_COLOR);
         setSaved(true);
+        router.refresh();
       } else {
         setError(res.error ?? "Erro ao restaurar.");
       }
@@ -131,7 +138,7 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
           <div className="relative">
             <input
               type="color"
-              value={color}
+              value={isValidHex(color) ? color : DEFAULT_COLOR}
               onChange={(e) => { setColor(e.target.value); setSaved(false); }}
               className="h-12 w-16 cursor-pointer rounded-xl border border-slate-200 bg-transparent p-1 shadow-sm"
               title="Escolher cor personalizada"
@@ -144,8 +151,8 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
               value={color}
               onChange={(e) => {
                 const v = e.target.value;
-                if (/^#[0-9a-fA-F]{0,6}$/.test(v)) {
-                  setColor(v);
+                if (/^#?[0-9a-fA-F]{0,6}$/.test(v)) {
+                  setColor(v.startsWith("#") ? v : "#" + v);
                   setSaved(false);
                 }
               }}
@@ -156,7 +163,7 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
           </div>
           <div
             className="h-12 w-12 rounded-xl border border-slate-200 shadow-sm"
-            style={{ background: color }}
+            style={{ background: previewColor }}
             title="Pré-visualização"
           />
         </div>
@@ -200,14 +207,14 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
       )}
       {saved && (
         <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-          Tema salvo com sucesso! Recarregue a página para ver as mudanças.
+          Tema aplicado com sucesso!
         </p>
       )}
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={handleSave}
-          disabled={isPending || !companyId}
+          disabled={isPending || !companyId || !isValidHex(color)}
           className="rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-50"
         >
           {isPending ? "Salvando…" : "Salvar tema"}
