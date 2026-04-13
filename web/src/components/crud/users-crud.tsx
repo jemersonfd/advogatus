@@ -239,15 +239,13 @@ function UserEditForm({ user, companies, canSelectCompany, onSubmitted }: { user
 function AgendaColorField({ defaultKey = "sky" }: { defaultKey?: AgendaUserColorKey }) {
   const initial: AgendaUserColorKey = defaultKey && isAgendaUserColorKey(defaultKey) ? defaultKey : "sky";
   return (
-    <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cor na agenda</p>
-      <p className="mt-1 text-xs text-slate-400">Tom para identificar os compromissos deste advogado no calendário compartilhado.</p>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="sm:col-span-2">
+      <label className={labelCls}>Cor na agenda</label>
+      <div className="mt-1 grid grid-cols-4 gap-2">
         {AGENDA_USER_COLOR_KEYS.map((key) => (
-          <label key={key} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs font-medium text-slate-700 transition hover:border-brand-200">
+          <label key={key} className={`flex cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white p-2 transition hover:border-brand-200 ${AGENDA_USER_COLOR_SWATCH[key].split(" ")[0]}`}>
             <input type="radio" name="agendaColor" value={key} defaultChecked={key === initial} required className="h-3.5 w-3.5 shrink-0 accent-brand" />
-            <span className={`h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-offset-1 ${AGENDA_USER_COLOR_SWATCH[key]}`} />
-            <span className="min-w-0 leading-tight">{AGENDA_USER_COLOR_LABELS[key]}</span>
+            <span className={`h-5 w-5 rounded-full ring-2 ring-offset-2 ${AGENDA_USER_COLOR_SWATCH[key]}`} aria-hidden="true" />
           </label>
         ))}
       </div>
