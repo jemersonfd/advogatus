@@ -69,12 +69,14 @@ export function KanbanBoard({
   tasks: initialTasks,
   canEdit,
   currentUserId,
+  readOnly = false,
 }: {
   companyId: string;
   members: Member[];
   tasks: TaskItem[];
   canEdit: boolean;
   currentUserId: string;
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const [openCreate, setOpenCreate] = useState(false);
@@ -91,6 +93,7 @@ export function KanbanBoard({
 
   /* ── Status change (drag + dropdown) ── */
   async function handleStatusChange(id: string, status: TaskStatus) {
+    if (readOnly) return;
     setStatusError(null);
     const fd = new FormData();
     fd.set("id", id);
@@ -105,10 +108,12 @@ export function KanbanBoard({
 
   /* ── Drag & Drop ── */
   function onDragStart(id: string) {
+    if (readOnly) return;
     draggingId.current = id;
   }
 
   async function onDrop(status: TaskStatus) {
+    if (readOnly) return;
     const id = draggingId.current;
     draggingId.current = null;
     setDragOver(null);
@@ -118,7 +123,7 @@ export function KanbanBoard({
     await handleStatusChange(id, status);
   }
 
-  const isAdmin = canEdit;
+  const isAdmin = canEdit && !readOnly;
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -202,9 +207,9 @@ export function KanbanBoard({
                 className={`flex w-72 flex-col rounded-xl border transition-colors ${
                   isOver ? "border-brand/40 bg-brand-50/40" : "border-slate-200 bg-slate-50"
                 }`}
-                onDragOver={(e) => { e.preventDefault(); setDragOver(col.key); }}
-                onDragLeave={() => setDragOver(null)}
-                onDrop={() => onDrop(col.key)}
+                onDragOver={readOnly ? undefined : (e) => { e.preventDefault(); setDragOver(col.key); }}
+                onDragLeave={readOnly ? undefined : () => setDragOver(null)}
+                onDrop={readOnly ? undefined : () => onDrop(col.key)}
               >
                 {/* Column header */}
                 <div className="flex items-center justify-between rounded-t-xl px-4 py-3">
@@ -230,8 +235,8 @@ export function KanbanBoard({
                     <TaskCard
                       key={task.id}
                       task={task}
-                      canEdit={canEdit}
-                      isOwnCard={task.assignees.some((a) => a.userId === currentUserId)}
+                      canEdit={isAdmin}
+                      isOwnCard={!readOnly && task.assignees.some((a) => a.userId === currentUserId)}
                       onEdit={() => setEditing(task)}
                       onDelete={() => setDeleting(task)}
                       onDragStart={() => onDragStart(task.id)}

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import { KanbanBoard, TaskItem } from "@/components/kanban/kanban-board";
 import { AdminCompanySelector } from "@/components/kanban/admin-company-selector";
+import { SharePanel } from "@/components/kanban/share-panel";
 import { redirect } from "next/navigation";
 
 export default async function TarefasPage({
@@ -16,14 +17,14 @@ export default async function TarefasPage({
   if (role === ROLES.CLIENT) redirect("/dashboard");
 
   const isAdmin = role === ROLES.ADMIN;
-  const canEdit = role === ROLES.ADMIN || role === ROLES.MANAGER;
+  const isManagerOrAdmin = role === ROLES.ADMIN || role === ROLES.MANAGER;
+  const canEdit = isManagerOrAdmin;
 
   const { company: companyParam } = await searchParams;
 
   let companyId: string | null = userCompanyId ?? null;
 
   if (isAdmin) {
-    // Admin can browse any company via ?company=<id>
     const companies = await prisma.company.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
     if (companies.length === 0) {
       return (
@@ -32,12 +33,12 @@ export default async function TarefasPage({
         </div>
       );
     }
-    // Validate that the requested company exists; fall back to first
     const requested = companies.find((c) => c.id === companyParam);
     const active = requested ?? companies[0];
     companyId = active.id;
 
-    const [members, rawTasks] = await Promise.all([
+    const [company, members, rawTasks] = await Promise.all([
+      prisma.company.findUnique({ where: { id: active.id }, select: { shareToken: true } }),
       prisma.user.findMany({
         where: { companyId: active.id, role: { not: ROLES.CLIENT } },
         select: { id: true, name: true },
@@ -64,6 +65,7 @@ export default async function TarefasPage({
     return (
       <div className="mx-auto max-w-full space-y-4">
         <AdminCompanySelector companies={companies} activeId={active.id} />
+        <SharePanel companyId={active.id} initialToken={company?.shareToken ?? null} />
         <KanbanBoard
           companyId={active.id}
           members={members}
@@ -84,7 +86,8 @@ export default async function TarefasPage({
     );
   }
 
-  const [members, rawTasks] = await Promise.all([
+  const [company, members, rawTasks] = await Promise.all([
+    prisma.company.findUnique({ where: { id: companyId }, select: { shareToken: true } }),
     prisma.user.findMany({
       where: { companyId, role: { not: ROLES.CLIENT } },
       select: { id: true, name: true },
@@ -109,7 +112,10 @@ export default async function TarefasPage({
   }));
 
   return (
-    <div className="mx-auto max-w-full">
+    <div className="mx-auto max-w-full space-y-4">
+      {isManagerOrAdmin && (
+        <SharePanel companyId={companyId} initialToken={company?.shareToken ?? null} />
+      )}
       <KanbanBoard
         companyId={companyId}
         members={members}
