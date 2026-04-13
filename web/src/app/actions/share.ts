@@ -4,8 +4,6 @@ import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
-import { randomBytes } from "crypto";
-
 async function requireSharePermission(companyId: string) {
   const session = await requireSession();
   const { role, companyId: userCompanyId } = session.user;
@@ -19,7 +17,7 @@ async function requireSharePermission(companyId: string) {
 
 export async function generateKanbanShareToken(companyId: string): Promise<string> {
   await requireSharePermission(companyId);
-  const token = randomBytes(20).toString("hex");
+  const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
   await prisma.company.update({
     where: { id: companyId },
     data: { shareToken: token },

@@ -65,7 +65,7 @@ export default async function TarefasPage({
     return (
       <div className="mx-auto max-w-full space-y-4">
         <AdminCompanySelector companies={companies} activeId={active.id} />
-        <SharePanel companyId={active.id} initialToken={company?.shareToken ?? null} />
+        <SharePanel key={active.id} companyId={active.id} initialToken={company?.shareToken ?? null} />
         <KanbanBoard
           companyId={active.id}
           members={members}
