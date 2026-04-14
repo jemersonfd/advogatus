@@ -55,12 +55,16 @@ export default async function ProcessosPage() {
       ...(isAdmin ? {} : { companyId: userCompanyId ?? "__none__" }),
       role: { in: [ROLES.CLIENT, ROLES.MANAGER, ROLES.USER] },
     },
-    select: { id: true, name: true, role: true },
+    select: { id: true, name: true, role: true, companyId: true },
     orderBy: { name: "asc" },
   });
 
-  const clients: PersonOption[] = clientsAndLawyers.filter((u) => u.role === ROLES.CLIENT);
-  const lawyers: PersonOption[] = clientsAndLawyers.filter((u) => u.role !== ROLES.CLIENT);
+  const clients: PersonOption[] = clientsAndLawyers
+    .filter((u) => u.role === ROLES.CLIENT)
+    .map(({ id, name, companyId: cid }) => ({ id, name, companyId: cid ?? "" }));
+  const lawyers: PersonOption[] = clientsAndLawyers
+    .filter((u) => u.role !== ROLES.CLIENT)
+    .map(({ id, name, companyId: cid }) => ({ id, name, companyId: cid ?? "" }));
 
   return (
     <div className="mx-auto max-w-5xl">

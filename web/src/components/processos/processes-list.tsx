@@ -22,7 +22,7 @@ export type ProcessItem = {
   stepCount: number;
 };
 
-export type PersonOption = { id: string; name: string };
+export type PersonOption = { id: string; name: string; companyId: string };
 export type CompanyOption = { id: string; name: string };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -270,12 +270,37 @@ function ProcessForm({
     ? async (fd: FormData) => { await updateProcess(fd); onSubmitted(); }
     : async (fd: FormData) => { await createProcess(fd); onSubmitted(); };
 
-  const companyId = defaultCompanyId ?? "";
+  const initialCompanyId = process?.companyId ?? defaultCompanyId ?? "";
+  const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId);
+
+  const filteredClients = canSelectCompany && selectedCompanyId
+    ? clients.filter((c) => c.companyId === selectedCompanyId)
+    : clients;
+  const filteredLawyers = canSelectCompany && selectedCompanyId
+    ? lawyers.filter((l) => l.companyId === selectedCompanyId)
+    : lawyers;
 
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2">
       {process && <input type="hidden" name="id" value={process.id} />}
-      {!canSelectCompany && <input type="hidden" name="companyId" value={companyId} />}
+      {!canSelectCompany && <input type="hidden" name="companyId" value={initialCompanyId} />}
+
+      {/* Company — show first when admin so subsequent fields are pre-filtered */}
+      {canSelectCompany && (
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Escritório *</label>
+          <select
+            name="companyId"
+            required
+            value={selectedCompanyId}
+            onChange={(e) => setSelectedCompanyId(e.target.value)}
+            className={inputCls}
+          >
+            <option value="">Selecione...</option>
+            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+      )}
 
       {/* Title */}
       <div className="sm:col-span-2">
@@ -304,8 +329,11 @@ function ProcessForm({
         <label className={labelCls}>Cliente (opcional)</label>
         <select name="clientId" defaultValue={process?.clientId ?? ""} className={inputCls}>
           <option value="">Nenhum</option>
-          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {filteredClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
+        {canSelectCompany && !selectedCompanyId && (
+          <p className="mt-1 text-[11px] text-slate-400">Selecione um escritório para filtrar clientes</p>
+        )}
       </div>
 
       {/* Assigned to */}
@@ -313,20 +341,12 @@ function ProcessForm({
         <label className={labelCls}>Responsável (opcional)</label>
         <select name="assignedToId" defaultValue={process?.assignedToId ?? ""} className={inputCls}>
           <option value="">Nenhum</option>
-          {lawyers.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          {filteredLawyers.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
+        {canSelectCompany && !selectedCompanyId && (
+          <p className="mt-1 text-[11px] text-slate-400">Selecione um escritório para filtrar responsáveis</p>
+        )}
       </div>
-
-      {/* Company */}
-      {canSelectCompany && (
-        <div className="sm:col-span-2">
-          <label className={labelCls}>Escritório *</label>
-          <select name="companyId" required defaultValue={process?.companyId ?? companyId} className={inputCls}>
-            <option value="">Selecione...</option>
-            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </div>
-      )}
 
       {/* Description */}
       <div className="sm:col-span-2">
