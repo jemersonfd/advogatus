@@ -1,0 +1,78 @@
+import { requireSession } from "@/lib/auth-helpers";
+import { prisma } from "@/lib/prisma";
+import { ROLES } from "@/lib/roles";
+import { redirect } from "next/navigation";
+import { ProcessesList, type ProcessItem, type PersonOption, type CompanyOption } from "@/components/processos/processes-list";
+
+export default async function ProcessosPage() {
+  const session = await requireSession();
+  const { role, id: userId, companyId: userCompanyId } = session.user;
+
+  if (role === ROLES.CLIENT) redirect("/dashboard/processos/cliente");
+
+  const isAdmin = role === ROLES.ADMIN;
+  const canEdit = isAdmin || role === ROLES.MANAGER;
+
+  const companyFilter = isAdmin ? {} : { companyId: userCompanyId ?? "__none__" };
+
+  const [rawProcesses, companies] = await Promise.all([
+    prisma.process.findMany({
+      where: companyFilter,
+      orderBy: { createdAt: "desc" },
+      include: {
+        client: { select: { name: true } },
+        assignedTo: { select: { name: true } },
+        _count: { select: { steps: true } },
+        company: { select: { name: true } },
+      },
+    }),
+    prisma.company.findMany({
+      where: isAdmin ? {} : { id: userCompanyId ?? "__none__" },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+  ]);
+
+  const processes: ProcessItem[] = rawProcesses.map((p) => ({
+    id: p.id,
+    title: p.title,
+    number: p.number,
+    description: p.description,
+    status: p.status,
+    companyId: p.companyId,
+    companyName: p.company.name,
+    clientId: p.clientId,
+    clientName: p.client?.name ?? null,
+    assignedToId: p.assignedToId,
+    assignedToName: p.assignedTo?.name ?? null,
+    createdAt: p.createdAt.toISOString(),
+    stepCount: p._count.steps,
+  }));
+
+  // Clients and lawyers scoped to company for the form
+  const clientsAndLawyers = await prisma.user.findMany({
+    where: {
+      ...(isAdmin ? {} : { companyId: userCompanyId ?? "__none__" }),
+      role: { in: [ROLES.CLIENT, ROLES.MANAGER, ROLES.USER] },
+    },
+    select: { id: true, name: true, role: true },
+    orderBy: { name: "asc" },
+  });
+
+  const clients: PersonOption[] = clientsAndLawyers.filter((u) => u.role === ROLES.CLIENT);
+  const lawyers: PersonOption[] = clientsAndLawyers.filter((u) => u.role !== ROLES.CLIENT);
+
+  return (
+    <div className="mx-auto max-w-5xl">
+      <ProcessesList
+        processes={processes}
+        clients={clients}
+        lawyers={lawyers}
+        companies={companies as CompanyOption[]}
+        canEdit={canEdit}
+        canSelectCompany={isAdmin}
+        defaultCompanyId={userCompanyId ?? null}
+      />
+    </div>
+  );
+}

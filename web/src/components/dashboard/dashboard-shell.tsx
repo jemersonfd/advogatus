@@ -40,6 +40,7 @@ export function DashboardShell({
   const [collapsed, setCollapsed] = useState(false);
 
   const isAdmin = user.role === ROLES.ADMIN;
+  const isClient = user.role === ROLES.CLIENT;
   const canManageUsers = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
   const canSeeTasks = user.role !== ROLES.CLIENT;
   const canCustomizeTheme = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
@@ -50,6 +51,8 @@ export function DashboardShell({
     { href: "/dashboard", label: "Visão geral", icon: HomeIcon },
     { href: "/dashboard/agenda", label: "Agenda", icon: CalendarIcon },
     ...(canSeeTasks ? [{ href: "/dashboard/tarefas", label: "Tarefas", icon: KanbanIcon }] : []),
+    ...(canSeeTasks ? [{ href: "/dashboard/processos", label: "Processos", icon: ProcessIcon }] : []),
+    ...(isClient ? [{ href: "/dashboard/processos/cliente", label: "Meu Processo", icon: ProcessIcon }] : []),
     ...(isAdmin ? [{ href: "/dashboard/empresas", label: "Escritórios", icon: BuildingIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon }] : []),
@@ -328,6 +331,16 @@ function KanbanIcon({ className = "h-4 w-4" }: NavIconProps) {
       <rect x="3" y="3" width="5" height="18" rx="1.5" />
       <rect x="10" y="3" width="5" height="12" rx="1.5" />
       <rect x="17" y="3" width="4" height="8" rx="1.5" />
+    </svg>
+  );
+}
+
+function ProcessIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+      <rect x="9" y="3" width="6" height="4" rx="1" />
+      <path d="M9 12h6M9 16h4" />
     </svg>
   );
 }

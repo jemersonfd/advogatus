@@ -1,0 +1,369 @@
+"use client";
+
+import { createProcess, deleteProcess, updateProcess } from "@/app/actions/processes";
+import { AppModal } from "@/components/ui/app-modal";
+import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import Link from "next/link";
+import { useState } from "react";
+
+export type ProcessItem = {
+  id: string;
+  title: string;
+  number: string | null;
+  description: string | null;
+  status: string;
+  companyId: string;
+  companyName: string | null;
+  clientId: string | null;
+  clientName: string | null;
+  assignedToId: string | null;
+  assignedToName: string | null;
+  createdAt: string;
+  stepCount: number;
+};
+
+export type PersonOption = { id: string; name: string };
+export type CompanyOption = { id: string; name: string };
+
+const STATUS_LABELS: Record<string, string> = {
+  ACTIVE: "Em andamento",
+  CLOSED: "Encerrado",
+  ARCHIVED: "Arquivado",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  ACTIVE: "bg-emerald-50 text-emerald-700",
+  CLOSED: "bg-slate-100 text-slate-600",
+  ARCHIVED: "bg-amber-50 text-amber-700",
+};
+
+export function ProcessesList({
+  processes,
+  clients,
+  lawyers,
+  companies,
+  canEdit,
+  canSelectCompany,
+  defaultCompanyId,
+}: {
+  processes: ProcessItem[];
+  clients: PersonOption[];
+  lawyers: PersonOption[];
+  companies: CompanyOption[];
+  canEdit: boolean;
+  canSelectCompany: boolean;
+  defaultCompanyId: string | null;
+}) {
+  const [openCreate, setOpenCreate] = useState(false);
+  const [editing, setEditing] = useState<ProcessItem | null>(null);
+  const [deleting, setDeleting] = useState<ProcessItem | null>(null);
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">Processos</h2>
+          <p className="mt-0.5 text-sm text-slate-400">
+            {processes.length} {processes.length === 1 ? "processo" : "processos"}
+          </p>
+        </div>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => setOpenCreate(true)}
+            className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
+          >
+            <PlusIcon />
+            <span className="hidden sm:inline">Novo processo</span>
+            <span className="sm:hidden">Novo</span>
+          </button>
+        )}
+      </div>
+
+      {/* ── Mobile card list ── */}
+      <div className="md:hidden">
+        {processes.length === 0 ? (
+          <EmptyState canEdit={canEdit} />
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {processes.map((p) => (
+              <div key={p.id} className="flex items-start gap-3 px-4 py-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[10px] font-bold text-brand">
+                  <FolderIcon />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link href={`/dashboard/processos/${p.id}`} className="truncate font-semibold text-slate-900 hover:text-brand">
+                      {p.title}
+                    </Link>
+                    <span className={`ml-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
+                      {STATUS_LABELS[p.status] ?? p.status}
+                    </span>
+                  </div>
+                  {p.number && <p className="truncate text-xs text-slate-500">Nº {p.number}</p>}
+                  {p.clientName && <p className="truncate text-xs text-slate-400">Cliente: {p.clientName}</p>}
+                  {p.assignedToName && <p className="truncate text-xs text-slate-400">Responsável: {p.assignedToName}</p>}
+                  <p className="text-xs text-slate-400">{p.stepCount} {p.stepCount === 1 ? "etapa" : "etapas"}</p>
+                </div>
+                {canEdit && (
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditing(p)}
+                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
+                      title="Editar"
+                    >
+                      <EditIcon />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleting(p)}
+                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                      title="Excluir"
+                    >
+                      <TrashIcon />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ── Desktop table ── */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="min-w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-100">
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Número</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Título</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cliente</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Responsável</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Etapas</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Status</th>
+              <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {processes.length === 0 && (
+              <tr>
+                <td colSpan={7}>
+                  <EmptyState canEdit={canEdit} />
+                </td>
+              </tr>
+            )}
+            {processes.map((p) => (
+              <tr key={p.id} className="group border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70">
+                <td className="px-6 py-3.5 text-slate-500">
+                  {p.number ? <span className="font-mono text-xs">{p.number}</span> : <span className="text-slate-300">—</span>}
+                </td>
+                <td className="px-6 py-3.5">
+                  <Link href={`/dashboard/processos/${p.id}`} className="font-medium text-slate-900 hover:text-brand">
+                    {p.title}
+                  </Link>
+                </td>
+                <td className="px-6 py-3.5 text-slate-500">
+                  {p.clientName ?? <span className="text-slate-300">—</span>}
+                </td>
+                <td className="px-6 py-3.5 text-slate-500">
+                  {p.assignedToName ?? <span className="text-slate-300">—</span>}
+                </td>
+                <td className="px-6 py-3.5">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                    {p.stepCount}
+                  </span>
+                </td>
+                <td className="px-6 py-3.5">
+                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
+                    {STATUS_LABELS[p.status] ?? p.status}
+                  </span>
+                </td>
+                <td className="px-6 py-3.5">
+                  <div className="flex items-center justify-end gap-1">
+                    <Link
+                      href={`/dashboard/processos/${p.id}`}
+                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
+                      title="Ver detalhes"
+                    >
+                      <EyeIcon />
+                    </Link>
+                    {canEdit && (
+                      <>
+                        <button type="button" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar">
+                          <EditIcon />
+                        </button>
+                        <button type="button" onClick={() => setDeleting(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500" title="Excluir">
+                          <TrashIcon />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Modals */}
+      <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Novo processo">
+        <ProcessForm
+          clients={clients}
+          lawyers={lawyers}
+          companies={companies}
+          canSelectCompany={canSelectCompany}
+          defaultCompanyId={defaultCompanyId}
+          onSubmitted={() => setOpenCreate(false)}
+        />
+      </AppModal>
+
+      <AppModal open={!!editing} onClose={() => setEditing(null)} title="Editar processo">
+        {editing && (
+          <ProcessForm
+            process={editing}
+            clients={clients}
+            lawyers={lawyers}
+            companies={companies}
+            canSelectCompany={canSelectCompany}
+            defaultCompanyId={defaultCompanyId}
+            onSubmitted={() => setEditing(null)}
+          />
+        )}
+      </AppModal>
+
+      <ConfirmDeleteModal
+        open={!!deleting}
+        description={deleting ? `Deseja excluir o processo "${deleting.title}"? Todas as etapas serão removidas. Esta ação não poderá ser desfeita.` : ""}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          if (!deleting) return;
+          const fd = new FormData();
+          fd.set("id", deleting.id);
+          void deleteProcess(fd);
+          setDeleting(null);
+        }}
+      />
+    </section>
+  );
+}
+
+/* ── Process form ── */
+
+function ProcessForm({
+  process,
+  clients,
+  lawyers,
+  companies,
+  canSelectCompany,
+  defaultCompanyId,
+  onSubmitted,
+}: {
+  process?: ProcessItem;
+  clients: PersonOption[];
+  lawyers: PersonOption[];
+  companies: CompanyOption[];
+  canSelectCompany: boolean;
+  defaultCompanyId: string | null;
+  onSubmitted: () => void;
+}) {
+  const action = process
+    ? async (fd: FormData) => { await updateProcess(fd); onSubmitted(); }
+    : async (fd: FormData) => { await createProcess(fd); onSubmitted(); };
+
+  const companyId = defaultCompanyId ?? "";
+
+  return (
+    <form action={action} className="grid gap-4 sm:grid-cols-2">
+      {process && <input type="hidden" name="id" value={process.id} />}
+      {!canSelectCompany && <input type="hidden" name="companyId" value={companyId} />}
+
+      {/* Title */}
+      <div className="sm:col-span-2">
+        <label className={labelCls}>Título *</label>
+        <input name="title" required minLength={2} defaultValue={process?.title ?? ""} className={inputCls} placeholder="Ex: Ação de cobrança — João Silva" />
+      </div>
+
+      {/* Number */}
+      <div>
+        <label className={labelCls}>Número do processo (opcional)</label>
+        <input name="number" defaultValue={process?.number ?? ""} className={inputCls} placeholder="0000000-00.0000.0.00.0000" />
+      </div>
+
+      {/* Status */}
+      <div>
+        <label className={labelCls}>Status</label>
+        <select name="status" defaultValue={process?.status ?? "ACTIVE"} className={inputCls}>
+          <option value="ACTIVE">Em andamento</option>
+          <option value="CLOSED">Encerrado</option>
+          <option value="ARCHIVED">Arquivado</option>
+        </select>
+      </div>
+
+      {/* Client */}
+      <div>
+        <label className={labelCls}>Cliente (opcional)</label>
+        <select name="clientId" defaultValue={process?.clientId ?? ""} className={inputCls}>
+          <option value="">Nenhum</option>
+          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </div>
+
+      {/* Assigned to */}
+      <div>
+        <label className={labelCls}>Responsável (opcional)</label>
+        <select name="assignedToId" defaultValue={process?.assignedToId ?? ""} className={inputCls}>
+          <option value="">Nenhum</option>
+          {lawyers.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+      </div>
+
+      {/* Company */}
+      {canSelectCompany && (
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Escritório *</label>
+          <select name="companyId" required defaultValue={process?.companyId ?? companyId} className={inputCls}>
+            <option value="">Selecione...</option>
+            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+      )}
+
+      {/* Description */}
+      <div className="sm:col-span-2">
+        <label className={labelCls}>Observações (opcional)</label>
+        <textarea name="description" rows={3} defaultValue={process?.description ?? ""} className={`${inputCls} resize-none`} placeholder="Anotações sobre o processo..." />
+      </div>
+
+      <div className="sm:col-span-2 flex justify-end pt-2">
+        <button type="submit" className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600">
+          {process ? "Salvar alterações" : "Criar processo"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ── Empty state ── */
+function EmptyState({ canEdit }: { canEdit: boolean }) {
+  return (
+    <div className="flex flex-col items-center gap-2 py-16 text-center">
+      <FolderEmptyIcon />
+      <p className="text-sm font-medium text-slate-500">Nenhum processo cadastrado</p>
+      {canEdit && <p className="text-xs text-slate-400">Clique em &ldquo;Novo processo&rdquo; para começar</p>}
+    </div>
+  );
+}
+
+/* ── Shared styles ── */
+const inputCls = "mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/10";
+const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500";
+
+/* ── Icons ── */
+function PlusIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>; }
+function EditIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" /></svg>; }
+function TrashIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>; }
+function EyeIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>; }
+function FolderIcon() { return <svg className="h-4 w-4 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>; }
+function FolderEmptyIcon() { return <svg className="h-10 w-10 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>; }

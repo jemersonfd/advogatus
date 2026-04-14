@@ -8,19 +8,19 @@ datasource db {
 }
 
 model Company {
-  id           String        @id @default(cuid())
+  id           String          @id @default(cuid())
   name         String
   cnpj         String
   /// Slug único para a página de login própria: base_url/slug (somente letras minúsculas, números e hífens)
-  slug         String?       @unique
+  slug         String?         @unique
   /// Token público para compartilhar o quadro kanban sem login
-  shareToken   String?       @unique
+  shareToken   String?         @unique
   /// Cor primária da marca em hex (ex.: "#7c3aed"). Null = padrão azul-marinho.
   primaryColor String?
   state        String
   city         String
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
   users        User[]
   processes    Process[]
   deadlines    Deadline[]
@@ -30,23 +30,25 @@ model Company {
 }
 
 model User {
-  id              String         @id @default(cuid())
+  id                  String          @id @default(cuid())
   /// Opcional para clientes (role=CLIENT); obrigatorio para os demais.
-  email           String?        @unique
-  username        String         @unique
-  oab             String?
-  agendaColor     String?
-  passwordHash    String
-  name            String
+  email               String?         @unique
+  username            String          @unique
+  oab                 String?
+  agendaColor         String?
+  passwordHash        String
+  name                String
   /// ADMIN | MANAGER | USER | CLIENT
-  role            String         @default("USER")
-  companyId       String?
-  company         Company?       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  acceptedTermsAt DateTime?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  calendarEvents  CalendarEvent[]
-  taskAssignments TaskAssignee[]
+  role                String          @default("USER")
+  companyId           String?
+  company             Company?        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  acceptedTermsAt     DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  calendarEvents      CalendarEvent[]
+  taskAssignments     TaskAssignee[]
+  processesAsClient   Process[]       @relation("ProcessClient")
+  processesAsLawyer   Process[]       @relation("ProcessLawyer")
 }
 
 model CalendarEvent {
@@ -65,15 +67,46 @@ model CalendarEvent {
   @@index([companyId, startAt, endAt])
 }
 
+/// Processo jurídico vinculado a um escritório, cliente e advogado responsável.
+/// status: ACTIVE | CLOSED | ARCHIVED
 model Process {
-  id        String   @id @default(cuid())
-  title     String
-  number    String?
-  status    String   @default("ACTIVE")
-  companyId String
-  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String        @id @default(cuid())
+  title        String
+  number       String?
+  description  String?
+  /// ACTIVE | CLOSED | ARCHIVED
+  status       String        @default("ACTIVE")
+  companyId    String
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Cliente (User com role=CLIENT) vinculado ao processo
+  clientId     String?
+  client       User?         @relation("ProcessClient", fields: [clientId], references: [id], onDelete: SetNull)
+  /// Advogado/gestor responsável pelo processo
+  assignedToId String?
+  assignedTo   User?         @relation("ProcessLawyer", fields: [assignedToId], references: [id], onDelete: SetNull)
+  steps        ProcessStep[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([companyId, status])
+}
+
+/// Etapa/andamento de um processo jurídico.
+model ProcessStep {
+  id              String   @id @default(cuid())
+  processId       String
+  process         Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?
+  /// Data em que a etapa ocorreu (não necessariamente = createdAt)
+  occurredAt      DateTime @default(now())
+  /// Se true, o cliente pode ver esta etapa no portal
+  visibleToClient Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([processId, sortOrder])
 }
 
 model Deadline {
