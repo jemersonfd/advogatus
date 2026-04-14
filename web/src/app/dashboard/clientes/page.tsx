@@ -31,6 +31,8 @@ export default async function ClientesPage() {
           name: c.name,
           username: c.username,
           email: c.email ?? null,
+          phone: c.phone ?? null,
+          address: c.address ?? null,
           companyId: c.companyId,
           companyName: c.company?.name ?? null,
         }))}

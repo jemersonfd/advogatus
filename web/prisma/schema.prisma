@@ -42,6 +42,8 @@ model User {
   role                String          @default("USER")
   companyId           String?
   company             Company?        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  phone               String?
+  address             String?
   acceptedTermsAt     DateTime?
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt

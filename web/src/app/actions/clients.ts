@@ -16,6 +16,8 @@ const clientCreateSchema = z.object({
   email: z.string().email().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   password: z.string().min(6),
   companyId: z.string().min(1),
+  phone: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
+  address: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
 });
 
 export async function createClient(formData: FormData) {
@@ -26,11 +28,13 @@ export async function createClient(formData: FormData) {
     email: formData.get("email") || "",
     password: formData.get("password"),
     companyId: formData.get("companyId"),
+    phone: formData.get("phone") || "",
+    address: formData.get("address") || "",
   });
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   }
-  const { name, username, email, password, companyId } = parsed.data;
+  const { name, username, email, password, companyId, phone, address } = parsed.data;
   const normalizedUsername = username.toLowerCase().trim();
   const normalizedEmail = email ? email.toLowerCase().trim() : undefined;
 
@@ -59,6 +63,8 @@ export async function createClient(formData: FormData) {
       passwordHash,
       role: ROLES.CLIENT,
       companyId,
+      phone: phone ?? null,
+      address: address ?? null,
       acceptedTermsAt: new Date(),
     },
   });
@@ -73,6 +79,9 @@ const clientUpdateSchema = z.object({
     .regex(/^[a-z0-9._-]+$/i, "Username inválido"),
   email: z.string().email().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   companyId: z.string().min(1),
+  phone: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
+  address: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
+  newPassword: z.string().min(6, "Senha deve ter ao menos 6 caracteres").optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
 });
 
 export async function updateClient(formData: FormData) {
@@ -85,11 +94,14 @@ export async function updateClient(formData: FormData) {
     username: formData.get("username"),
     email: formData.get("email") || "",
     companyId: formData.get("companyId"),
+    phone: formData.get("phone") || "",
+    address: formData.get("address") || "",
+    newPassword: formData.get("newPassword") || "",
   });
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   }
-  const { name, username, email, companyId } = parsed.data;
+  const { name, username, email, companyId, phone, address, newPassword } = parsed.data;
   const normalizedUsername = username.toLowerCase().trim();
   const normalizedEmail = email ? email.toLowerCase().trim() : undefined;
 
@@ -114,6 +126,8 @@ export async function updateClient(formData: FormData) {
     if (otherEmail) throw new Error("E-mail já usado por outro usuário");
   }
 
+  const passwordHash = newPassword ? await bcrypt.hash(newPassword, 10) : undefined;
+
   await prisma.user.update({
     where: { id: clientId },
     data: {
@@ -121,6 +135,9 @@ export async function updateClient(formData: FormData) {
       username: normalizedUsername,
       email: normalizedEmail ?? null,
       companyId,
+      phone: phone ?? null,
+      address: address ?? null,
+      ...(passwordHash ? { passwordHash } : {}),
     },
   });
   revalidatePath("/dashboard/clientes");

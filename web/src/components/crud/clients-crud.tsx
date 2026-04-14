@@ -11,6 +11,8 @@ type ClientItem = {
   name: string;
   username: string;
   email: string | null;
+  phone: string | null;
+  address: string | null;
   companyId: string | null;
   companyName: string | null;
 };
@@ -55,7 +57,7 @@ export function ClientsCrud({
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <UserEmptyIcon />
             <p className="text-sm font-medium text-slate-500">Nenhum cliente cadastrado</p>
-            <p className="text-xs text-slate-400">Toque em "Novo" para adicionar</p>
+            <p className="text-xs text-slate-400">Toque em &ldquo;Novo&rdquo; para adicionar</p>
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -71,6 +73,7 @@ export function ClientsCrud({
                     <p className="truncate text-xs text-slate-500">
                       @{c.username}{c.email ? ` · ${c.email}` : ""}
                     </p>
+                    {c.phone && <p className="truncate text-xs text-slate-400">{c.phone}</p>}
                     {c.companyName && (
                       <p className="truncate text-xs text-slate-400">{c.companyName}</p>
                     )}
@@ -108,6 +111,7 @@ export function ClientsCrud({
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Nome</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Username</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">E-mail</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Telefone</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Escritório</th>
               <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ações</th>
             </tr>
@@ -115,11 +119,11 @@ export function ClientsCrud({
           <tbody>
             {clients.length === 0 && (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   <div className="flex flex-col items-center gap-2 py-16 text-center">
                     <UserEmptyIcon />
                     <p className="text-sm font-medium text-slate-500">Nenhum cliente cadastrado</p>
-                    <p className="text-xs text-slate-400">Clique em "Novo cliente" para adicionar</p>
+                    <p className="text-xs text-slate-400">Clique em &ldquo;Novo cliente&rdquo; para adicionar</p>
                   </div>
                 </td>
               </tr>
@@ -133,11 +137,15 @@ export function ClientsCrud({
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
                         {initials}
                       </div>
-                      <span className="font-medium text-slate-900">{c.name}</span>
+                      <div className="min-w-0">
+                        <p className="font-medium text-slate-900">{c.name}</p>
+                        {c.address && <p className="truncate text-xs text-slate-400">{c.address}</p>}
+                      </div>
                     </div>
                   </td>
                   <td className="px-6 py-3.5 text-slate-500">{c.username}</td>
                   <td className="px-6 py-3.5 text-slate-500">{c.email ?? <span className="text-slate-300">—</span>}</td>
+                  <td className="px-6 py-3.5 text-slate-500">{c.phone ?? <span className="text-slate-300">—</span>}</td>
                   <td className="px-6 py-3.5 text-slate-500">{c.companyName ?? <span className="text-slate-300">—</span>}</td>
                   <td className="px-6 py-3.5">
                     <div className="flex justify-end gap-1">
@@ -201,6 +209,8 @@ export function ClientsCrud({
   );
 }
 
+/* ── Create form ── */
+
 function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
   const defaultCompanyId = !canSelectCompany && companies.length === 1 ? companies[0].id : "";
   return (
@@ -208,10 +218,15 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
       <Field label="Nome" name="name" required />
       <Field label="Username" name="username" required minLength={3} />
       <Field label="E-mail (opcional)" name="email" type="email" />
+      <Field label="Telefone (opcional)" name="phone" type="tel" placeholder="(11) 99999-9999" />
+      <div className="sm:col-span-2">
+        <label className={labelCls}>Endereço (opcional)</label>
+        <input name="address" className={inputCls} placeholder="Rua, número, bairro, cidade" />
+      </div>
       <Field label="Senha inicial" name="password" type="password" minLength={6} required />
       {canSelectCompany ? (
-        <div className="sm:col-span-2">
-          <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">Escritório</label>
+        <div>
+          <label className={labelCls}>Escritório</label>
           <select name="companyId" required defaultValue={defaultCompanyId} className={inputCls}>
             <option value="">Selecione...</option>
             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -227,16 +242,28 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
   );
 }
 
+/* ── Edit form ── */
+
 function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { client: ClientItem; companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
   return (
     <form action={async (fd) => { await updateClient(fd); onSubmitted(); }} className="grid gap-4 sm:grid-cols-2">
       <input type="hidden" name="id" value={client.id} />
+
+      {/* Basic info */}
       <Field label="Nome" name="name" required defaultValue={client.name} />
       <Field label="Username" name="username" required minLength={3} defaultValue={client.username} />
       <Field label="E-mail (opcional)" name="email" type="email" defaultValue={client.email ?? ""} />
+      <Field label="Telefone (opcional)" name="phone" type="tel" placeholder="(11) 99999-9999" defaultValue={client.phone ?? ""} />
+
+      <div className="sm:col-span-2">
+        <label className={labelCls}>Endereço (opcional)</label>
+        <input name="address" defaultValue={client.address ?? ""} className={inputCls} placeholder="Rua, número, bairro, cidade" />
+      </div>
+
+      {/* Company */}
       {canSelectCompany ? (
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">Escritório</label>
+          <label className={labelCls}>Escritório</label>
           <select name="companyId" required defaultValue={client.companyId ?? ""} className={inputCls}>
             <option value="">Selecione...</option>
             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -245,6 +272,25 @@ function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { 
       ) : (
         <input type="hidden" name="companyId" value={client.companyId ?? ""} />
       )}
+
+      {/* Password change */}
+      <div className="sm:col-span-2">
+        <div className="flex items-center gap-2 mb-3">
+          <div className="flex-1 h-px bg-slate-100" />
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Alterar senha</span>
+          <div className="flex-1 h-px bg-slate-100" />
+        </div>
+        <label className={labelCls}>Nova senha (deixe em branco para manter a atual)</label>
+        <input
+          name="newPassword"
+          type="password"
+          minLength={6}
+          className={inputCls}
+          placeholder="Mínimo 6 caracteres"
+          autoComplete="new-password"
+        />
+      </div>
+
       <div className="sm:col-span-2 flex justify-end pt-2">
         <SubmitBtn>Salvar alterações</SubmitBtn>
       </div>
@@ -255,12 +301,13 @@ function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { 
 /* ── Shared UI ── */
 
 const inputCls = "mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/10";
+const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500";
 
-function Field({ label, name, type = "text", required, minLength, defaultValue }: { label: string; name: string; type?: string; required?: boolean; minLength?: number; defaultValue?: string }) {
+function Field({ label, name, type = "text", required, minLength, defaultValue, placeholder }: { label: string; name: string; type?: string; required?: boolean; minLength?: number; defaultValue?: string; placeholder?: string }) {
   return (
     <div>
-      <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</label>
-      <input name={name} type={type} required={required} minLength={minLength} defaultValue={defaultValue} className={inputCls} />
+      <label className={labelCls}>{label}</label>
+      <input name={name} type={type} required={required} minLength={minLength} defaultValue={defaultValue} placeholder={placeholder} className={inputCls} />
     </div>
   );
 }
