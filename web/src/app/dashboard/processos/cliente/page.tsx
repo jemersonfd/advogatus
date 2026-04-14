@@ -6,12 +6,17 @@ import { ClientProcessView, type ClientProcessItem } from "@/components/processo
 
 export default async function MeuProcessoPage() {
   const session = await requireSession();
-  const { role, id: userId } = session.user;
+  const { role, id: userId, companyId: userCompanyId } = session.user;
 
   if (role !== ROLES.CLIENT) redirect("/dashboard/processos");
 
+  // Always scope by both userId and companyId to prevent cross-company data exposure
   const rawProcesses = await prisma.process.findMany({
-    where: { clientId: userId },
+    where: {
+      clientId: userId,
+      // If companyId is null (orphan user), return nothing safely
+      companyId: userCompanyId ?? "__none__",
+    },
     orderBy: { createdAt: "desc" },
     include: {
       assignedTo: { select: { name: true } },

@@ -22,6 +22,31 @@ async function requireMgr(companyId: string) {
   return session;
 }
 
+/**
+ * Validates that `clientId`, if provided, is a CLIENT-role user inside `companyId`.
+ * Validates that `assignedToId`, if provided, is a non-CLIENT user inside `companyId`.
+ */
+async function validateProcessFKs(
+  companyId: string,
+  clientId?: string,
+  assignedToId?: string,
+) {
+  if (clientId) {
+    const client = await prisma.user.findFirst({
+      where: { id: clientId, companyId, role: ROLES.CLIENT },
+      select: { id: true },
+    });
+    if (!client) throw new Error("Cliente inválido ou não pertence a este escritório");
+  }
+  if (assignedToId) {
+    const lawyer = await prisma.user.findFirst({
+      where: { id: assignedToId, companyId, role: { not: ROLES.CLIENT } },
+      select: { id: true },
+    });
+    if (!lawyer) throw new Error("Responsável inválido ou não pertence a este escritório");
+  }
+}
+
 /* ── Zod schemas ── */
 
 const processSchema = z.object({
@@ -48,6 +73,10 @@ export async function createProcess(formData: FormData) {
 
   await requireMgr(companyId);
 
+  // Verify company exists
+  const company = await prisma.company.findUnique({ where: { id: companyId }, select: { id: true } });
+  if (!company) throw new Error("Escritório não encontrado");
+
   const parsed = processSchema.safeParse({
     title: formData.get("title"),
     number: formData.get("number") || undefined,
@@ -58,6 +87,8 @@ export async function createProcess(formData: FormData) {
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
+
+  await validateProcessFKs(companyId, data.clientId, data.assignedToId);
 
   await prisma.process.create({
     data: {
@@ -80,7 +111,19 @@ export async function updateProcess(formData: FormData) {
   const existing = await prisma.process.findUnique({ where: { id } });
   if (!existing) throw new Error("Processo não encontrado");
 
-  await requireMgr(existing.companyId);
+  const session = await requireMgr(existing.companyId);
+
+  // Determine effective companyId: ADMIN may reassign to another company; MANAGER cannot
+  let targetCompanyId = existing.companyId;
+  const incomingCompanyId = String(formData.get("companyId") ?? "");
+  if (incomingCompanyId && incomingCompanyId !== existing.companyId) {
+    if (session.user.role !== ROLES.ADMIN) {
+      throw new Error("Somente Admin pode transferir processos entre escritórios");
+    }
+    const newCompany = await prisma.company.findUnique({ where: { id: incomingCompanyId }, select: { id: true } });
+    if (!newCompany) throw new Error("Escritório de destino não encontrado");
+    targetCompanyId = incomingCompanyId;
+  }
 
   const parsed = processSchema.safeParse({
     title: formData.get("title"),
@@ -93,6 +136,8 @@ export async function updateProcess(formData: FormData) {
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
+  await validateProcessFKs(targetCompanyId, data.clientId, data.assignedToId);
+
   await prisma.process.update({
     where: { id },
     data: {
@@ -100,6 +145,7 @@ export async function updateProcess(formData: FormData) {
       number: data.number ?? null,
       description: data.description ?? null,
       status: data.status,
+      companyId: targetCompanyId,
       clientId: data.clientId ?? null,
       assignedToId: data.assignedToId ?? null,
     },
