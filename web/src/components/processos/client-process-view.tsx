@@ -40,9 +40,7 @@ export function ClientProcessView({ processes }: { processes: ClientProcessItem[
   return (
     <div className="space-y-6">
       {processes.map((proc) => {
-        const visibleSteps = proc.steps
-          .filter((s) => s.visibleToClient)
-          .sort((a, b) => a.sortOrder - b.sortOrder);
+        const visibleSteps = proc.steps;
 
         return (
           <div key={proc.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

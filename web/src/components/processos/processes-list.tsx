@@ -141,8 +141,8 @@ export function ProcessesList({
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Título</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cliente</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Responsável</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Abertura</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Status</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Abertura</th>
               <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ações</th>
             </tr>
           </thead>
@@ -170,13 +170,13 @@ export function ProcessesList({
                 <td className="px-6 py-3.5 text-slate-500">
                   {p.assignedToName ?? <span className="text-slate-300">—</span>}
                 </td>
-                <td className="px-6 py-3.5 text-slate-500 text-sm">
-                  {new Date(p.createdAt).toLocaleDateString("pt-BR")}
-                </td>
                 <td className="px-6 py-3.5">
                   <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
                     {STATUS_LABELS[p.status] ?? p.status}
                   </span>
+                </td>
+                <td className="px-6 py-3.5 text-slate-500 text-sm">
+                  {new Date(p.createdAt).toLocaleDateString("pt-BR")}
                 </td>
                 <td className="px-6 py-3.5">
                   <div className="flex items-center justify-end gap-1">
