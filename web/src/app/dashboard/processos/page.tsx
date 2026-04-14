@@ -6,7 +6,7 @@ import { ProcessesList, type ProcessItem, type PersonOption, type CompanyOption 
 
 export default async function ProcessosPage() {
   const session = await requireSession();
-  const { role, id: userId, companyId: userCompanyId } = session.user;
+  const { role, companyId: userCompanyId } = session.user;
 
   if (role === ROLES.CLIENT) redirect("/dashboard/processos/cliente");
 

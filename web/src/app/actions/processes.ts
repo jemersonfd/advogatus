@@ -191,7 +191,7 @@ export async function createProcessStep(formData: FormData) {
     where: { processId },
     _max: { sortOrder: true },
   });
-  const sortOrder = (agg._max.sortOrder ?? 0) + 10;
+  const sortOrder = (agg._max.sortOrder ?? 0) + 1;
 
   await prisma.processStep.create({
     data: {
