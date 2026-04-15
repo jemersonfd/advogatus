@@ -239,6 +239,22 @@ export async function updateProcessStep(formData: FormData) {
   revalidatePath(`${REVALIDATE_LIST}/${step.processId}`);
 }
 
+export async function toggleStepVisibility(stepId: string, visibleToClient: boolean) {
+  const step = await prisma.processStep.findUnique({
+    where: { id: stepId },
+    include: { process: { select: { companyId: true, id: true } } },
+  });
+  if (!step) throw new Error("Etapa não encontrada");
+
+  await requireMgr(step.process.companyId);
+
+  await prisma.processStep.update({
+    where: { id: stepId },
+    data: { visibleToClient },
+  });
+  revalidatePath(`${REVALIDATE_LIST}/${step.process.id}`);
+}
+
 export async function deleteProcessStep(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) throw new Error("Etapa inválida");

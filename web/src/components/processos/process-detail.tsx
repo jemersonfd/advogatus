@@ -3,13 +3,14 @@
 import {
   createProcessStep,
   deleteProcessStep,
+  toggleStepVisibility,
   updateProcess,
   updateProcessStep,
 } from "@/app/actions/processes";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 export type StepItem = {
   id: string;
@@ -64,8 +65,23 @@ export function ProcessDetail({
   const [openCreateStep, setOpenCreateStep] = useState(false);
   const [editingStep, setEditingStep] = useState<StepItem | null>(null);
   const [deletingStep, setDeletingStep] = useState<StepItem | null>(null);
+  const [visibilityMap, setVisibilityMap] = useState<Record<string, boolean>>({});
+  const [, startTransition] = useTransition();
 
   const steps = [...process.steps].sort((a, b) => a.sortOrder - b.sortOrder);
+
+  function handleToggleVisibility(stepId: string, currentVisible: boolean) {
+    const next = !currentVisible;
+    setVisibilityMap((prev) => ({ ...prev, [stepId]: next }));
+    startTransition(async () => {
+      try {
+        await toggleStepVisibility(stepId, next);
+      } catch {
+        // Revert on error
+        setVisibilityMap((prev) => ({ ...prev, [stepId]: currentVisible }));
+      }
+    });
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -146,61 +162,78 @@ export function ProcessDetail({
             </div>
           ) : (
             <ol className="relative border-l border-slate-200 pl-6 space-y-6">
-              {steps.map((step) => (
-                <li key={step.id} className="relative">
-                  {/* Timeline dot */}
-                  <span className="absolute -left-[25px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-brand ring-1 ring-brand/30" />
+              {steps.map((step) => {
+                const isVisible = visibilityMap[step.id] ?? step.visibleToClient;
+                return (
+                  <li key={step.id} className="relative">
+                    {/* Timeline dot */}
+                    <span className="absolute -left-[25px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-brand ring-1 ring-brand/30" />
 
-                  <div className="group rounded-xl border border-slate-100 bg-slate-50/60 p-4 transition hover:bg-white hover:shadow-sm">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-semibold text-slate-800">{step.title}</p>
-                          {step.visibleToClient ? (
-                            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand">
-                              Visível ao cliente
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                              Interno
-                            </span>
+                    <div className="group rounded-xl border border-slate-100 bg-slate-50/60 p-4 transition hover:bg-white hover:shadow-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold text-slate-800">{step.title}</p>
+                            {isVisible ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand">
+                                <EyeOnIcon />
+                                Visível ao cliente
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                                <EyeOffIcon />
+                                Interno
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-xs text-slate-400">
+                            {new Date(step.occurredAt).toLocaleDateString("pt-BR", {
+                              day: "2-digit",
+                              month: "long",
+                              year: "numeric",
+                            })}
+                          </p>
+                          {step.description && (
+                            <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{step.description}</p>
                           )}
                         </div>
-                        <p className="mt-0.5 text-xs text-slate-400">
-                          {new Date(step.occurredAt).toLocaleDateString("pt-BR", {
-                            day: "2-digit",
-                            month: "long",
-                            year: "numeric",
-                          })}
-                        </p>
-                        {step.description && (
-                          <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{step.description}</p>
+                        {canEdit && (
+                          <div className="flex shrink-0 gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleVisibility(step.id, isVisible)}
+                              className={`rounded-lg p-1.5 transition-colors ${
+                                isVisible
+                                  ? "text-brand hover:bg-brand-50 hover:text-brand-700"
+                                  : "text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                              }`}
+                              title={isVisible ? "Ocultar do cliente" : "Tornar visível ao cliente"}
+                            >
+                              {isVisible ? <EyeOnIcon size={16} /> : <EyeOffIcon size={16} />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingStep(step)}
+                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
+                              title="Editar etapa"
+                            >
+                              <EditIcon />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingStep(step)}
+                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                              title="Excluir etapa"
+                            >
+                              <TrashIcon />
+                            </button>
+                          </div>
                         )}
                       </div>
-                      {canEdit && (
-                        <div className="flex shrink-0 gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
-                          <button
-                            type="button"
-                            onClick={() => setEditingStep(step)}
-                            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
-                            title="Editar etapa"
-                          >
-                            <EditIcon />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingStep(step)}
-                            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
-                            title="Excluir etapa"
-                          >
-                            <TrashIcon />
-                          </button>
-                        </div>
-                      )}
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ol>
           )}
         </div>
@@ -390,3 +423,20 @@ function EditIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="
 function TrashIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>; }
 function ChevronLeftIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M15 18l-6-6 6-6" /></svg>; }
 function TimelineEmptyIcon() { return <svg className="h-10 w-10 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M9 12h6M9 16h4" /></svg>; }
+function EyeOnIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+function EyeOffIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+      <line x1="1" y1="1" x2="23" y2="23" />
+    </svg>
+  );
+}
