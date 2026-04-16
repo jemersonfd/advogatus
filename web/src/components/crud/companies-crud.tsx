@@ -33,75 +33,61 @@ export function CompaniesCrud({ companies }: { companies: Company[] }) {
         </button>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-slate-100">
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Nome</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">CNPJ</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Localização</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Link de acesso</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {companies.length === 0 && (
-              <tr>
-                <td colSpan={5}>
-                  <div className="flex flex-col items-center gap-2 py-16 text-center">
-                    <BuildingEmptyIcon />
-                    <p className="text-sm font-medium text-slate-500">Nenhum escritório cadastrado</p>
-                    <p className="text-xs text-slate-400">Clique em "Novo escritório" para adicionar</p>
-                  </div>
-                </td>
-              </tr>
-            )}
+      {/* ── Card list ── */}
+      <div>
+        {companies.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-16 text-center">
+            <BuildingEmptyIcon />
+            <p className="text-sm font-medium text-slate-500">Nenhum escritório cadastrado</p>
+            <p className="text-xs text-slate-400">Clique em &ldquo;Novo escritório&rdquo; para adicionar</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
             {companies.map((c) => {
               const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               const slugUrl = c.slug ? `/${c.slug}` : null;
               return (
-                <tr key={c.id} className="group border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70">
-                  <td className="px-6 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
-                        {initials}
-                      </div>
-                      <span className="font-medium text-slate-900">{c.name}</span>
+                <div key={c.id} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
+                    {initials}
+                  </div>
+                  <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-0.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-900">{c.name}</p>
+                      <p className="truncate text-xs text-slate-400">{c.city} / {c.state}</p>
                     </div>
-                  </td>
-                  <td className="px-6 py-3.5 font-mono text-xs text-slate-500">{formatCnpj(c.cnpj)}</td>
-                  <td className="px-6 py-3.5 text-slate-500">{c.city} / {c.state}</td>
-                  <td className="px-6 py-3.5">
-                    {slugUrl ? (
-                      <a
-                        href={slugUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-brand/20 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand transition hover:bg-brand/10"
-                      >
-                        <LinkIcon />
-                        /{c.slug}
-                      </a>
-                    ) : (
-                      <span className="text-xs text-slate-300">—</span>
-                    )}
-                  </td>
-                  <td className="px-6 py-3.5">
-                    <div className="flex justify-end gap-1">
-                      <button type="button" onClick={() => setEditing(c)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar">
-                        <EditIcon />
-                      </button>
-                      <button type="button" onClick={() => setDeleting(c)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500" title="Excluir">
-                        <TrashIcon />
-                      </button>
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-xs text-slate-500">{formatCnpj(c.cnpj)}</p>
                     </div>
-                  </td>
-                </tr>
+                    <div className="min-w-0">
+                      {slugUrl ? (
+                        <a
+                          href={slugUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-brand/20 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand transition hover:bg-brand/10"
+                        >
+                          <LinkIcon />
+                          /{c.slug}
+                        </a>
+                      ) : (
+                        <span className="text-xs text-slate-300">—</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button type="button" onClick={() => setEditing(c)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar">
+                      <EditIcon />
+                    </button>
+                    <button type="button" onClick={() => setDeleting(c)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500" title="Excluir">
+                      <TrashIcon />
+                    </button>
+                  </div>
+                </div>
               );
             })}
-          </tbody>
-        </table>
+          </div>
+        )}
       </div>
 
       <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Novo escritório">

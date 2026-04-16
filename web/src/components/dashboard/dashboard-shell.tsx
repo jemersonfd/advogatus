@@ -112,7 +112,7 @@ export function DashboardShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
-                className={`group relative flex items-center rounded-xl py-2.5 text-sm font-semibold transition-all ${
+                className={`group relative flex items-center rounded-xl py-2.5 text-sm font-medium transition-all ${
                   collapsed ? "justify-center px-2" : "gap-3 px-3"
                 } ${
                   active

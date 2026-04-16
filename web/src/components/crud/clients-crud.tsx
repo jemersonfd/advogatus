@@ -51,38 +51,42 @@ export function ClientsCrud({
         </button>
       </div>
 
-      {/* ── Mobile card list ── */}
-      <div className="md:hidden">
+      {/* ── Card list ── */}
+      <div>
         {clients.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <UserEmptyIcon />
             <p className="text-sm font-medium text-slate-500">Nenhum cliente cadastrado</p>
-            <p className="text-xs text-slate-400">Toque em &ldquo;Novo&rdquo; para adicionar</p>
+            <p className="text-xs text-slate-400">Clique em &ldquo;Novo cliente&rdquo; para adicionar</p>
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
             {clients.map((c) => {
               const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
-                <div key={c.id} className="flex items-center gap-3 px-4 py-4">
+                <div key={c.id} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
                     {initials}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-slate-900">{c.name}</p>
-                    <p className="truncate text-xs text-slate-500">
-                      @{c.username}{c.email ? ` · ${c.email}` : ""}
-                    </p>
-                    {c.phone && <p className="truncate text-xs text-slate-400">{c.phone}</p>}
-                    {c.companyName && (
-                      <p className="truncate text-xs text-slate-400">{c.companyName}</p>
-                    )}
+                  <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-0.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-900">{c.name}</p>
+                      {c.address && <p className="truncate text-xs text-slate-400">{c.address}</p>}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs text-slate-500">@{c.username}</p>
+                      {c.email && <p className="truncate text-xs text-slate-400">{c.email}</p>}
+                    </div>
+                    <div className="min-w-0">
+                      {c.phone && <p className="truncate text-xs text-slate-500">{c.phone}</p>}
+                      {c.companyName && <p className="truncate text-xs text-slate-400">{c.companyName}</p>}
+                    </div>
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <button
                       type="button"
                       onClick={() => setEditing(c)}
-                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
+                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
                       title="Editar"
                     >
                       <EditIcon />
@@ -90,7 +94,7 @@ export function ClientsCrud({
                     <button
                       type="button"
                       onClick={() => setDeleting(c)}
-                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
                       title="Excluir"
                     >
                       <TrashIcon />
@@ -101,77 +105,6 @@ export function ClientsCrud({
             })}
           </div>
         )}
-      </div>
-
-      {/* ── Desktop table ── */}
-      <div className="hidden overflow-x-auto md:block">
-        <table className="min-w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-slate-100">
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Nome</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Username</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">E-mail</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Telefone</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Escritório</th>
-              <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {clients.length === 0 && (
-              <tr>
-                <td colSpan={6}>
-                  <div className="flex flex-col items-center gap-2 py-16 text-center">
-                    <UserEmptyIcon />
-                    <p className="text-sm font-medium text-slate-500">Nenhum cliente cadastrado</p>
-                    <p className="text-xs text-slate-400">Clique em &ldquo;Novo cliente&rdquo; para adicionar</p>
-                  </div>
-                </td>
-              </tr>
-            )}
-            {clients.map((c) => {
-              const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-              return (
-                <tr key={c.id} className="group border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70">
-                  <td className="px-6 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
-                        {initials}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-medium text-slate-900">{c.name}</p>
-                        {c.address && <p className="truncate text-xs text-slate-400">{c.address}</p>}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-3.5 text-slate-500">{c.username}</td>
-                  <td className="px-6 py-3.5 text-slate-500">{c.email ?? <span className="text-slate-300">—</span>}</td>
-                  <td className="px-6 py-3.5 text-slate-500">{c.phone ?? <span className="text-slate-300">—</span>}</td>
-                  <td className="px-6 py-3.5 text-slate-500">{c.companyName ?? <span className="text-slate-300">—</span>}</td>
-                  <td className="px-6 py-3.5">
-                    <div className="flex justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setEditing(c)}
-                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
-                        title="Editar"
-                      >
-                        <EditIcon />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleting(c)}
-                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
-                        title="Excluir"
-                      >
-                        <TrashIcon />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
       </div>
 
       <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Novo cliente">
