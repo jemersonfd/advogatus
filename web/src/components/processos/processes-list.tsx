@@ -16,8 +16,7 @@ export type ProcessItem = {
   companyName: string | null;
   clientId: string | null;
   clientName: string | null;
-  assignedToId: string | null;
-  assignedToName: string | null;
+  assignees: { id: string; name: string }[];
   createdAt: string;
   stepCount: number;
 };
@@ -96,7 +95,7 @@ export function ProcessesList({
         )}
       </div>
 
-      {/* ── Search bar ── */}
+      {/* Search bar */}
       <div className="border-b border-slate-100 px-5 py-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
@@ -122,7 +121,7 @@ export function ProcessesList({
         </div>
       </div>
 
-      {/* ── Mobile card grid ── */}
+      {/* Mobile card grid */}
       <div className="md:hidden">
         {filtered.length === 0 ? (
           <EmptyState canEdit={canEdit} empty={processes.length === 0} />
@@ -130,7 +129,6 @@ export function ProcessesList({
           <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
             {filtered.map((p) => (
               <div key={p.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
-                {/* Top row: icon + status */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand">
@@ -148,7 +146,6 @@ export function ProcessesList({
                   </span>
                 </div>
 
-                {/* Meta rows */}
                 <div className="flex flex-col gap-1">
                   {p.number && (
                     <div className="flex items-center gap-1.5 text-xs text-slate-500">
@@ -162,15 +159,14 @@ export function ProcessesList({
                       <span className="truncate">{p.clientName}</span>
                     </div>
                   )}
-                  {p.assignedToName && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                      <BriefcaseIcon />
-                      <span className="truncate">{p.assignedToName}</span>
+                  {p.assignees.length > 0 && (
+                    <div className="flex items-start gap-1.5 text-xs text-slate-400">
+                      <BriefcaseIcon className="mt-0.5 shrink-0" />
+                      <span className="truncate">{p.assignees.map((a) => a.name).join(", ")}</span>
                     </div>
                   )}
                 </div>
 
-                {/* Footer: steps + actions */}
                 <div className="flex items-center justify-between border-t border-slate-100 pt-2.5">
                   <span className="flex items-center gap-1 text-xs text-slate-400">
                     <StepsIcon />
@@ -202,7 +198,7 @@ export function ProcessesList({
         )}
       </div>
 
-      {/* ── Desktop table ── */}
+      {/* Desktop table */}
       <div className="hidden overflow-x-auto md:block">
         <table className="min-w-full text-left text-sm">
           <thead>
@@ -210,7 +206,7 @@ export function ProcessesList({
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Número</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Título</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cliente</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Responsável</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Responsáveis</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Status</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Abertura</th>
               <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ações</th>
@@ -237,8 +233,18 @@ export function ProcessesList({
                 <td className="px-6 py-3.5 text-slate-500">
                   {p.clientName ?? <span className="text-slate-300">—</span>}
                 </td>
-                <td className="px-6 py-3.5 text-slate-500">
-                  {p.assignedToName ?? <span className="text-slate-300">—</span>}
+                <td className="px-6 py-3.5">
+                  {p.assignees.length === 0 ? (
+                    <span className="text-slate-300">—</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-1">
+                      {p.assignees.map((a) => (
+                        <span key={a.id} className="inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700">
+                          {a.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </td>
                 <td className="px-6 py-3.5">
                   <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
@@ -317,8 +323,52 @@ export function ProcessesList({
   );
 }
 
-/* ── Process form ── */
+/* ── Multi-select responsáveis ── */
+function AssigneePicker({
+  lawyers,
+  selectedIds,
+  onChange,
+}: {
+  lawyers: PersonOption[];
+  selectedIds: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  function toggle(id: string) {
+    onChange(
+      selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id]
+    );
+  }
 
+  if (lawyers.length === 0) {
+    return <p className="mt-1 text-xs text-slate-400">Nenhum profissional disponível</p>;
+  }
+
+  return (
+    <div className="mt-1 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 divide-y divide-slate-100">
+      {lawyers.map((l) => {
+        const checked = selectedIds.includes(l.id);
+        return (
+          <label
+            key={l.id}
+            className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition hover:bg-white"
+          >
+            <input
+              type="checkbox"
+              name="assigneeIds"
+              value={l.id}
+              checked={checked}
+              onChange={() => toggle(l.id)}
+              className="h-4 w-4 rounded accent-brand"
+            />
+            <span className="text-sm text-slate-800">{l.name}</span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Process form ── */
 function ProcessForm({
   process,
   clients,
@@ -342,6 +392,9 @@ function ProcessForm({
 
   const initialCompanyId = process?.companyId ?? defaultCompanyId ?? "";
   const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId);
+  const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>(
+    process?.assignees.map((a) => a.id) ?? []
+  );
 
   const filteredClients = canSelectCompany && selectedCompanyId
     ? clients.filter((c) => c.companyId === selectedCompanyId)
@@ -350,12 +403,16 @@ function ProcessForm({
     ? lawyers.filter((l) => l.companyId === selectedCompanyId)
     : lawyers;
 
+  function handleCompanyChange(id: string) {
+    setSelectedCompanyId(id);
+    setSelectedAssigneeIds([]);
+  }
+
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2">
       {process && <input type="hidden" name="id" value={process.id} />}
       {!canSelectCompany && <input type="hidden" name="companyId" value={initialCompanyId} />}
 
-      {/* Company — show first when admin so subsequent fields are pre-filtered */}
       {canSelectCompany && (
         <div className="sm:col-span-2">
           <label className={labelCls}>Escritório *</label>
@@ -363,7 +420,7 @@ function ProcessForm({
             name="companyId"
             required
             value={selectedCompanyId}
-            onChange={(e) => setSelectedCompanyId(e.target.value)}
+            onChange={(e) => handleCompanyChange(e.target.value)}
             className={inputCls}
           >
             <option value="">Selecione...</option>
@@ -372,19 +429,16 @@ function ProcessForm({
         </div>
       )}
 
-      {/* Title */}
       <div className="sm:col-span-2">
         <label className={labelCls}>Título *</label>
         <input name="title" required minLength={2} defaultValue={process?.title ?? ""} className={inputCls} placeholder="Ex: Ação de cobrança — João Silva" />
       </div>
 
-      {/* Number */}
       <div>
         <label className={labelCls}>Número do processo (opcional)</label>
         <input name="number" defaultValue={process?.number ?? ""} className={inputCls} placeholder="0000000-00.0000.0.00.0000" />
       </div>
 
-      {/* Status */}
       <div>
         <label className={labelCls}>Status</label>
         <select name="status" defaultValue={process?.status ?? "ACTIVE"} className={inputCls}>
@@ -394,7 +448,6 @@ function ProcessForm({
         </select>
       </div>
 
-      {/* Client */}
       <div>
         <label className={labelCls}>Cliente (opcional)</label>
         <select name="clientId" defaultValue={process?.clientId ?? ""} className={inputCls}>
@@ -406,19 +459,25 @@ function ProcessForm({
         )}
       </div>
 
-      {/* Assigned to */}
       <div>
-        <label className={labelCls}>Responsável (opcional)</label>
-        <select name="assignedToId" defaultValue={process?.assignedToId ?? ""} className={inputCls}>
-          <option value="">Nenhum</option>
-          {filteredLawyers.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-        </select>
+        <label className={labelCls}>
+          Responsáveis{" "}
+          {selectedAssigneeIds.length > 0 && (
+            <span className="ml-1 rounded-full bg-brand px-1.5 py-0.5 text-[9px] font-bold text-white">
+              {selectedAssigneeIds.length}
+            </span>
+          )}
+        </label>
+        <AssigneePicker
+          lawyers={filteredLawyers}
+          selectedIds={selectedAssigneeIds}
+          onChange={setSelectedAssigneeIds}
+        />
         {canSelectCompany && !selectedCompanyId && (
           <p className="mt-1 text-[11px] text-slate-400">Selecione um escritório para filtrar responsáveis</p>
         )}
       </div>
 
-      {/* Description */}
       <div className="sm:col-span-2">
         <label className={labelCls}>Observações (opcional)</label>
         <textarea name="description" rows={3} defaultValue={process?.description ?? ""} className={`${inputCls} resize-none`} placeholder="Anotações sobre o processo..." />
@@ -468,5 +527,5 @@ function SearchIcon({ className }: { className?: string }) { return <svg classNa
 function UserSearchIcon({ className }: { className?: string }) { return <svg className={`h-4 w-4 ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="8" r="4" /><path d="M2 20c0-3.3 3.6-6 8-6" /><circle cx="19" cy="19" r="3" /><path d="m21.5 21.5-1.5-1.5" /></svg>; }
 function HashIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" /></svg>; }
 function PersonIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" /></svg>; }
-function BriefcaseIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /></svg>; }
+function BriefcaseIcon({ className }: { className?: string }) { return <svg className={`h-3 w-3 text-slate-400 ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /></svg>; }
 function StepsIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l3-9 4 18 3-9h4" /></svg>; }

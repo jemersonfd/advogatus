@@ -16,27 +16,21 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
     where: { id },
     include: {
       client: { select: { name: true } },
-      assignedTo: { select: { name: true } },
-      steps: {
-        orderBy: { sortOrder: "asc" },
-      },
+      assignees: { include: { user: { select: { id: true, name: true } } } },
+      steps: { orderBy: { sortOrder: "asc" } },
     },
   });
 
   if (!process) notFound();
 
-  // Non-admin users can only see processes from their company
   if (role !== ROLES.ADMIN && process.companyId !== userCompanyId) {
     notFound();
   }
 
   const canEdit = role === ROLES.ADMIN || role === ROLES.MANAGER;
 
-  const companyFilter = role === ROLES.ADMIN ? {} : { companyId: userCompanyId ?? "__none__" };
-
   const usersInCompany = await prisma.user.findMany({
     where: {
-      ...companyFilter,
       companyId: process.companyId,
       role: { in: [ROLES.CLIENT, ROLES.MANAGER, ROLES.USER] },
     },
@@ -56,8 +50,7 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
     companyId: process.companyId,
     clientId: process.clientId,
     clientName: process.client?.name ?? null,
-    assignedToId: process.assignedToId,
-    assignedToName: process.assignedTo?.name ?? null,
+    assignees: process.assignees.map((a) => ({ id: a.userId, name: a.user.name })),
     createdAt: process.createdAt.toISOString(),
     steps: process.steps.map((s) => ({
       id: s.id,

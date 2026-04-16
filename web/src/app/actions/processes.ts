@@ -23,13 +23,12 @@ async function requireMgr(companyId: string) {
 }
 
 /**
- * Validates that `clientId`, if provided, is a CLIENT-role user inside `companyId`.
- * Validates that `assignedToId`, if provided, is a non-CLIENT user inside `companyId`.
+ * Validates clientId (must be CLIENT in company) and all assigneeIds (must be non-CLIENT in company).
  */
 async function validateProcessFKs(
   companyId: string,
   clientId?: string,
-  assignedToId?: string,
+  assigneeIds?: string[],
 ) {
   if (clientId) {
     const client = await prisma.user.findFirst({
@@ -38,12 +37,14 @@ async function validateProcessFKs(
     });
     if (!client) throw new Error("Cliente inválido ou não pertence a este escritório");
   }
-  if (assignedToId) {
-    const lawyer = await prisma.user.findFirst({
-      where: { id: assignedToId, companyId, role: { not: ROLES.CLIENT } },
+  if (assigneeIds && assigneeIds.length > 0) {
+    const found = await prisma.user.findMany({
+      where: { id: { in: assigneeIds }, companyId, role: { not: ROLES.CLIENT } },
       select: { id: true },
     });
-    if (!lawyer) throw new Error("Responsável inválido ou não pertence a este escritório");
+    if (found.length !== assigneeIds.length) {
+      throw new Error("Um ou mais responsáveis inválidos ou não pertencem a este escritório");
+    }
   }
 }
 
@@ -55,7 +56,6 @@ const processSchema = z.object({
   description: z.string().optional(),
   status: z.enum(["ACTIVE", "CLOSED", "ARCHIVED"]).default("ACTIVE"),
   clientId: z.string().cuid().optional().or(z.literal("").transform(() => undefined)),
-  assignedToId: z.string().cuid().optional().or(z.literal("").transform(() => undefined)),
 });
 
 const stepSchema = z.object({
@@ -73,7 +73,6 @@ export async function createProcess(formData: FormData) {
 
   await requireMgr(companyId);
 
-  // Verify company exists
   const company = await prisma.company.findUnique({ where: { id: companyId }, select: { id: true } });
   if (!company) throw new Error("Escritório não encontrado");
 
@@ -83,12 +82,13 @@ export async function createProcess(formData: FormData) {
     description: formData.get("description") || undefined,
     status: formData.get("status") || "ACTIVE",
     clientId: formData.get("clientId") || "",
-    assignedToId: formData.get("assignedToId") || "",
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
-  await validateProcessFKs(companyId, data.clientId, data.assignedToId);
+  const assigneeIds = formData.getAll("assigneeIds").map(String).filter(Boolean);
+
+  await validateProcessFKs(companyId, data.clientId, assigneeIds);
 
   await prisma.process.create({
     data: {
@@ -98,7 +98,9 @@ export async function createProcess(formData: FormData) {
       status: data.status,
       companyId,
       clientId: data.clientId ?? null,
-      assignedToId: data.assignedToId ?? null,
+      assignees: assigneeIds.length > 0
+        ? { create: assigneeIds.map((userId) => ({ userId })) }
+        : undefined,
     },
   });
   revalidatePath(REVALIDATE_LIST);
@@ -113,7 +115,6 @@ export async function updateProcess(formData: FormData) {
 
   const session = await requireMgr(existing.companyId);
 
-  // Determine effective companyId: ADMIN may reassign to another company; MANAGER cannot
   let targetCompanyId = existing.companyId;
   const incomingCompanyId = String(formData.get("companyId") ?? "");
   if (incomingCompanyId && incomingCompanyId !== existing.companyId) {
@@ -131,12 +132,13 @@ export async function updateProcess(formData: FormData) {
     description: formData.get("description") || undefined,
     status: formData.get("status") || "ACTIVE",
     clientId: formData.get("clientId") || "",
-    assignedToId: formData.get("assignedToId") || "",
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
-  await validateProcessFKs(targetCompanyId, data.clientId, data.assignedToId);
+  const assigneeIds = formData.getAll("assigneeIds").map(String).filter(Boolean);
+
+  await validateProcessFKs(targetCompanyId, data.clientId, assigneeIds);
 
   await prisma.process.update({
     where: { id },
@@ -147,7 +149,10 @@ export async function updateProcess(formData: FormData) {
       status: data.status,
       companyId: targetCompanyId,
       clientId: data.clientId ?? null,
-      assignedToId: data.assignedToId ?? null,
+      assignees: {
+        deleteMany: {},
+        create: assigneeIds.map((userId) => ({ userId })),
+      },
     },
   });
   revalidatePath(REVALIDATE_LIST);

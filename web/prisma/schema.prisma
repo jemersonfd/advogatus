@@ -52,7 +52,7 @@ model User {
   calendarEvents      CalendarEvent[]
   taskAssignments     TaskAssignee[]
   processesAsClient   Process[]       @relation("ProcessClient")
-  processesAsLawyer   Process[]       @relation("ProcessLawyer")
+  processAssignments  ProcessAssignee[]
 }
 
 model CalendarEvent {
@@ -84,10 +84,9 @@ model Process {
   company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   /// Cliente (User com role=CLIENT) vinculado ao processo
   clientId     String?
-  client       User?         @relation("ProcessClient", fields: [clientId], references: [id], onDelete: SetNull)
-  /// Advogado/gestor responsável pelo processo
-  assignedToId String?
-  assignedTo   User?         @relation("ProcessLawyer", fields: [assignedToId], references: [id], onDelete: SetNull)
+  client       User?              @relation("ProcessClient", fields: [clientId], references: [id], onDelete: SetNull)
+  /// Responsáveis pelo processo (relação many-to-many via ProcessAssignee)
+  assignees    ProcessAssignee[]
   steps        ProcessStep[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -111,6 +110,16 @@ model ProcessStep {
   updatedAt       DateTime @updatedAt
 
   @@index([processId, sortOrder])
+}
+
+/// Vínculo many-to-many entre Process e User (responsáveis pelo processo)
+model ProcessAssignee {
+  processId String
+  userId    String
+  process   Process @relation(fields: [processId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([processId, userId])
 }
 
 model Deadline {

@@ -21,7 +21,7 @@ export default async function ProcessosPage() {
       orderBy: { createdAt: "desc" },
       include: {
         client: { select: { name: true } },
-        assignedTo: { select: { name: true } },
+        assignees: { include: { user: { select: { id: true, name: true } } } },
         _count: { select: { steps: true } },
         company: { select: { name: true } },
       },
@@ -43,13 +43,11 @@ export default async function ProcessosPage() {
     companyName: p.company.name,
     clientId: p.clientId,
     clientName: p.client?.name ?? null,
-    assignedToId: p.assignedToId,
-    assignedToName: p.assignedTo?.name ?? null,
+    assignees: p.assignees.map((a) => ({ id: a.userId, name: a.user.name })),
     createdAt: p.createdAt.toISOString(),
     stepCount: p._count.steps,
   }));
 
-  // Clients and lawyers scoped to company for the form
   const clientsAndLawyers = await prisma.user.findMany({
     where: {
       ...(isAdmin ? {} : { companyId: userCompanyId ?? "__none__" }),
