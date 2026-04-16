@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition, useRef } from "react";
+import { useState, useTransition, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { buildPalette, isValidHex, isValidColor, extractBrandHex } from "@/lib/theme";
-import { saveCompanyTheme, saveCompanyLogo } from "@/app/actions/theme";
+import { saveCompanyTheme } from "@/app/actions/theme";
 
 const PRESET_COLORS = [
   { label: "Azul-marinho (padrão)", value: "#1a4f7e" },
@@ -29,32 +29,29 @@ type Props = {
   isAdmin: boolean;
 };
 
-/** Swatch visual para presets — mostra split diagonal para temas duplos */
 function PresetSwatch({ value, selected }: { value: string; selected: boolean }) {
   const isDual = value.includes("|");
   const [sidebarHex, brandHex] = isDual ? value.split("|") : [value, value];
-
   const base =
     "h-9 w-9 rounded-xl border-2 transition-all " +
     (selected
       ? "border-slate-900 scale-110 shadow-md"
       : "border-transparent hover:border-slate-400 hover:scale-105");
-
   if (isDual) {
     return (
-      <div
-        className={base}
-        style={{
-          background: `linear-gradient(135deg, ${sidebarHex} 50%, ${brandHex} 50%)`,
-        }}
-      />
+      <div className={base} style={{ background: `linear-gradient(135deg, ${sidebarHex} 50%, ${brandHex} 50%)` }} />
     );
   }
-
   return <div className={base} style={{ background: value }} />;
 }
 
-export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, currentColor, currentLogoUrl, isAdmin }: Props) {
+export function AparenciaForm({
+  companies,
+  selectedCompanyId: initialCompanyId,
+  currentColor,
+  currentLogoUrl,
+  isAdmin,
+}: Props) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -64,12 +61,22 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // Logo state
-  const [logoUrl, setLogoUrl] = useState<string | null>(currentLogoUrl);
-  const [logoPreview, setLogoPreview] = useState<string | null>(currentLogoUrl);
-  const [logoPending, startLogoTransition] = useTransition();
+  // Logo state — salvamos o File para enviar via FormData, e uma URL de preview
+  const [savedLogoUrl, setSavedLogoUrl] = useState<string | null>(currentLogoUrl);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(currentLogoUrl);
+  const [logoUploading, setLogoUploading] = useState(false);
   const [logoSaved, setLogoSaved] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
+
+  // Limpar object URLs ao desmontar ou trocar arquivo
+  useEffect(() => {
+    return () => {
+      if (previewUrl && previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   const isDualColor = color.includes("|");
   const brandHex = extractBrandHex(isValidColor(color) ? color : DEFAULT_COLOR);
@@ -81,12 +88,14 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
     const company = companies.find((c) => c.id === id);
     setColor(company?.primaryColor ?? DEFAULT_COLOR);
     const logo = company?.logoUrl ?? null;
-    setLogoUrl(logo);
-    setLogoPreview(logo);
+    setSavedLogoUrl(logo);
+    setPendingFile(null);
+    setPreviewUrl(logo);
     setSaved(false);
     setError(null);
     setLogoSaved(false);
     setLogoError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function handleSave() {
@@ -120,73 +129,94 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    setLogoError(null);
+    setLogoSaved(false);
+
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
       setLogoError("Selecione um arquivo de imagem (PNG, JPG, SVG, etc.).");
+      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
-    if (file.size > 10_000_000) {
+    if (file.size > 10 * 1024 * 1024) {
       setLogoError("A imagem deve ter no máximo 10 MB.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
 
-    setLogoError(null);
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = ev.target?.result as string;
-      setLogoPreview(dataUrl);
-    };
-    reader.readAsDataURL(file);
+    // Revogar object URL anterior se existia
+    if (previewUrl && previewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(previewUrl);
+    }
+
+    setPendingFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
   }
 
-  function handleLogoSave() {
+  async function handleLogoSave() {
+    if (!pendingFile || !companyId) return;
+    setLogoError(null);
     setLogoSaved(false);
-    setLogoError(null);
-    startLogoTransition(async () => {
-      try {
-        const res = await saveCompanyLogo(companyId, logoPreview);
-        if (res.success) {
-          setLogoUrl(logoPreview);
-          setLogoSaved(true);
-          router.refresh();
-        } else {
-          setLogoError(res.error ?? "Erro ao salvar logo.");
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        if (msg.includes("Body exceeded") || msg.includes("413")) {
-          setLogoError("Imagem muito grande para enviar. Reduza o tamanho e tente novamente.");
-        } else {
-          setLogoError("Erro inesperado ao salvar logo. Tente novamente.");
-        }
+    setLogoUploading(true);
+
+    try {
+      const fd = new FormData();
+      fd.append("companyId", companyId);
+      fd.append("file", pendingFile);
+
+      const res = await fetch("/api/logo", { method: "POST", body: fd });
+      const json = await res.json();
+
+      if (!res.ok || !json.success) {
+        setLogoError(json.error ?? `Erro ${res.status} ao salvar logo.`);
+      } else {
+        setSavedLogoUrl(json.logoUrl);
+        setPendingFile(null);
+        setLogoSaved(true);
+        router.refresh();
       }
-    });
+    } catch (err) {
+      setLogoError(err instanceof Error ? err.message : "Erro de rede ao salvar logo.");
+    } finally {
+      setLogoUploading(false);
+    }
   }
 
-  function handleLogoRemove() {
+  async function handleLogoRemove() {
+    if (!companyId) return;
+    setLogoError(null);
     setLogoSaved(false);
-    setLogoError(null);
-    startLogoTransition(async () => {
-      try {
-        const res = await saveCompanyLogo(companyId, null);
-        if (res.success) {
-          setLogoUrl(null);
-          setLogoPreview(null);
-          setLogoSaved(true);
-          if (fileInputRef.current) fileInputRef.current.value = "";
-          router.refresh();
-        } else {
-          setLogoError(res.error ?? "Erro ao remover logo.");
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        setLogoError(msg || "Erro ao remover logo.");
+    setLogoUploading(true);
+
+    try {
+      const fd = new FormData();
+      fd.append("companyId", companyId);
+      fd.append("action", "remove");
+
+      const res = await fetch("/api/logo", { method: "POST", body: fd });
+      const json = await res.json();
+
+      if (!res.ok || !json.success) {
+        setLogoError(json.error ?? `Erro ${res.status} ao remover logo.`);
+      } else {
+        setSavedLogoUrl(null);
+        setPendingFile(null);
+        if (previewUrl && previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+        setLogoSaved(true);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        router.refresh();
       }
-    });
+    } catch (err) {
+      setLogoError(err instanceof Error ? err.message : "Erro de rede ao remover logo.");
+    } finally {
+      setLogoUploading(false);
+    }
   }
 
-  const logoChanged = logoPreview !== logoUrl;
+  const logoChanged = pendingFile !== null;
+  const hasLogo = previewUrl !== null;
 
   const shades: { label: string; key: keyof typeof palette }[] = [
     { label: "50",  key: "brand50"  },
@@ -225,44 +255,40 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="mb-1 text-lg font-semibold text-slate-900">Logo do escritório</h2>
         <p className="mb-5 text-xs text-slate-400">
-          Aparece no canto superior esquerdo da barra lateral. PNG, JPG ou SVG. Máx. 1,5 MB.
+          Aparece no canto superior esquerdo da barra lateral. PNG, JPG ou SVG. Máx. 10 MB.
         </p>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          {/* Preview */}
+          {/* Preview sobre o gradiente real */}
           <div
-            className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm"
+            className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 shadow-sm"
             style={{ background: palette.sidebarGradient }}
           >
-            {logoPreview ? (
-              <img
-                src={logoPreview}
-                alt="Logo"
-                className="h-full w-full object-contain p-1.5"
-              />
+            {previewUrl ? (
+              <img src={previewUrl} alt="Logo" className="h-full w-full object-contain p-1.5" />
             ) : (
               <PlaceholderLogoIcon />
             )}
           </div>
 
-          {/* Controls */}
+          {/* Controles */}
           <div className="flex flex-1 flex-col gap-3">
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={logoPending || !companyId}
+                disabled={logoUploading || !companyId}
                 className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
               >
                 <UploadIcon />
-                {logoPreview ? "Trocar logo" : "Carregar logo"}
+                {hasLogo ? "Trocar logo" : "Carregar logo"}
               </button>
 
-              {logoPreview && (
+              {(hasLogo || savedLogoUrl) && (
                 <button
                   type="button"
                   onClick={handleLogoRemove}
-                  disabled={logoPending || !companyId}
+                  disabled={logoUploading || !companyId}
                   className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
                 >
                   <TrashIcon />
@@ -283,10 +309,10 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
               <button
                 type="button"
                 onClick={handleLogoSave}
-                disabled={logoPending || !companyId}
+                disabled={logoUploading || !companyId}
                 className="w-fit rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-50"
               >
-                {logoPending ? "Salvando…" : "Salvar logo"}
+                {logoUploading ? "Salvando…" : "Salvar logo"}
               </button>
             )}
 
@@ -294,17 +320,18 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
               <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{logoError}</p>
             )}
             {logoSaved && (
-              <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">Logo atualizada com sucesso!</p>
+              <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
+                Logo {savedLogoUrl ? "atualizada" : "removida"} com sucesso!
+              </p>
             )}
           </div>
         </div>
       </div>
 
-      {/* Color picker */}
+      {/* ── Cor primária ── */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold text-slate-900">Cor primária</h2>
 
-        {/* Presets */}
         <div className="mb-5">
           <p className="mb-2 text-xs font-medium text-slate-500">Cores pré-definidas</p>
           <div className="flex flex-wrap gap-2">
@@ -316,18 +343,13 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
                 onClick={() => { setColor(preset.value); setSaved(false); }}
                 className="flex-shrink-0"
               >
-                <PresetSwatch
-                  value={preset.value}
-                  selected={color.toLowerCase() === preset.value.toLowerCase()}
-                />
+                <PresetSwatch value={preset.value} selected={color.toLowerCase() === preset.value.toLowerCase()} />
               </button>
             ))}
           </div>
           {(() => {
             const active = PRESET_COLORS.find((p) => p.value.toLowerCase() === color.toLowerCase());
-            return active ? (
-              <p className="mt-2 text-xs text-slate-500">{active.label}</p>
-            ) : null;
+            return active ? <p className="mt-2 text-xs text-slate-500">{active.label}</p> : null;
           })()}
         </div>
 
@@ -348,15 +370,13 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
           </div>
         ) : (
           <div className="flex items-center gap-4">
-            <div className="relative">
-              <input
-                type="color"
-                value={isValidHex(color) ? color : DEFAULT_COLOR}
-                onChange={(e) => { setColor(e.target.value); setSaved(false); }}
-                className="h-12 w-16 cursor-pointer rounded-xl border border-slate-200 bg-transparent p-1 shadow-sm"
-                title="Escolher cor personalizada"
-              />
-            </div>
+            <input
+              type="color"
+              value={isValidHex(color) ? color : DEFAULT_COLOR}
+              onChange={(e) => { setColor(e.target.value); setSaved(false); }}
+              className="h-12 w-16 cursor-pointer rounded-xl border border-slate-200 bg-transparent p-1 shadow-sm"
+              title="Escolher cor personalizada"
+            />
             <div>
               <p className="text-xs font-medium text-slate-500 mb-0.5">Hex</p>
               <input
@@ -383,46 +403,34 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
         )}
       </div>
 
-      {/* Palette preview */}
+      {/* Paleta */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold text-slate-900">Paleta gerada</h2>
         <div className="flex overflow-hidden rounded-xl border border-slate-200">
           {shades.map(({ label, key }) => (
             <div key={key} className="flex-1 flex flex-col items-center gap-1 py-3" style={{ background: palette[key] }}>
-              <span
-                className="text-[9px] font-bold"
-                style={{ color: parseInt(label) < 500 ? "#374151" : "#f9fafb" }}
-              >
+              <span className="text-[9px] font-bold" style={{ color: parseInt(label) < 500 ? "#374151" : "#f9fafb" }}>
                 {label}
               </span>
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-slate-400">
-          Tons gerados automaticamente a partir da cor de destaque escolhida.
-        </p>
+        <p className="mt-2 text-[11px] text-slate-400">Tons gerados automaticamente a partir da cor de destaque escolhida.</p>
       </div>
 
       {/* Sidebar preview */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold text-slate-900">Pré-visualização da barra lateral</h2>
-        <div
-          className="h-16 w-full rounded-xl border border-slate-200 shadow-inner"
-          style={{ background: palette.sidebarGradient }}
-        />
-        <p className="mt-2 text-[11px] text-slate-400">
-          O gradiente da barra lateral é derivado da cor selecionada.
-        </p>
+        <div className="h-16 w-full rounded-xl border border-slate-200 shadow-inner" style={{ background: palette.sidebarGradient }} />
+        <p className="mt-2 text-[11px] text-slate-400">O gradiente da barra lateral é derivado da cor selecionada.</p>
       </div>
 
-      {/* Actions */}
+      {/* Ações — tema */}
       {error && (
         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
       )}
       {saved && (
-        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-          Tema aplicado com sucesso!
-        </p>
+        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">Tema aplicado com sucesso!</p>
       )}
       <div className="flex items-center gap-3">
         <button
