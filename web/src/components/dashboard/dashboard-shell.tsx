@@ -30,10 +30,12 @@ export function DashboardShell({
   user,
   children,
   sidebarGradient,
+  logoUrl,
 }: {
   user: UserNav;
   children: React.ReactNode;
   sidebarGradient?: string;
+  logoUrl?: string;
 }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -88,8 +90,12 @@ export function DashboardShell({
       >
         {/* Logo */}
         <div className={`flex h-16 shrink-0 items-center border-b border-white/10 ${collapsed ? "justify-center px-2" : "gap-3 px-5"}`}>
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-white shadow-sm">
-            <ScaleIcon className="h-4 w-4" />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 shadow-sm overflow-hidden">
+            {logoUrl ? (
+              <img src={logoUrl} alt="Logo" className="h-full w-full object-contain p-0.5" />
+            ) : (
+              <ScaleIcon className="h-4 w-4 text-white" />
+            )}
           </div>
           {!collapsed && (
             <div className="min-w-0">

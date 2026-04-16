@@ -9,13 +9,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const companyId = session.user.companyId;
   let primaryColor: string | null = null;
+  let logoUrl: string | null = null;
 
   if (companyId) {
     const company = await prisma.company.findUnique({
       where: { id: companyId },
-      select: { primaryColor: true },
+      select: { primaryColor: true, logoUrl: true },
     });
     primaryColor = company?.primaryColor ?? null;
+    logoUrl = company?.logoUrl ?? null;
   }
 
   const palette = buildPalette(primaryColor);
@@ -47,6 +49,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           companyId: companyId ?? undefined,
         }}
         sidebarGradient={palette.sidebarGradient}
+        logoUrl={logoUrl ?? undefined}
       >
         {children}
       </DashboardShell>

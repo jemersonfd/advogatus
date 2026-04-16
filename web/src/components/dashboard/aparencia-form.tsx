@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { buildPalette, isValidHex, isValidColor, extractBrandHex } from "@/lib/theme";
-import { saveCompanyTheme } from "@/app/actions/theme";
+import { saveCompanyTheme, saveCompanyLogo } from "@/app/actions/theme";
 
 const PRESET_COLORS = [
   { label: "Azul-marinho (padrão)", value: "#1a4f7e" },
@@ -19,12 +19,13 @@ const PRESET_COLORS = [
 
 const DEFAULT_COLOR = "#1a4f7e";
 
-type Company = { id: string; name: string; primaryColor: string | null };
+type Company = { id: string; name: string; primaryColor: string | null; logoUrl: string | null };
 
 type Props = {
   companies: Company[];
   selectedCompanyId: string | null;
   currentColor: string | null;
+  currentLogoUrl: string | null;
   isAdmin: boolean;
 };
 
@@ -53,13 +54,22 @@ function PresetSwatch({ value, selected }: { value: string; selected: boolean })
   return <div className={base} style={{ background: value }} />;
 }
 
-export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, currentColor, isAdmin }: Props) {
+export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, currentColor, currentLogoUrl, isAdmin }: Props) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [companyId, setCompanyId] = useState(initialCompanyId ?? "");
   const [color, setColor] = useState(currentColor ?? DEFAULT_COLOR);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  // Logo state
+  const [logoUrl, setLogoUrl] = useState<string | null>(currentLogoUrl);
+  const [logoPreview, setLogoPreview] = useState<string | null>(currentLogoUrl);
+  const [logoPending, startLogoTransition] = useTransition();
+  const [logoSaved, setLogoSaved] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
 
   const isDualColor = color.includes("|");
   const brandHex = extractBrandHex(isValidColor(color) ? color : DEFAULT_COLOR);
@@ -70,8 +80,13 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
     setCompanyId(id);
     const company = companies.find((c) => c.id === id);
     setColor(company?.primaryColor ?? DEFAULT_COLOR);
+    const logo = company?.logoUrl ?? null;
+    setLogoUrl(logo);
+    setLogoPreview(logo);
     setSaved(false);
     setError(null);
+    setLogoSaved(false);
+    setLogoError(null);
   }
 
   function handleSave() {
@@ -102,6 +117,62 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
       }
     });
   }
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setLogoError("Selecione um arquivo de imagem (PNG, JPG, SVG, etc.).");
+      return;
+    }
+    if (file.size > 1_500_000) {
+      setLogoError("A imagem deve ter no máximo 1,5 MB.");
+      return;
+    }
+
+    setLogoError(null);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result as string;
+      setLogoPreview(dataUrl);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleLogoSave() {
+    setLogoSaved(false);
+    setLogoError(null);
+    startLogoTransition(async () => {
+      const res = await saveCompanyLogo(companyId, logoPreview);
+      if (res.success) {
+        setLogoUrl(logoPreview);
+        setLogoSaved(true);
+        router.refresh();
+      } else {
+        setLogoError(res.error ?? "Erro ao salvar logo.");
+      }
+    });
+  }
+
+  function handleLogoRemove() {
+    setLogoSaved(false);
+    setLogoError(null);
+    startLogoTransition(async () => {
+      const res = await saveCompanyLogo(companyId, null);
+      if (res.success) {
+        setLogoUrl(null);
+        setLogoPreview(null);
+        setLogoSaved(true);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        router.refresh();
+      } else {
+        setLogoError(res.error ?? "Erro ao remover logo.");
+      }
+    });
+  }
+
+  const logoChanged = logoPreview !== logoUrl;
 
   const shades: { label: string; key: keyof typeof palette }[] = [
     { label: "50",  key: "brand50"  },
@@ -136,6 +207,85 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
         </div>
       )}
 
+      {/* ── Logo ── */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="mb-1 text-lg font-semibold text-slate-900">Logo do escritório</h2>
+        <p className="mb-5 text-xs text-slate-400">
+          Aparece no canto superior esquerdo da barra lateral. PNG, JPG ou SVG. Máx. 1,5 MB.
+        </p>
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+          {/* Preview */}
+          <div
+            className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm"
+            style={{ background: palette.sidebarGradient }}
+          >
+            {logoPreview ? (
+              <img
+                src={logoPreview}
+                alt="Logo"
+                className="h-full w-full object-contain p-1.5"
+              />
+            ) : (
+              <PlaceholderLogoIcon />
+            )}
+          </div>
+
+          {/* Controls */}
+          <div className="flex flex-1 flex-col gap-3">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={logoPending || !companyId}
+                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                <UploadIcon />
+                {logoPreview ? "Trocar logo" : "Carregar logo"}
+              </button>
+
+              {logoPreview && (
+                <button
+                  type="button"
+                  onClick={handleLogoRemove}
+                  disabled={logoPending || !companyId}
+                  className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                >
+                  <TrashIcon />
+                  Remover
+                </button>
+              )}
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+
+            {logoChanged && (
+              <button
+                type="button"
+                onClick={handleLogoSave}
+                disabled={logoPending || !companyId}
+                className="w-fit rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-50"
+              >
+                {logoPending ? "Salvando…" : "Salvar logo"}
+              </button>
+            )}
+
+            {logoError && (
+              <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{logoError}</p>
+            )}
+            {logoSaved && (
+              <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">Logo atualizada com sucesso!</p>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Color picker */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold text-slate-900">Cor primária</h2>
@@ -159,7 +309,6 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
               </button>
             ))}
           </div>
-          {/* Label do preset selecionado */}
           {(() => {
             const active = PRESET_COLORS.find((p) => p.value.toLowerCase() === color.toLowerCase());
             return active ? (
@@ -168,7 +317,6 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
           })()}
         </div>
 
-        {/* Custom picker — apenas para cores simples */}
         {isDualColor ? (
           <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3">
             <div
@@ -281,5 +429,37 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
         </button>
       </div>
     </div>
+  );
+}
+
+function UploadIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6M14 11v6" />
+      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+    </svg>
+  );
+}
+
+function PlaceholderLogoIcon() {
+  return (
+    <svg className="h-8 w-8 text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M3 9l4-4 4 4 4-4 4 4" />
+      <circle cx="8.5" cy="14.5" r="1.5" />
+      <path d="M21 15l-5-5-5 5" />
+    </svg>
   );
 }

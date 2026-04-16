@@ -17,6 +17,8 @@ model Company {
   shareToken   String?         @unique
   /// Cor primária da marca em hex (ex.: "#7c3aed"). Null = padrão azul-marinho.
   primaryColor String?
+  /// URL ou data-URL da logo da empresa exibida na sidebar
+  logoUrl      String?
   state        String
   city         String
   createdAt    DateTime        @default(now())

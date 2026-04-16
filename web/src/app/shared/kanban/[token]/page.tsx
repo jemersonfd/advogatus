@@ -16,7 +16,7 @@ export default async function PublicKanbanPage({
 
   const company = await prisma.company.findUnique({
     where: { shareToken: token },
-    select: { id: true, name: true, primaryColor: true },
+    select: { id: true, name: true, primaryColor: true, logoUrl: true },
   });
 
   if (!company) notFound();
@@ -69,8 +69,12 @@ export default async function PublicKanbanPage({
         style={{ background: palette.sidebarGradient }}
       >
         <div className="mx-auto flex max-w-7xl items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white shadow-sm">
-            <ScaleIcon />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/15 text-white shadow-sm">
+            {company.logoUrl ? (
+              <img src={company.logoUrl} alt="Logo" className="h-full w-full object-contain p-0.5" />
+            ) : (
+              <ScaleIcon />
+            )}
           </div>
           <div>
             <p className="text-sm font-bold tracking-wide text-white">{company.name}</p>

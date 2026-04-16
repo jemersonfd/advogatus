@@ -6,10 +6,8 @@ import { ROLES } from "@/lib/roles";
 import { isValidColor } from "@/lib/theme";
 import { revalidatePath } from "next/cache";
 
-export async function saveCompanyTheme(
-  companyId: string,
-  primaryColor: string | null,
-): Promise<{ success: boolean; error?: string }> {
+/** Verifica permissão e retorna true se OK, ou um objeto de erro */
+async function checkPermission(companyId: string): Promise<{ success: false; error: string } | null> {
   const session = await requireSession();
   const { role, companyId: userCompanyId } = session.user;
 
@@ -21,6 +19,15 @@ export async function saveCompanyTheme(
   } else {
     return { success: false, error: "Sem permissão." };
   }
+  return null;
+}
+
+export async function saveCompanyTheme(
+  companyId: string,
+  primaryColor: string | null,
+): Promise<{ success: boolean; error?: string }> {
+  const permErr = await checkPermission(companyId);
+  if (permErr) return permErr;
 
   if (primaryColor !== null && !isValidColor(primaryColor)) {
     return { success: false, error: "Cor inválida. Use o formato #rrggbb." };
@@ -29,6 +36,35 @@ export async function saveCompanyTheme(
   await prisma.company.update({
     where: { id: companyId },
     data: { primaryColor },
+  });
+
+  revalidatePath("/dashboard", "layout");
+  return { success: true };
+}
+
+export async function saveCompanyLogo(
+  companyId: string,
+  logoUrl: string | null,
+): Promise<{ success: boolean; error?: string }> {
+  const permErr = await checkPermission(companyId);
+  if (permErr) return permErr;
+
+  // Valida: null (remover), ou data URL de imagem, ou URL https
+  if (logoUrl !== null) {
+    const isDataUrl = logoUrl.startsWith("data:image/");
+    const isHttpsUrl = logoUrl.startsWith("https://");
+    if (!isDataUrl && !isHttpsUrl) {
+      return { success: false, error: "Formato de logo inválido." };
+    }
+    // Limite de 2MB para data URLs
+    if (isDataUrl && logoUrl.length > 2_000_000) {
+      return { success: false, error: "Logo muito grande. Máximo 1,5 MB." };
+    }
+  }
+
+  await prisma.company.update({
+    where: { id: companyId },
+    data: { logoUrl },
   });
 
   revalidatePath("/dashboard", "layout");
