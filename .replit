@@ -34,5 +34,6 @@ localPort = 5000
 externalPort = 80
 
 [deployment]
-run = ["sh", "-c", "npm run start"]
-deploymentTarget = "cloudrun"
+run = ["bash", "-c", "cd web && npm run start"]
+deploymentTarget = "autoscale"
+build = ["bash", "-c", "cd web && npm run build"]
