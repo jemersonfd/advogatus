@@ -3,7 +3,7 @@
 import { createClient, deleteClient, updateClient } from "@/app/actions/clients";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 type Company = { id: string; name: string };
 type ClientItem = {
@@ -29,6 +29,13 @@ export function ClientsCrud({
   const [openCreate, setOpenCreate] = useState(false);
   const [editing, setEditing] = useState<ClientItem | null>(null);
   const [deleting, setDeleting] = useState<ClientItem | null>(null);
+  const [search, setSearch] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return clients;
+    return clients.filter((c) => c.name.toLowerCase().includes(q));
+  }, [clients, search]);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -51,6 +58,20 @@ export function ClientsCrud({
         </button>
       </div>
 
+      {/* ── Search ── */}
+      <div className="border-b border-slate-100 px-5 py-3">
+        <div className="relative">
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por nome…"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-4 text-sm text-slate-700 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
+          />
+        </div>
+      </div>
+
       {/* ── Card list ── */}
       <div>
         {clients.length === 0 ? (
@@ -59,9 +80,15 @@ export function ClientsCrud({
             <p className="text-sm font-medium text-slate-500">Nenhum cliente cadastrado</p>
             <p className="text-xs text-slate-400">Clique em &ldquo;Novo cliente&rdquo; para adicionar</p>
           </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-16 text-center">
+            <UserEmptyIcon />
+            <p className="text-sm font-medium text-slate-500">Nenhum cliente encontrado</p>
+            <p className="text-xs text-slate-400">Tente outro termo de busca</p>
+          </div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {clients.map((c) => {
+            {filtered.map((c) => {
               const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
                 <div key={c.id} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70">
@@ -79,7 +106,7 @@ export function ClientsCrud({
                     </div>
                     <div className="min-w-0">
                       {c.phone && <p className="truncate text-xs text-slate-500">{c.phone}</p>}
-                      {c.companyName && <p className="truncate text-xs text-slate-400">{c.companyName}</p>}
+                      {canSelectCompany && c.companyName && <p className="truncate text-xs text-slate-400">{c.companyName}</p>}
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-1">
@@ -267,4 +294,8 @@ function TrashIcon() {
 
 function UserEmptyIcon() {
   return <svg className="h-10 w-10 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0115 0" /></svg>;
+}
+
+function SearchIcon({ className }: { className?: string }) {
+  return <svg className={`h-4 w-4 ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>;
 }
