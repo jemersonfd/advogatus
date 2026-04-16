@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: appDir,
   },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "10mb",
+    },
+  },
   ...(replitDomain && {
     allowedDevOrigins: [replitDomain],
   }),

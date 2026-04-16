@@ -126,8 +126,8 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
       setLogoError("Selecione um arquivo de imagem (PNG, JPG, SVG, etc.).");
       return;
     }
-    if (file.size > 1_500_000) {
-      setLogoError("A imagem deve ter no máximo 1,5 MB.");
+    if (file.size > 10_000_000) {
+      setLogoError("A imagem deve ter no máximo 10 MB.");
       return;
     }
 
@@ -144,13 +144,22 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
     setLogoSaved(false);
     setLogoError(null);
     startLogoTransition(async () => {
-      const res = await saveCompanyLogo(companyId, logoPreview);
-      if (res.success) {
-        setLogoUrl(logoPreview);
-        setLogoSaved(true);
-        router.refresh();
-      } else {
-        setLogoError(res.error ?? "Erro ao salvar logo.");
+      try {
+        const res = await saveCompanyLogo(companyId, logoPreview);
+        if (res.success) {
+          setLogoUrl(logoPreview);
+          setLogoSaved(true);
+          router.refresh();
+        } else {
+          setLogoError(res.error ?? "Erro ao salvar logo.");
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes("Body exceeded") || msg.includes("413")) {
+          setLogoError("Imagem muito grande para enviar. Reduza o tamanho e tente novamente.");
+        } else {
+          setLogoError("Erro inesperado ao salvar logo. Tente novamente.");
+        }
       }
     });
   }
@@ -159,15 +168,20 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
     setLogoSaved(false);
     setLogoError(null);
     startLogoTransition(async () => {
-      const res = await saveCompanyLogo(companyId, null);
-      if (res.success) {
-        setLogoUrl(null);
-        setLogoPreview(null);
-        setLogoSaved(true);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-        router.refresh();
-      } else {
-        setLogoError(res.error ?? "Erro ao remover logo.");
+      try {
+        const res = await saveCompanyLogo(companyId, null);
+        if (res.success) {
+          setLogoUrl(null);
+          setLogoPreview(null);
+          setLogoSaved(true);
+          if (fileInputRef.current) fileInputRef.current.value = "";
+          router.refresh();
+        } else {
+          setLogoError(res.error ?? "Erro ao remover logo.");
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setLogoError(msg || "Erro ao remover logo.");
       }
     });
   }

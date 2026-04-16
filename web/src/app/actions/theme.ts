@@ -56,9 +56,9 @@ export async function saveCompanyLogo(
     if (!isDataUrl && !isHttpsUrl) {
       return { success: false, error: "Formato de logo inválido." };
     }
-    // Limite de 2MB para data URLs
-    if (isDataUrl && logoUrl.length > 2_000_000) {
-      return { success: false, error: "Logo muito grande. Máximo 1,5 MB." };
+    // Limite de 10MB para data URLs (o next.config já permite 10mb no body)
+    if (isDataUrl && logoUrl.length > 13_500_000) {
+      return { success: false, error: "Logo muito grande. Máximo 10 MB." };
     }
   }
 
