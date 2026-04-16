@@ -47,12 +47,34 @@ export interface ThemePalette {
 const DEFAULT_HEX = "#1a4f7e";
 
 /**
+ * Analisa o valor armazenado no banco.
+ * Formato simples: "#rrggbb" → mesmo hex para sidebar e brand.
+ * Formato composto: "#rrggbb|#rrggbb" → [sidebarHex, brandHex].
+ */
+function parseColorValue(raw: string): { sidebarHex: string; brandHex: string } {
+  if (raw.includes("|")) {
+    const [sidebar, brand] = raw.split("|");
+    return { sidebarHex: sidebar, brandHex: brand };
+  }
+  return { sidebarHex: raw, brandHex: raw };
+}
+
+/**
  * Recebe um hex de cor primária (ou null para padrão) e retorna
  * a paleta completa de tons e o gradiente da sidebar.
+ *
+ * Suporta formato composto "#sidebarHex|#brandHex" para temas duais.
  */
 export function buildPalette(primaryColor: string | null): ThemePalette {
-  const hex = primaryColor ?? DEFAULT_HEX;
-  const [h, s] = hexToHsl(hex);
+  const raw = primaryColor ?? DEFAULT_HEX;
+  const { sidebarHex, brandHex } = parseColorValue(raw);
+
+  const [h, s] = hexToHsl(brandHex);
+  const [sh, ss, sl] = hexToHsl(sidebarHex);
+
+  // Sidebar gradient: usa o hue/saturation do sidebarHex em lightness bem escura
+  const sidebarL1 = Math.min(sl + 4, 18);
+  const sidebarL2 = Math.max(sl - 2, 0);
 
   return {
     brand:    hsl(h, s, 44),
@@ -66,7 +88,7 @@ export function buildPalette(primaryColor: string | null): ThemePalette {
     brand700: hsl(h, s,                        36),
     brand800: hsl(h, Math.min(s * 0.9, 100),  26),
     brand900: hsl(h, Math.min(s * 0.8, 100),  16),
-    sidebarGradient: `linear-gradient(160deg, ${hsl(h, Math.min(s * 0.55, 100), 12)} 0%, ${hsl(h, Math.min(s * 0.45, 100), 10)} 100%)`,
+    sidebarGradient: `linear-gradient(160deg, ${hsl(sh, ss, sidebarL1)} 0%, ${hsl(sh, ss, sidebarL2)} 100%)`,
   };
 }
 
@@ -96,7 +118,20 @@ export function buildThemeCss(primaryColor: string | null): string {
 `.trim();
 }
 
-/** Valida formato hex #rrggbb (case-insensitive) */
+/** Valida formato hex simples #rrggbb */
 export function isValidHex(hex: string): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(hex);
+}
+
+/** Valida cor: aceita hex simples (#rrggbb) ou composto (#rrggbb|#rrggbb) */
+export function isValidColor(val: string): boolean {
+  if (isValidHex(val)) return true;
+  const parts = val.split("|");
+  return parts.length === 2 && isValidHex(parts[0]) && isValidHex(parts[1]);
+}
+
+/** Extrai a cor de brand de um valor de cor (simples ou composto) */
+export function extractBrandHex(val: string): string {
+  if (val.includes("|")) return val.split("|")[1];
+  return val;
 }

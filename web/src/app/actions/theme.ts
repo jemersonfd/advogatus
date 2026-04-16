@@ -3,7 +3,7 @@
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
-import { isValidHex } from "@/lib/theme";
+import { isValidColor } from "@/lib/theme";
 import { revalidatePath } from "next/cache";
 
 export async function saveCompanyTheme(
@@ -22,7 +22,7 @@ export async function saveCompanyTheme(
     return { success: false, error: "Sem permissão." };
   }
 
-  if (primaryColor !== null && !isValidHex(primaryColor)) {
+  if (primaryColor !== null && !isValidColor(primaryColor)) {
     return { success: false, error: "Cor inválida. Use o formato #rrggbb." };
   }
 

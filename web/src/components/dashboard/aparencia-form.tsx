@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { buildPalette, isValidHex } from "@/lib/theme";
+import { buildPalette, isValidHex, isValidColor, extractBrandHex } from "@/lib/theme";
 import { saveCompanyTheme } from "@/app/actions/theme";
 
 const PRESET_COLORS = [
@@ -14,6 +14,7 @@ const PRESET_COLORS = [
   { label: "Verde", value: "#15803d" },
   { label: "Laranja", value: "#c2410c" },
   { label: "Ardósia escura", value: "#334155" },
+  { label: "Preto + Dourado", value: "#1a1a1a|#c8a877" },
 ];
 
 const DEFAULT_COLOR = "#1a4f7e";
@@ -27,6 +28,31 @@ type Props = {
   isAdmin: boolean;
 };
 
+/** Swatch visual para presets — mostra split diagonal para temas duplos */
+function PresetSwatch({ value, selected }: { value: string; selected: boolean }) {
+  const isDual = value.includes("|");
+  const [sidebarHex, brandHex] = isDual ? value.split("|") : [value, value];
+
+  const base =
+    "h-9 w-9 rounded-xl border-2 transition-all " +
+    (selected
+      ? "border-slate-900 scale-110 shadow-md"
+      : "border-transparent hover:border-slate-400 hover:scale-105");
+
+  if (isDual) {
+    return (
+      <div
+        className={base}
+        style={{
+          background: `linear-gradient(135deg, ${sidebarHex} 50%, ${brandHex} 50%)`,
+        }}
+      />
+    );
+  }
+
+  return <div className={base} style={{ background: value }} />;
+}
+
 export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, currentColor, isAdmin }: Props) {
   const router = useRouter();
   const [companyId, setCompanyId] = useState(initialCompanyId ?? "");
@@ -35,8 +61,10 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const previewColor = isValidHex(color) ? color : DEFAULT_COLOR;
-  const palette = buildPalette(previewColor);
+  const isDualColor = color.includes("|");
+  const brandHex = extractBrandHex(isValidColor(color) ? color : DEFAULT_COLOR);
+  const previewColor = isValidHex(brandHex) ? brandHex : DEFAULT_COLOR;
+  const palette = buildPalette(isValidColor(color) ? color : DEFAULT_COLOR);
 
   function handleCompanyChange(id: string) {
     setCompanyId(id);
@@ -122,51 +150,75 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
                 type="button"
                 title={preset.label}
                 onClick={() => { setColor(preset.value); setSaved(false); }}
-                className={`h-9 w-9 rounded-xl border-2 transition-all ${
-                  color.toLowerCase() === preset.value.toLowerCase()
-                    ? "border-slate-900 scale-110 shadow-md"
-                    : "border-transparent hover:border-slate-400 hover:scale-105"
-                }`}
-                style={{ background: preset.value }}
-              />
+                className="flex-shrink-0"
+              >
+                <PresetSwatch
+                  value={preset.value}
+                  selected={color.toLowerCase() === preset.value.toLowerCase()}
+                />
+              </button>
             ))}
           </div>
+          {/* Label do preset selecionado */}
+          {(() => {
+            const active = PRESET_COLORS.find((p) => p.value.toLowerCase() === color.toLowerCase());
+            return active ? (
+              <p className="mt-2 text-xs text-slate-500">{active.label}</p>
+            ) : null;
+          })()}
         </div>
 
-        {/* Custom picker */}
-        <div className="flex items-center gap-4">
-          <div className="relative">
-            <input
-              type="color"
-              value={isValidHex(color) ? color : DEFAULT_COLOR}
-              onChange={(e) => { setColor(e.target.value); setSaved(false); }}
-              className="h-12 w-16 cursor-pointer rounded-xl border border-slate-200 bg-transparent p-1 shadow-sm"
-              title="Escolher cor personalizada"
+        {/* Custom picker — apenas para cores simples */}
+        {isDualColor ? (
+          <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3">
+            <div
+              className="h-8 w-8 rounded-lg border border-slate-200"
+              style={{ background: `linear-gradient(135deg, ${color.split("|")[0]} 50%, ${color.split("|")[1]} 50%)` }}
+            />
+            <div>
+              <p className="text-sm font-semibold text-slate-700">Tema Preto + Dourado</p>
+              <p className="text-xs text-slate-400">
+                Sidebar <span className="font-mono">{color.split("|")[0]}</span>
+                {" · "}
+                Destaque <span className="font-mono">{color.split("|")[1]}</span>
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <input
+                type="color"
+                value={isValidHex(color) ? color : DEFAULT_COLOR}
+                onChange={(e) => { setColor(e.target.value); setSaved(false); }}
+                className="h-12 w-16 cursor-pointer rounded-xl border border-slate-200 bg-transparent p-1 shadow-sm"
+                title="Escolher cor personalizada"
+              />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500 mb-0.5">Hex</p>
+              <input
+                type="text"
+                value={color}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (/^#?[0-9a-fA-F]{0,6}$/.test(v)) {
+                    setColor(v.startsWith("#") ? v : "#" + v);
+                    setSaved(false);
+                  }
+                }}
+                maxLength={7}
+                className="w-28 rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                placeholder="#1a4f7e"
+              />
+            </div>
+            <div
+              className="h-12 w-12 rounded-xl border border-slate-200 shadow-sm"
+              style={{ background: previewColor }}
+              title="Pré-visualização"
             />
           </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500 mb-0.5">Hex</p>
-            <input
-              type="text"
-              value={color}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (/^#?[0-9a-fA-F]{0,6}$/.test(v)) {
-                  setColor(v.startsWith("#") ? v : "#" + v);
-                  setSaved(false);
-                }
-              }}
-              maxLength={7}
-              className="w-28 rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-              placeholder="#1a4f7e"
-            />
-          </div>
-          <div
-            className="h-12 w-12 rounded-xl border border-slate-200 shadow-sm"
-            style={{ background: previewColor }}
-            title="Pré-visualização"
-          />
-        </div>
+        )}
       </div>
 
       {/* Palette preview */}
@@ -185,7 +237,7 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
           ))}
         </div>
         <p className="mt-2 text-[11px] text-slate-400">
-          Tons gerados automaticamente a partir da cor escolhida.
+          Tons gerados automaticamente a partir da cor de destaque escolhida.
         </p>
       </div>
 
@@ -197,7 +249,7 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
           style={{ background: palette.sidebarGradient }}
         />
         <p className="mt-2 text-[11px] text-slate-400">
-          O gradiente escuro da barra lateral e topbar é derivado automaticamente do matiz escolhido.
+          O gradiente da barra lateral é derivado da cor selecionada.
         </p>
       </div>
 
@@ -214,7 +266,7 @@ export function AparenciaForm({ companies, selectedCompanyId: initialCompanyId, 
         <button
           type="button"
           onClick={handleSave}
-          disabled={isPending || !companyId || !isValidHex(color)}
+          disabled={isPending || !companyId || !isValidColor(color)}
           className="rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-50"
         >
           {isPending ? "Salvando…" : "Salvar tema"}
