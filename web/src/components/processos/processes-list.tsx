@@ -4,7 +4,7 @@ import { createProcess, deleteProcess, updateProcess } from "@/app/actions/proce
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 export type ProcessItem = {
   id: string;
@@ -57,6 +57,18 @@ export function ProcessesList({
   const [openCreate, setOpenCreate] = useState(false);
   const [editing, setEditing] = useState<ProcessItem | null>(null);
   const [deleting, setDeleting] = useState<ProcessItem | null>(null);
+  const [searchNumber, setSearchNumber] = useState("");
+  const [searchClient, setSearchClient] = useState("");
+
+  const filtered = useMemo(() => {
+    const num = searchNumber.trim().toLowerCase();
+    const cli = searchClient.trim().toLowerCase();
+    return processes.filter((p) => {
+      const matchNum = !num || (p.number?.toLowerCase().includes(num) ?? false);
+      const matchCli = !cli || (p.clientName?.toLowerCase().includes(cli) ?? false);
+      return matchNum && matchCli;
+    });
+  }, [processes, searchNumber, searchClient]);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -65,7 +77,10 @@ export function ProcessesList({
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Processos</h2>
           <p className="mt-0.5 text-sm text-slate-400">
-            {processes.length} {processes.length === 1 ? "processo" : "processos"}
+            {filtered.length} {filtered.length === 1 ? "processo" : "processos"}
+            {(searchNumber || searchClient) && processes.length !== filtered.length && (
+              <span> · {processes.length} no total</span>
+            )}
           </p>
         </div>
         {canEdit && (
@@ -81,13 +96,39 @@ export function ProcessesList({
         )}
       </div>
 
+      {/* ── Search bar ── */}
+      <div className="border-b border-slate-100 px-5 py-3">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchNumber}
+              onChange={(e) => setSearchNumber(e.target.value)}
+              placeholder="Número do processo…"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-4 text-sm text-slate-700 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
+            />
+          </div>
+          <div className="relative flex-1">
+            <UserSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchClient}
+              onChange={(e) => setSearchClient(e.target.value)}
+              placeholder="Nome do cliente…"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-4 text-sm text-slate-700 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
+            />
+          </div>
+        </div>
+      </div>
+
       {/* ── Mobile card list ── */}
       <div className="md:hidden">
-        {processes.length === 0 ? (
-          <EmptyState canEdit={canEdit} />
+        {filtered.length === 0 ? (
+          <EmptyState canEdit={canEdit} empty={processes.length === 0} />
         ) : (
           <div className="divide-y divide-slate-100">
-            {processes.map((p) => (
+            {filtered.map((p) => (
               <div key={p.id} className="flex items-start gap-3 px-4 py-4">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[10px] font-bold text-brand">
                   <FolderIcon />
@@ -147,14 +188,14 @@ export function ProcessesList({
             </tr>
           </thead>
           <tbody>
-            {processes.length === 0 && (
+            {filtered.length === 0 && (
               <tr>
                 <td colSpan={7}>
-                  <EmptyState canEdit={canEdit} />
+                  <EmptyState canEdit={canEdit} empty={processes.length === 0} />
                 </td>
               </tr>
             )}
-            {processes.map((p) => (
+            {filtered.map((p) => (
               <tr key={p.id} className="group border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70">
                 <td className="px-6 py-3.5 text-slate-500">
                   {p.number ? <span className="font-mono text-xs">{p.number}</span> : <span className="text-slate-300">—</span>}
@@ -364,12 +405,21 @@ function ProcessForm({
 }
 
 /* ── Empty state ── */
-function EmptyState({ canEdit }: { canEdit: boolean }) {
+function EmptyState({ canEdit, empty }: { canEdit: boolean; empty: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2 py-16 text-center">
       <FolderEmptyIcon />
-      <p className="text-sm font-medium text-slate-500">Nenhum processo cadastrado</p>
-      {canEdit && <p className="text-xs text-slate-400">Clique em &ldquo;Novo processo&rdquo; para começar</p>}
+      {empty ? (
+        <>
+          <p className="text-sm font-medium text-slate-500">Nenhum processo cadastrado</p>
+          {canEdit && <p className="text-xs text-slate-400">Clique em &ldquo;Novo processo&rdquo; para começar</p>}
+        </>
+      ) : (
+        <>
+          <p className="text-sm font-medium text-slate-500">Nenhum processo encontrado</p>
+          <p className="text-xs text-slate-400">Tente outros termos de busca</p>
+        </>
+      )}
     </div>
   );
 }
@@ -385,3 +435,5 @@ function TrashIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill=
 function EyeIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>; }
 function FolderIcon() { return <svg className="h-4 w-4 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>; }
 function FolderEmptyIcon() { return <svg className="h-10 w-10 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>; }
+function SearchIcon({ className }: { className?: string }) { return <svg className={`h-4 w-4 ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>; }
+function UserSearchIcon({ className }: { className?: string }) { return <svg className={`h-4 w-4 ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="8" r="4" /><path d="M2 20c0-3.3 3.6-6 8-6" /><circle cx="19" cy="19" r="3" /><path d="m21.5 21.5-1.5-1.5" /></svg>; }
