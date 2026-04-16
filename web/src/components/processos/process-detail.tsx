@@ -268,32 +268,54 @@ function AssigneePicker({
   selectedIds: string[];
   onChange: (ids: string[]) => void;
 }) {
+  const [search, setSearch] = useState("");
+
   function toggle(id: string) {
     onChange(selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id]);
   }
+
+  const visible = search.trim()
+    ? lawyers.filter((l) => l.name.toLowerCase().includes(search.trim().toLowerCase()))
+    : lawyers;
 
   if (lawyers.length === 0) {
     return <p className="mt-1 text-xs text-slate-400">Nenhum profissional disponível</p>;
   }
 
   return (
-    <div className="mt-1 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 divide-y divide-slate-100">
-      {lawyers.map((l) => {
-        const checked = selectedIds.includes(l.id);
-        return (
-          <label key={l.id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition hover:bg-white">
-            <input
-              type="checkbox"
-              name="assigneeIds"
-              value={l.id}
-              checked={checked}
-              onChange={() => toggle(l.id)}
-              className="h-4 w-4 rounded accent-brand"
-            />
-            <span className="text-sm text-slate-800">{l.name}</span>
-          </label>
-        );
-      })}
+    <div className="mt-1 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+      <div className="relative border-b border-slate-100">
+        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar por nome…"
+          className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none"
+        />
+      </div>
+      <div className="max-h-36 overflow-y-auto divide-y divide-slate-100">
+        {visible.length === 0 ? (
+          <p className="px-3 py-2.5 text-xs text-slate-400">Nenhum resultado</p>
+        ) : (
+          visible.map((l) => {
+            const checked = selectedIds.includes(l.id);
+            return (
+              <label key={l.id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition hover:bg-white">
+                <input
+                  type="checkbox"
+                  name="assigneeIds"
+                  value={l.id}
+                  checked={checked}
+                  onChange={() => toggle(l.id)}
+                  className="h-4 w-4 rounded accent-brand"
+                />
+                <span className="text-sm text-slate-800">{l.name}</span>
+              </label>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }
@@ -430,3 +452,4 @@ function EyeOnIcon({ size = 14 }: { size?: number }) {
 function EyeOffIcon({ size = 14 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" /><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" /><line x1="1" y1="1" x2="23" y2="23" /></svg>;
 }
+function SearchIcon({ className }: { className?: string }) { return <svg className={`h-4 w-4 ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>; }

@@ -333,37 +333,59 @@ function AssigneePicker({
   selectedIds: string[];
   onChange: (ids: string[]) => void;
 }) {
+  const [search, setSearch] = useState("");
+
   function toggle(id: string) {
     onChange(
       selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id]
     );
   }
 
+  const visible = search.trim()
+    ? lawyers.filter((l) => l.name.toLowerCase().includes(search.trim().toLowerCase()))
+    : lawyers;
+
   if (lawyers.length === 0) {
     return <p className="mt-1 text-xs text-slate-400">Nenhum profissional disponível</p>;
   }
 
   return (
-    <div className="mt-1 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 divide-y divide-slate-100">
-      {lawyers.map((l) => {
-        const checked = selectedIds.includes(l.id);
-        return (
-          <label
-            key={l.id}
-            className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition hover:bg-white"
-          >
-            <input
-              type="checkbox"
-              name="assigneeIds"
-              value={l.id}
-              checked={checked}
-              onChange={() => toggle(l.id)}
-              className="h-4 w-4 rounded accent-brand"
-            />
-            <span className="text-sm text-slate-800">{l.name}</span>
-          </label>
-        );
-      })}
+    <div className="mt-1 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+      <div className="relative border-b border-slate-100">
+        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar por nome…"
+          className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none"
+        />
+      </div>
+      <div className="max-h-36 overflow-y-auto divide-y divide-slate-100">
+        {visible.length === 0 ? (
+          <p className="px-3 py-2.5 text-xs text-slate-400">Nenhum resultado</p>
+        ) : (
+          visible.map((l) => {
+            const checked = selectedIds.includes(l.id);
+            return (
+              <label
+                key={l.id}
+                className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition hover:bg-white"
+              >
+                <input
+                  type="checkbox"
+                  name="assigneeIds"
+                  value={l.id}
+                  checked={checked}
+                  onChange={() => toggle(l.id)}
+                  className="h-4 w-4 rounded accent-brand"
+                />
+                <span className="text-sm text-slate-800">{l.name}</span>
+              </label>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }
