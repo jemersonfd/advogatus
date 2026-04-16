@@ -61,7 +61,7 @@ export default async function SlugLoginPage({ params }: Props) {
         <p className="mt-6 text-center text-xs text-white/30">
           Powered by{" "}
           <Link href="/" className="font-semibold text-white/50 underline-offset-2 hover:underline">
-            Advocatus
+            Jurídico Online
           </Link>
         </p>
       </div>

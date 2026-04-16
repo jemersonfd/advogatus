@@ -93,7 +93,7 @@ export function DashboardShell({
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold tracking-wide text-white">{user.companyName ?? "Advocatus"}</p>
+              <p className="truncate text-sm font-bold tracking-wide text-white">{user.companyName ?? "Jurídico Online"}</p>
               <p className="truncate text-[10px] font-medium uppercase tracking-widest text-white/50">Gestão jurídica</p>
             </div>
           )}

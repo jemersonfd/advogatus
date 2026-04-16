@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Advocatus · Gestão para escritórios",
+  title: "Jurídico Online · Gestão para escritórios",
   description: "Produtividade jurídica, segurança de dados e LGPD.",
 };
 

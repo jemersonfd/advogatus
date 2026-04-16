@@ -6,7 +6,7 @@ export default function LandingPage() {
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-slate-50 to-white dark:from-zinc-950 dark:to-zinc-900">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-6">
         <span className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-          Advocatus
+          Jurídico Online
         </span>
         <div className="flex items-center gap-3">
           <Link

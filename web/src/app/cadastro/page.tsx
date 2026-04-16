@@ -7,7 +7,7 @@ export default function CadastroPage() {
     <div className="flex min-h-screen flex-col bg-white dark:bg-zinc-950">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-12">
         <Link href="/" className="mb-8 text-center text-lg font-semibold text-slate-900 dark:text-white">
-          Advocatus
+          Jurídico Online
         </Link>
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Criar conta</h1>

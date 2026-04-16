@@ -1,4 +1,4 @@
-# Advocatus — Plataforma de Gestão Jurídica
+# Jurídico Online — Plataforma de Gestão Jurídica
 
 SaaS white-label para escritórios de advocacia brasileiros.
 
