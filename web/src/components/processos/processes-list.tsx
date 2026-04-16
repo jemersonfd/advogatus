@@ -122,51 +122,80 @@ export function ProcessesList({
         </div>
       </div>
 
-      {/* ── Mobile card list ── */}
+      {/* ── Mobile card grid ── */}
       <div className="md:hidden">
         {filtered.length === 0 ? (
           <EmptyState canEdit={canEdit} empty={processes.length === 0} />
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
             {filtered.map((p) => (
-              <div key={p.id} className="flex items-start gap-3 px-4 py-4">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[10px] font-bold text-brand">
-                  <FolderIcon />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <Link href={`/dashboard/processos/${p.id}`} className="truncate font-semibold text-slate-900 hover:text-brand">
+              <div key={p.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+                {/* Top row: icon + status */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand">
+                      <FolderIcon />
+                    </div>
+                    <Link
+                      href={`/dashboard/processos/${p.id}`}
+                      className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 hover:text-brand"
+                    >
                       {p.title}
                     </Link>
-                    <span className={`ml-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
-                      {STATUS_LABELS[p.status] ?? p.status}
-                    </span>
                   </div>
-                  {p.number && <p className="truncate text-xs text-slate-500">Nº {p.number}</p>}
-                  {p.clientName && <p className="truncate text-xs text-slate-400">Cliente: {p.clientName}</p>}
-                  {p.assignedToName && <p className="truncate text-xs text-slate-400">Responsável: {p.assignedToName}</p>}
-                  <p className="text-xs text-slate-400">{p.stepCount} {p.stepCount === 1 ? "etapa" : "etapas"}</p>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
+                    {STATUS_LABELS[p.status] ?? p.status}
+                  </span>
                 </div>
-                {canEdit && (
-                  <div className="flex shrink-0 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setEditing(p)}
-                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
-                      title="Editar"
+
+                {/* Meta rows */}
+                <div className="flex flex-col gap-1">
+                  {p.number && (
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                      <HashIcon />
+                      <span className="font-mono">{p.number}</span>
+                    </div>
+                  )}
+                  {p.clientName && (
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                      <PersonIcon />
+                      <span className="truncate">{p.clientName}</span>
+                    </div>
+                  )}
+                  {p.assignedToName && (
+                    <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                      <BriefcaseIcon />
+                      <span className="truncate">{p.assignedToName}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer: steps + actions */}
+                <div className="flex items-center justify-between border-t border-slate-100 pt-2.5">
+                  <span className="flex items-center gap-1 text-xs text-slate-400">
+                    <StepsIcon />
+                    {p.stepCount} {p.stepCount === 1 ? "etapa" : "etapas"}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <Link
+                      href={`/dashboard/processos/${p.id}`}
+                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
+                      title="Ver detalhes"
                     >
-                      <EditIcon />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleting(p)}
-                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
-                      title="Excluir"
-                    >
-                      <TrashIcon />
-                    </button>
+                      <EyeIcon />
+                    </Link>
+                    {canEdit && (
+                      <>
+                        <button type="button" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar">
+                          <EditIcon />
+                        </button>
+                        <button type="button" onClick={() => setDeleting(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500" title="Excluir">
+                          <TrashIcon />
+                        </button>
+                      </>
+                    )}
                   </div>
-                )}
+                </div>
               </div>
             ))}
           </div>
@@ -437,3 +466,7 @@ function FolderIcon() { return <svg className="h-4 w-4 text-brand" viewBox="0 0 
 function FolderEmptyIcon() { return <svg className="h-10 w-10 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>; }
 function SearchIcon({ className }: { className?: string }) { return <svg className={`h-4 w-4 ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>; }
 function UserSearchIcon({ className }: { className?: string }) { return <svg className={`h-4 w-4 ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="8" r="4" /><path d="M2 20c0-3.3 3.6-6 8-6" /><circle cx="19" cy="19" r="3" /><path d="m21.5 21.5-1.5-1.5" /></svg>; }
+function HashIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" /></svg>; }
+function PersonIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" /></svg>; }
+function BriefcaseIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /></svg>; }
+function StepsIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l3-9 4 18 3-9h4" /></svg>; }
