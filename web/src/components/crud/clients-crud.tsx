@@ -169,34 +169,96 @@ export function ClientsCrud({
   );
 }
 
+/* ── Tab bar ── */
+
+type TabId = "pessoal" | "acesso";
+
+function FormTabs({ active, onChange }: { active: TabId; onChange: (t: TabId) => void }) {
+  const tabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
+    { id: "pessoal", label: "Dados pessoais", icon: <UserTabIcon /> },
+    { id: "acesso", label: "Dados de acesso", icon: <KeyTabIcon /> },
+  ];
+  return (
+    <div className="mb-5 flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          onClick={() => onChange(t.id)}
+          className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-all ${
+            active === t.id
+              ? "bg-white text-brand shadow-sm ring-1 ring-slate-200"
+              : "text-slate-500 hover:text-slate-700"
+          }`}
+        >
+          {t.icon}
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ── Create form ── */
 
 function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
+  const [tab, setTab] = useState<TabId>("pessoal");
   const defaultCompanyId = !canSelectCompany && companies.length === 1 ? companies[0].id : "";
+
   return (
-    <form action={async (fd) => { await createClient(fd); onSubmitted(); }} className="grid gap-4 sm:grid-cols-2">
-      <Field label="Nome" name="name" required />
-      <Field label="Username" name="username" required minLength={3} />
-      <Field label="E-mail (opcional)" name="email" type="email" />
-      <Field label="Telefone (opcional)" name="phone" type="tel" placeholder="(11) 99999-9999" />
-      <div className="sm:col-span-2">
-        <label className={labelCls}>Endereço (opcional)</label>
-        <input name="address" className={inputCls} placeholder="Rua, número, bairro, cidade" />
-      </div>
-      <Field label="Senha inicial" name="password" type="password" minLength={6} required />
-      {canSelectCompany ? (
-        <div>
-          <label className={labelCls}>Escritório</label>
-          <select name="companyId" required defaultValue={defaultCompanyId} className={inputCls}>
-            <option value="">Selecione...</option>
-            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+    <form action={async (fd) => { await createClient(fd); onSubmitted(); }}>
+      <FormTabs active={tab} onChange={setTab} />
+
+      {/* ── Aba: Dados pessoais ── */}
+      <div className={tab === "pessoal" ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
+        <Field label="Nome" name="name" required />
+        <Field label="E-mail (opcional)" name="email" type="email" />
+        <Field label="Telefone (opcional)" name="phone" type="tel" placeholder="(11) 99999-9999" />
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Endereço (opcional)</label>
+          <input name="address" className={inputCls} placeholder="Rua, número, bairro, cidade" />
         </div>
-      ) : (
-        <input type="hidden" name="companyId" value={defaultCompanyId} />
-      )}
-      <div className="sm:col-span-2 flex justify-end pt-2">
-        <SubmitBtn>Criar cliente</SubmitBtn>
+        {canSelectCompany ? (
+          <div>
+            <label className={labelCls}>Escritório</label>
+            <select name="companyId" required defaultValue={defaultCompanyId} className={inputCls}>
+              <option value="">Selecione...</option>
+              {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+        ) : (
+          <input type="hidden" name="companyId" value={defaultCompanyId} />
+        )}
+        <div className="sm:col-span-2 flex justify-end pt-2">
+          <button
+            type="button"
+            onClick={() => setTab("acesso")}
+            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+          >
+            Próximo
+            <ChevronRightIcon />
+          </button>
+        </div>
+      </div>
+
+      {/* ── Aba: Dados de acesso ── */}
+      <div className={tab === "acesso" ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
+        <div className="sm:col-span-2 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-xs text-amber-700">
+          <span className="font-semibold">Opcional.</span> Se não preencher, o cliente será cadastrado sem acesso ao sistema. Você poderá configurar o acesso depois, na edição.
+        </div>
+        <Field label="Username (opcional)" name="username" placeholder="ex: joao.silva" />
+        <Field label="Senha inicial (opcional)" name="password" type="password" minLength={6} placeholder="Mínimo 6 caracteres" />
+        <div className="sm:col-span-2 flex items-center justify-between pt-2">
+          <button
+            type="button"
+            onClick={() => setTab("pessoal")}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+          >
+            <ChevronLeftIcon />
+            Voltar
+          </button>
+          <SubmitBtn>Criar cliente</SubmitBtn>
+        </div>
       </div>
     </form>
   );
@@ -205,54 +267,70 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
 /* ── Edit form ── */
 
 function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { client: ClientItem; companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
+  const [tab, setTab] = useState<TabId>("pessoal");
+
   return (
-    <form action={async (fd) => { await updateClient(fd); onSubmitted(); }} className="grid gap-4 sm:grid-cols-2">
+    <form action={async (fd) => { await updateClient(fd); onSubmitted(); }}>
       <input type="hidden" name="id" value={client.id} />
+      <FormTabs active={tab} onChange={setTab} />
 
-      {/* Basic info */}
-      <Field label="Nome" name="name" required defaultValue={client.name} />
-      <Field label="Username" name="username" required minLength={3} defaultValue={client.username} />
-      <Field label="E-mail (opcional)" name="email" type="email" defaultValue={client.email ?? ""} />
-      <Field label="Telefone (opcional)" name="phone" type="tel" placeholder="(11) 99999-9999" defaultValue={client.phone ?? ""} />
-
-      <div className="sm:col-span-2">
-        <label className={labelCls}>Endereço (opcional)</label>
-        <input name="address" defaultValue={client.address ?? ""} className={inputCls} placeholder="Rua, número, bairro, cidade" />
+      {/* ── Aba: Dados pessoais ── */}
+      <div className={tab === "pessoal" ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
+        <Field label="Nome" name="name" required defaultValue={client.name} />
+        <Field label="E-mail (opcional)" name="email" type="email" defaultValue={client.email ?? ""} />
+        <Field label="Telefone (opcional)" name="phone" type="tel" placeholder="(11) 99999-9999" defaultValue={client.phone ?? ""} />
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Endereço (opcional)</label>
+          <input name="address" defaultValue={client.address ?? ""} className={inputCls} placeholder="Rua, número, bairro, cidade" />
+        </div>
+        {canSelectCompany ? (
+          <div>
+            <label className={labelCls}>Escritório</label>
+            <select name="companyId" required defaultValue={client.companyId ?? ""} className={inputCls}>
+              <option value="">Selecione...</option>
+              {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+        ) : (
+          <input type="hidden" name="companyId" value={client.companyId ?? ""} />
+        )}
+        <div className="sm:col-span-2 flex justify-end pt-2">
+          <button
+            type="button"
+            onClick={() => setTab("acesso")}
+            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+          >
+            Próximo
+            <ChevronRightIcon />
+          </button>
+        </div>
       </div>
 
-      {/* Company */}
-      {canSelectCompany ? (
-        <div>
-          <label className={labelCls}>Escritório</label>
-          <select name="companyId" required defaultValue={client.companyId ?? ""} className={inputCls}>
-            <option value="">Selecione...</option>
-            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+      {/* ── Aba: Dados de acesso ── */}
+      <div className={tab === "acesso" ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
+        <Field label="Username" name="username" required minLength={3} defaultValue={client.username} />
+        <div className="min-w-0">
+          <label className={labelCls}>Nova senha</label>
+          <input
+            name="newPassword"
+            type="password"
+            minLength={6}
+            className={inputCls}
+            placeholder="Deixe em branco para manter a atual"
+            autoComplete="new-password"
+          />
         </div>
-      ) : (
-        <input type="hidden" name="companyId" value={client.companyId ?? ""} />
-      )}
-
-      {/* Password change */}
-      <div className="sm:col-span-2">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="flex-1 h-px bg-slate-100" />
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Alterar senha</span>
-          <div className="flex-1 h-px bg-slate-100" />
+        <div className="sm:col-span-2 flex items-center justify-between pt-2">
+          <button
+            type="button"
+            onClick={() => setTab("pessoal")}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+          >
+            <ChevronLeftIcon />
+            Voltar
+          </button>
+          <SubmitBtn>Salvar alterações</SubmitBtn>
         </div>
-        <label className={labelCls}>Nova senha (deixe em branco para manter a atual)</label>
-        <input
-          name="newPassword"
-          type="password"
-          minLength={6}
-          className={inputCls}
-          placeholder="Mínimo 6 caracteres"
-          autoComplete="new-password"
-        />
-      </div>
-
-      <div className="sm:col-span-2 flex justify-end pt-2">
-        <SubmitBtn>Salvar alterações</SubmitBtn>
       </div>
     </form>
   );
@@ -280,6 +358,8 @@ function SubmitBtn({ children }: { children: React.ReactNode }) {
   );
 }
 
+/* ── Icons ── */
+
 function PlusIcon() {
   return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
 }
@@ -298,4 +378,20 @@ function UserEmptyIcon() {
 
 function SearchIcon({ className }: { className?: string }) {
   return <svg className={`h-4 w-4 ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>;
+}
+
+function UserTabIcon() {
+  return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" /></svg>;
+}
+
+function KeyTabIcon() {
+  return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6M15.5 7.5 18 5l3 1.5L19.5 9" /></svg>;
+}
+
+function ChevronRightIcon() {
+  return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>;
+}
+
+function ChevronLeftIcon() {
+  return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>;
 }

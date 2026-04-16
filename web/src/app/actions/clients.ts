@@ -6,15 +6,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { ROLES } from "@/lib/roles";
+import { randomBytes } from "crypto";
 
 const clientCreateSchema = z.object({
   name: z.string().min(2),
-  username: z
-    .string()
-    .min(3)
-    .regex(/^[a-z0-9._-]+$/i, "Username inválido"),
+  username: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   email: z.string().email().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
-  password: z.string().min(6),
+  password: z.string().min(6).optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   companyId: z.string().min(1),
   phone: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   address: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
@@ -24,9 +22,9 @@ export async function createClient(formData: FormData) {
   const session = await requireManagerOrAdmin();
   const parsed = clientCreateSchema.safeParse({
     name: formData.get("name"),
-    username: formData.get("username"),
+    username: formData.get("username") || "",
     email: formData.get("email") || "",
-    password: formData.get("password"),
+    password: formData.get("password") || "",
     companyId: formData.get("companyId"),
     phone: formData.get("phone") || "",
     address: formData.get("address") || "",
@@ -34,17 +32,15 @@ export async function createClient(formData: FormData) {
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   }
-  const { name, username, email, password, companyId, phone, address } = parsed.data;
-  const normalizedUsername = username.toLowerCase().trim();
-  const normalizedEmail = email ? email.toLowerCase().trim() : undefined;
+
+  const { name, email, companyId, phone, address } = parsed.data;
+  let { username, password } = parsed.data;
 
   if (session.user.role === ROLES.MANAGER && session.user.companyId !== companyId) {
     throw new Error("Você só pode criar clientes do seu escritório");
   }
 
-  const usernameExists = await prisma.user.findUnique({ where: { username: normalizedUsername } });
-  if (usernameExists) throw new Error("Username já cadastrado");
-
+  const normalizedEmail = email ? email.toLowerCase().trim() : undefined;
   if (normalizedEmail) {
     const emailExists = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (emailExists) throw new Error("E-mail já cadastrado");
@@ -53,7 +49,23 @@ export async function createClient(formData: FormData) {
   const company = await prisma.company.findUnique({ where: { id: companyId } });
   if (!company) throw new Error("Escritório não encontrado");
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  // If username is provided, validate; otherwise auto-generate an internal one
+  let normalizedUsername: string;
+  if (username) {
+    if (!/^[a-z0-9._-]+$/i.test(username) || username.length < 3) {
+      throw new Error("Username inválido (mínimo 3 caracteres, apenas letras, números e . _ -)");
+    }
+    normalizedUsername = username.toLowerCase().trim();
+    const usernameExists = await prisma.user.findUnique({ where: { username: normalizedUsername } });
+    if (usernameExists) throw new Error("Username já cadastrado");
+  } else {
+    // Generate an internal unique username — client won't use it to login
+    normalizedUsername = `cliente.${randomBytes(6).toString("hex")}`;
+  }
+
+  // If no password provided, use a random unguessable hash
+  const rawPassword = password ?? randomBytes(32).toString("hex");
+  const passwordHash = await bcrypt.hash(rawPassword, 10);
 
   await prisma.user.create({
     data: {
