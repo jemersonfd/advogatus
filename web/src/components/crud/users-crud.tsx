@@ -11,7 +11,7 @@ import {
 import { ROLES } from "@/lib/roles";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 type Company = { id: string; name: string };
 type UserItem = {
@@ -34,10 +34,21 @@ const ROLE_COLORS: Record<string, string> = {
   [ROLES.CLIENT]: "bg-slate-100 text-slate-600",
 };
 
+type FilterKey = "todos" | "profissionais" | "clientes";
+
+const PROFESSIONAL_ROLES = new Set([ROLES.MANAGER, ROLES.USER]);
+
 export function UsersCrud({ users, companies, canSelectCompany }: { users: UserItem[]; companies: Company[]; canSelectCompany: boolean }) {
   const [openCreate, setOpenCreate] = useState(false);
   const [editing, setEditing] = useState<UserItem | null>(null);
   const [deleting, setDeleting] = useState<UserItem | null>(null);
+  const [filter, setFilter] = useState<FilterKey>("profissionais");
+
+  const filtered = useMemo(() => {
+    if (filter === "profissionais") return users.filter((u) => PROFESSIONAL_ROLES.has(u.role));
+    if (filter === "clientes") return users.filter((u) => u.role === ROLES.CLIENT);
+    return users;
+  }, [users, filter]);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -46,7 +57,7 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Usuários</h2>
           <p className="mt-0.5 text-sm text-slate-400">
-            {users.length} {users.length === 1 ? "usuário cadastrado" : "usuários cadastrados"}
+            {filtered.length} {filtered.length === 1 ? "usuário" : "usuários"} · {users.length} no total
           </p>
         </div>
         <button
@@ -60,6 +71,29 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
         </button>
       </div>
 
+      {/* ── Filter bar ── */}
+      <div className="border-b border-slate-100 px-5 py-3">
+        <div className="flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+          {(["profissionais", "todos", "clientes"] as FilterKey[]).map((key) => {
+            const labels: Record<FilterKey, string> = { profissionais: "Profissionais", todos: "Todos", clientes: "Clientes" };
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
+                  filter === key
+                    ? "bg-white text-brand shadow-sm ring-1 ring-slate-200"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                {labels[key]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* ── Card list ── */}
       <div>
         {users.length === 0 ? (
@@ -68,9 +102,14 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
             <p className="text-sm font-medium text-slate-500">Nenhum usuário cadastrado</p>
             <p className="text-xs text-slate-400">Clique em &ldquo;Novo usuário&rdquo; para adicionar</p>
           </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-16 text-center">
+            <UserEmptyIcon />
+            <p className="text-sm font-medium text-slate-500">Nenhum usuário nesta categoria</p>
+          </div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {users.map((u) => {
+            {filtered.map((u) => {
               const initials = u.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
                 <div key={u.id} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70">
