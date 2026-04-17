@@ -48,14 +48,20 @@ export async function saveKanbanColumnsAction(
   const invalidStatus = columns.find((c) => !ALL_STATUSES.includes(c.status));
   if (invalidStatus) return { error: "Status de coluna inválido." };
 
-  for (const col of columns) {
-    const label = col.label.trim().slice(0, 60) || col.status;
-    await prisma.kanbanColumn.upsert({
-      where: { companyId_status: { companyId: targetCompanyId, status: col.status } },
-      update: { label, hidden: col.hidden },
-      create: { companyId: targetCompanyId, status: col.status, label, hidden: col.hidden },
-    });
+  if (columns.length !== ALL_STATUSES.length) {
+    return { error: "É necessário enviar configuração para todas as colunas." };
   }
+
+  await prisma.$transaction(
+    columns.map((col) => {
+      const label = col.label.trim().slice(0, 60) || col.status;
+      return prisma.kanbanColumn.upsert({
+        where: { companyId_status: { companyId: targetCompanyId, status: col.status } },
+        update: { label, hidden: col.hidden },
+        create: { companyId: targetCompanyId, status: col.status, label, hidden: col.hidden },
+      });
+    })
+  );
 
   revalidatePath("/dashboard/tarefas");
   return {};
