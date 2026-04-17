@@ -73,39 +73,61 @@ model CalendarEvent {
 
 /// Processo jurídico vinculado a um escritório, cliente e advogado responsável.
 /// status: ACTIVE | CLOSED | ARCHIVED
+/// phase: CONHECIMENTO | INSTRUCAO | CUMPRIMENTO | EXECUCAO
+/// risk: MUITO_BAIXO | BAIXO | MEDIO | ALTO | MUITO_ALTO
 model Process {
-  id           String        @id @default(cuid())
-  title        String
-  number       String?
-  description  String?
+  id               String             @id @default(cuid())
+  title            String
+  number           String?
+  description      String?
   /// ACTIVE | CLOSED | ARCHIVED
-  status       String        @default("ACTIVE")
-  companyId    String
-  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  status           String             @default("ACTIVE")
+  companyId        String
+  company          Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
   /// Cliente (User com role=CLIENT) vinculado ao processo
-  clientId     String?
-  client       User?              @relation("ProcessClient", fields: [clientId], references: [id], onDelete: SetNull)
+  clientId         String?
+  client           User?              @relation("ProcessClient", fields: [clientId], references: [id], onDelete: SetNull)
   /// Responsáveis pelo processo (relação many-to-many via ProcessAssignee)
-  assignees    ProcessAssignee[]
-  steps        ProcessStep[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  assignees        ProcessAssignee[]
+  steps            ProcessStep[]
+  /// Polo ativo
+  authorName       String?
+  authorDocument   String?
+  /// Polo passivo
+  defendantName    String?
+  defendantDocument String?
+  /// Área do direito (ex: CIVIL, CRIMINAL, TRABALHISTA...)
+  legalArea        String?
+  /// Valor da causa em reais
+  caseValue        Float?
+  /// Se true, o cliente pode ver o valor da causa
+  caseValueVisible Boolean            @default(false)
+  /// Fase processual: CONHECIMENTO | INSTRUCAO | CUMPRIMENTO | EXECUCAO
+  phase            String?
+  /// Nível de risco: MUITO_BAIXO | BAIXO | MEDIO | ALTO | MUITO_ALTO
+  risk             String?
+  /// Valor da sentença (visível apenas em fase CUMPRIMENTO/EXECUCAO)
+  judgmentValue    Float?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 
   @@index([companyId, status])
 }
 
-/// Etapa/andamento de um processo jurídico.
+/// Movimentação/andamento de um processo jurídico.
 model ProcessStep {
   id              String   @id @default(cuid())
   processId       String
   process         Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
   title           String
   description     String?
-  /// Data em que a etapa ocorreu (não necessariamente = createdAt)
+  /// Data em que a movimentação ocorreu (não necessariamente = createdAt)
   occurredAt      DateTime @default(now())
-  /// Se true, o cliente pode ver esta etapa no portal
-  visibleToClient Boolean  @default(true)
+  /// Se true, o cliente pode ver esta movimentação no portal (padrão: oculto)
+  visibleToClient Boolean  @default(false)
   sortOrder       Int      @default(0)
+  tribunal        String?
+  vara            String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

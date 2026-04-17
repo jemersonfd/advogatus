@@ -22,10 +22,7 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
   });
 
   if (!process) notFound();
-
-  if (role !== ROLES.ADMIN && process.companyId !== userCompanyId) {
-    notFound();
-  }
+  if (role !== ROLES.ADMIN && process.companyId !== userCompanyId) notFound();
 
   const canEdit = role === ROLES.ADMIN || role === ROLES.MANAGER;
 
@@ -52,6 +49,16 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
     clientName: process.client?.name ?? null,
     assignees: process.assignees.map((a) => ({ id: a.userId, name: a.user.name })),
     createdAt: process.createdAt.toISOString(),
+    authorName: process.authorName,
+    authorDocument: process.authorDocument,
+    defendantName: process.defendantName,
+    defendantDocument: process.defendantDocument,
+    legalArea: process.legalArea,
+    caseValue: process.caseValue,
+    caseValueVisible: process.caseValueVisible,
+    phase: process.phase,
+    risk: process.risk,
+    judgmentValue: process.judgmentValue,
     steps: process.steps.map((s) => ({
       id: s.id,
       title: s.title,
@@ -59,6 +66,8 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
       occurredAt: s.occurredAt.toISOString(),
       visibleToClient: s.visibleToClient,
       sortOrder: s.sortOrder,
+      tribunal: s.tribunal,
+      vara: s.vara,
     })),
   };
 

@@ -10,16 +10,14 @@ export default async function MeuProcessoPage() {
 
   if (role !== ROLES.CLIENT) redirect("/dashboard/processos");
 
-  // Always scope by both userId and companyId to prevent cross-company data exposure
   const rawProcesses = await prisma.process.findMany({
     where: {
       clientId: userId,
-      // If companyId is null (orphan user), return nothing safely
       companyId: userCompanyId ?? "__none__",
     },
     orderBy: { createdAt: "desc" },
     include: {
-      assignedTo: { select: { name: true } },
+      assignees: { include: { user: { select: { name: true } } } },
       steps: {
         where: { visibleToClient: true },
         orderBy: { sortOrder: "asc" },
@@ -32,8 +30,11 @@ export default async function MeuProcessoPage() {
     title: p.title,
     number: p.number,
     status: p.status,
-    assignedToName: p.assignedTo?.name ?? null,
+    assigneeNames: p.assignees.map((a) => a.user.name),
     createdAt: p.createdAt.toISOString(),
+    caseValue: p.caseValueVisible ? p.caseValue : null,
+    phase: p.phase,
+    legalArea: p.legalArea,
     steps: p.steps.map((s) => ({
       id: s.id,
       title: s.title,
@@ -41,6 +42,8 @@ export default async function MeuProcessoPage() {
       occurredAt: s.occurredAt.toISOString(),
       visibleToClient: s.visibleToClient,
       sortOrder: s.sortOrder,
+      tribunal: s.tribunal,
+      vara: s.vara,
     })),
   }));
 

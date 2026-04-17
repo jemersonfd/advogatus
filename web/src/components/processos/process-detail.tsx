@@ -11,6 +11,14 @@ import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import {
+  fmtBRL,
+  PHASE_LABELS,
+  RISK_LABELS,
+  RISK_COLORS,
+  LEGAL_AREAS,
+  JUDGMENT_PHASES,
+} from "./processes-list";
 
 export type StepItem = {
   id: string;
@@ -19,6 +27,8 @@ export type StepItem = {
   occurredAt: string;
   visibleToClient: boolean;
   sortOrder: number;
+  tribunal: string | null;
+  vara: string | null;
 };
 
 export type ProcessFull = {
@@ -32,6 +42,16 @@ export type ProcessFull = {
   clientName: string | null;
   assignees: { id: string; name: string }[];
   createdAt: string;
+  authorName: string | null;
+  authorDocument: string | null;
+  defendantName: string | null;
+  defendantDocument: string | null;
+  legalArea: string | null;
+  caseValue: number | null;
+  caseValueVisible: boolean;
+  phase: string | null;
+  risk: string | null;
+  judgmentValue: number | null;
   steps: StepItem[];
 };
 
@@ -48,6 +68,8 @@ const STATUS_COLORS: Record<string, string> = {
   CLOSED: "bg-slate-100 text-slate-600",
   ARCHIVED: "bg-amber-50 text-amber-700",
 };
+
+/* ── Main component ── */
 
 export function ProcessDetail({
   process,
@@ -68,6 +90,7 @@ export function ProcessDetail({
   const [, startTransition] = useTransition();
 
   const steps = [...process.steps].sort((a, b) => a.sortOrder - b.sortOrder);
+  const showJudgment = process.phase ? JUDGMENT_PHASES.includes(process.phase) : false;
 
   function handleToggleVisibility(stepId: string, currentVisible: boolean) {
     const next = !currentVisible;
@@ -99,6 +122,11 @@ export function ProcessDetail({
               <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_COLORS[process.status] ?? "bg-slate-100 text-slate-600"}`}>
                 {STATUS_LABELS[process.status] ?? process.status}
               </span>
+              {process.risk && (
+                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${RISK_COLORS[process.risk] ?? "bg-slate-100 text-slate-600"}`}>
+                  Risco {RISK_LABELS[process.risk] ?? process.risk}
+                </span>
+              )}
             </div>
             {process.number && (
               <p className="mt-1 font-mono text-sm text-slate-500">Nº {process.number}</p>
@@ -115,8 +143,49 @@ export function ProcessDetail({
             </button>
           )}
         </div>
-        <div className="grid gap-4 px-6 py-4 sm:grid-cols-2">
-          <InfoRow label="Cliente" value={process.clientName} />
+
+        {/* Info grid */}
+        <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
+          {/* Partes */}
+          <InfoRow label="Autor (polo ativo)" value={
+            process.authorName
+              ? `${process.authorName}${process.authorDocument ? ` · ${process.authorDocument}` : ""}`
+              : null
+          } />
+          <InfoRow label="Réu (polo passivo)" value={
+            process.defendantName
+              ? `${process.defendantName}${process.defendantDocument ? ` · ${process.defendantDocument}` : ""}`
+              : null
+          } />
+
+          {/* Jurídico */}
+          <InfoRow
+            label="Área do direito"
+            value={process.legalArea ? (LEGAL_AREAS.find((a) => a.value === process.legalArea)?.label ?? process.legalArea) : null}
+          />
+          <InfoRow
+            label="Fase processual"
+            value={process.phase ? (PHASE_LABELS[process.phase] ?? process.phase) : null}
+          />
+
+          {/* Financeiro */}
+          {process.caseValue !== null && process.caseValue !== undefined && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Valor da causa</p>
+              <div className="mt-0.5 flex items-center gap-2">
+                <p className="text-sm text-slate-700">{fmtBRL(process.caseValue)}</p>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${process.caseValueVisible ? "bg-brand-50 text-brand" : "bg-slate-100 text-slate-500"}`}>
+                  {process.caseValueVisible ? "Visível ao cliente" : "Oculto"}
+                </span>
+              </div>
+            </div>
+          )}
+          {showJudgment && process.judgmentValue !== null && process.judgmentValue !== undefined && (
+            <InfoRow label="Valor da sentença" value={fmtBRL(process.judgmentValue)} />
+          )}
+
+          {/* Vínculo */}
+          <InfoRow label="Cliente vinculado" value={process.clientName} />
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Responsáveis</p>
             {process.assignees.length === 0 ? (
@@ -131,7 +200,9 @@ export function ProcessDetail({
               </div>
             )}
           </div>
+
           <InfoRow label="Aberto em" value={new Date(process.createdAt).toLocaleDateString("pt-BR")} />
+
           {process.description && (
             <div className="sm:col-span-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Observações</p>
@@ -141,13 +212,13 @@ export function ProcessDetail({
         </div>
       </div>
 
-      {/* Steps timeline */}
+      {/* Movimentações timeline */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Andamento</h2>
+            <h2 className="text-base font-semibold text-slate-900">Movimentações</h2>
             <p className="mt-0.5 text-sm text-slate-400">
-              {steps.length} {steps.length === 1 ? "etapa" : "etapas"}
+              {steps.length} {steps.length === 1 ? "movimentação" : "movimentações"}
             </p>
           </div>
           {canEdit && (
@@ -157,7 +228,7 @@ export function ProcessDetail({
               className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
             >
               <PlusIcon />
-              <span className="hidden sm:inline">Nova etapa</span>
+              <span className="hidden sm:inline">Nova movimentação</span>
               <span className="sm:hidden">Nova</span>
             </button>
           )}
@@ -167,8 +238,8 @@ export function ProcessDetail({
           {steps.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-12 text-center">
               <TimelineEmptyIcon />
-              <p className="text-sm font-medium text-slate-500">Nenhuma etapa registrada</p>
-              {canEdit && <p className="text-xs text-slate-400">Clique em &ldquo;Nova etapa&rdquo; para registrar o andamento</p>}
+              <p className="text-sm font-medium text-slate-500">Nenhuma movimentação registrada</p>
+              {canEdit && <p className="text-xs text-slate-400">Clique em &ldquo;Nova movimentação&rdquo; para registrar o andamento</p>}
             </div>
           ) : (
             <ol className="relative border-l border-slate-200 pl-6 space-y-6">
@@ -197,6 +268,11 @@ export function ProcessDetail({
                           <p className="mt-0.5 text-xs text-slate-400">
                             {new Date(step.occurredAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}
                           </p>
+                          {(step.tribunal || step.vara) && (
+                            <p className="mt-0.5 text-xs text-slate-500 font-medium">
+                              {[step.tribunal, step.vara].filter(Boolean).join(" · ")}
+                            </p>
+                          )}
                           {step.description && (
                             <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{step.description}</p>
                           )}
@@ -211,10 +287,10 @@ export function ProcessDetail({
                             >
                               {isVisible ? <EyeOnIcon size={16} /> : <EyeOffIcon size={16} />}
                             </button>
-                            <button type="button" onClick={() => setEditingStep(step)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar etapa">
+                            <button type="button" onClick={() => setEditingStep(step)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar movimentação">
                               <EditIcon />
                             </button>
-                            <button type="button" onClick={() => setDeletingStep(step)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500" title="Excluir etapa">
+                            <button type="button" onClick={() => setDeletingStep(step)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500" title="Excluir movimentação">
                               <TrashIcon />
                             </button>
                           </div>
@@ -234,17 +310,17 @@ export function ProcessDetail({
         <EditProcessForm process={process} clients={clients} lawyers={lawyers} onSubmitted={() => setOpenEditProcess(false)} />
       </AppModal>
 
-      <AppModal open={openCreateStep} onClose={() => setOpenCreateStep(false)} title="Nova etapa">
+      <AppModal open={openCreateStep} onClose={() => setOpenCreateStep(false)} title="Nova movimentação">
         <StepForm processId={process.id} onSubmitted={() => setOpenCreateStep(false)} />
       </AppModal>
 
-      <AppModal open={!!editingStep} onClose={() => setEditingStep(null)} title="Editar etapa">
+      <AppModal open={!!editingStep} onClose={() => setEditingStep(null)} title="Editar movimentação">
         {editingStep && <StepForm step={editingStep} processId={process.id} onSubmitted={() => setEditingStep(null)} />}
       </AppModal>
 
       <ConfirmDeleteModal
         open={!!deletingStep}
-        description={deletingStep ? `Deseja excluir a etapa "${deletingStep.title}"? Esta ação não poderá ser desfeita.` : ""}
+        description={deletingStep ? `Deseja excluir a movimentação "${deletingStep.title}"? Esta ação não poderá ser desfeita.` : ""}
         onCancel={() => setDeletingStep(null)}
         onConfirm={() => {
           if (!deletingStep) return;
@@ -259,6 +335,7 @@ export function ProcessDetail({
 }
 
 /* ── Multi-select responsáveis ── */
+
 function AssigneePicker({
   lawyers,
   selectedIds,
@@ -320,7 +397,100 @@ function AssigneePicker({
   );
 }
 
+/* ── Party picker ── */
+
+function PartyPicker({
+  nameField,
+  documentField,
+  initial,
+  clients,
+  label,
+}: {
+  nameField: string;
+  documentField: string;
+  initial: { name?: string | null; document?: string | null };
+  clients: PersonOption[];
+  label: string;
+}) {
+  const [mode, setMode] = useState<"CLIENT" | "MANUAL">(
+    initial.name ? "MANUAL" : "CLIENT"
+  );
+  const [name, setName] = useState(initial.name ?? "");
+  const [document, setDocument] = useState(initial.document ?? "");
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+      <div className="flex items-center gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+        <div className="ml-auto flex rounded-lg border border-slate-200 bg-white overflow-hidden text-[11px] font-semibold">
+          <button
+            type="button"
+            onClick={() => { setMode("CLIENT"); setName(""); setDocument(""); }}
+            className={`px-2.5 py-1 transition ${mode === "CLIENT" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
+          >
+            Cliente
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("MANUAL")}
+            className={`px-2.5 py-1 transition ${mode === "MANUAL" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
+          >
+            Manual
+          </button>
+        </div>
+      </div>
+
+      {mode === "CLIENT" ? (
+        <select
+          className={inputCls}
+          value={clients.find((c) => c.name === name)?.id ?? ""}
+          onChange={(e) => {
+            const client = clients.find((c) => c.id === e.target.value);
+            setName(client?.name ?? "");
+            setDocument("");
+          }}
+        >
+          <option value="">Nenhum</option>
+          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            type="text"
+            placeholder="Nome completo"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={inputCls}
+          />
+          <input
+            type="text"
+            placeholder="CPF / CNPJ"
+            value={document}
+            onChange={(e) => setDocument(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+      )}
+
+      <input type="hidden" name={nameField} value={name} />
+      <input type="hidden" name={documentField} value={document} />
+    </div>
+  );
+}
+
+/* ── Section divider ── */
+
+function SectionDivider({ title }: { title: string }) {
+  return (
+    <div className="sm:col-span-2 flex items-center gap-3 pt-2">
+      <p className="shrink-0 text-[11px] font-bold uppercase tracking-widest text-slate-400">{title}</p>
+      <div className="flex-1 border-t border-slate-100" />
+    </div>
+  );
+}
+
 /* ── Edit process form ── */
+
 function EditProcessForm({
   process,
   clients,
@@ -335,11 +505,14 @@ function EditProcessForm({
   const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>(
     process.assignees.map((a) => a.id)
   );
+  const [phase, setPhase] = useState(process.phase ?? "");
+  const showJudgment = JUDGMENT_PHASES.includes(phase);
 
   return (
     <form action={async (fd) => { await updateProcess(fd); onSubmitted(); }} className="grid gap-4 sm:grid-cols-2">
       <input type="hidden" name="id" value={process.id} />
 
+      {/* Identificação */}
       <div className="sm:col-span-2">
         <label className={labelCls}>Título *</label>
         <input name="title" required minLength={2} defaultValue={process.title} className={inputCls} />
@@ -356,8 +529,32 @@ function EditProcessForm({
           <option value="ARCHIVED">Arquivado</option>
         </select>
       </div>
+
+      {/* Partes */}
+      <SectionDivider title="Partes" />
+      <div className="sm:col-span-2">
+        <PartyPicker
+          label="Autor (polo ativo)"
+          nameField="authorName"
+          documentField="authorDocument"
+          initial={{ name: process.authorName, document: process.authorDocument }}
+          clients={clients}
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <PartyPicker
+          label="Réu (polo passivo)"
+          nameField="defendantName"
+          documentField="defendantDocument"
+          initial={{ name: process.defendantName, document: process.defendantDocument }}
+          clients={clients}
+        />
+      </div>
+
+      {/* Vínculo */}
+      <SectionDivider title="Vínculo" />
       <div>
-        <label className={labelCls}>Cliente (opcional)</label>
+        <label className={labelCls}>Cliente vinculado (opcional)</label>
         <select name="clientId" defaultValue={process.clientId ?? ""} className={inputCls}>
           <option value="">Nenhum</option>
           {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -374,10 +571,81 @@ function EditProcessForm({
         </label>
         <AssigneePicker lawyers={lawyers} selectedIds={selectedAssigneeIds} onChange={setSelectedAssigneeIds} />
       </div>
+
+      {/* Jurídico */}
+      <SectionDivider title="Dados jurídicos" />
+      <div>
+        <label className={labelCls}>Área do direito</label>
+        <select name="legalArea" defaultValue={process.legalArea ?? ""} className={inputCls}>
+          <option value="">Selecione...</option>
+          {LEGAL_AREAS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+        </select>
+      </div>
+      <div>
+        <label className={labelCls}>Fase processual</label>
+        <select name="phase" value={phase} onChange={(e) => setPhase(e.target.value)} className={inputCls}>
+          <option value="">Selecione...</option>
+          <option value="CONHECIMENTO">Conhecimento</option>
+          <option value="INSTRUCAO">Instrução</option>
+          <option value="CUMPRIMENTO">Cumprimento</option>
+          <option value="EXECUCAO">Execução</option>
+        </select>
+      </div>
+      <div>
+        <label className={labelCls}>Risco</label>
+        <select name="risk" defaultValue={process.risk ?? ""} className={inputCls}>
+          <option value="">Selecione...</option>
+          <option value="MUITO_BAIXO">Muito Baixo</option>
+          <option value="BAIXO">Baixo</option>
+          <option value="MEDIO">Médio</option>
+          <option value="ALTO">Alto</option>
+          <option value="MUITO_ALTO">Muito Alto</option>
+        </select>
+      </div>
+
+      {/* Financeiro */}
+      <SectionDivider title="Financeiro" />
+      <div>
+        <label className={labelCls}>Valor da causa (R$)</label>
+        <input
+          type="text"
+          name="caseValue"
+          defaultValue={process.caseValue != null ? String(process.caseValue) : ""}
+          className={inputCls}
+          placeholder="Ex: 15000,00"
+        />
+      </div>
+      <div className="flex items-end pb-2.5">
+        <label className="flex cursor-pointer items-center gap-2.5">
+          <input
+            type="checkbox"
+            name="caseValueVisible"
+            defaultChecked={process.caseValueVisible}
+            className="h-4 w-4 rounded accent-brand"
+          />
+          <span className="text-sm text-slate-700">Exibir valor da causa ao cliente</span>
+        </label>
+      </div>
+
+      {showJudgment && (
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Valor da sentença (R$)</label>
+          <input
+            type="text"
+            name="judgmentValue"
+            defaultValue={process.judgmentValue != null ? String(process.judgmentValue) : ""}
+            className={inputCls}
+            placeholder="Ex: 12000,00"
+          />
+        </div>
+      )}
+
+      {/* Observações */}
+      <SectionDivider title="Observações" />
       <div className="sm:col-span-2">
-        <label className={labelCls}>Observações (opcional)</label>
         <textarea name="description" rows={3} defaultValue={process.description ?? ""} className={`${inputCls} resize-none`} />
       </div>
+
       <div className="sm:col-span-2 flex justify-end pt-2">
         <button type="submit" className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600">
           Salvar alterações
@@ -387,7 +655,8 @@ function EditProcessForm({
   );
 }
 
-/* ── Step form ── */
+/* ── Step / Movimentação form ── */
+
 function StepForm({ step, processId, onSubmitted }: { step?: StepItem; processId: string; onSubmitted: () => void; }) {
   const todayStr = new Date().toISOString().split("T")[0];
   const defaultDate = step ? new Date(step.occurredAt).toISOString().split("T")[0] : todayStr;
@@ -398,28 +667,62 @@ function StepForm({ step, processId, onSubmitted }: { step?: StepItem; processId
   return (
     <form action={action} className="grid gap-4">
       {step ? <input type="hidden" name="id" value={step.id} /> : <input type="hidden" name="processId" value={processId} />}
+
       <div>
         <label className={labelCls}>Título *</label>
         <input name="title" required minLength={2} defaultValue={step?.title ?? ""} className={inputCls} placeholder="Ex: Petição inicial protocolada" />
       </div>
+
       <div>
-        <label className={labelCls}>Data da etapa *</label>
+        <label className={labelCls}>Data da movimentação *</label>
         <input type="date" name="occurredAt" required defaultValue={defaultDate} className={inputCls} />
       </div>
-      <div>
-        <label className={labelCls}>Descrição (opcional)</label>
-        <textarea name="description" rows={3} defaultValue={step?.description ?? ""} className={`${inputCls} resize-none`} placeholder="Detalhes sobre esta etapa..." />
-      </div>
-      <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-        <input type="checkbox" name="visibleToClient" id="visibleToClient" defaultChecked={step ? step.visibleToClient : true} className="h-4 w-4 rounded accent-brand" />
+
+      <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor="visibleToClient" className="text-sm font-semibold text-slate-800 cursor-pointer">Visível ao cliente</label>
-          <p className="text-xs text-slate-400">O cliente poderá ver esta etapa no portal</p>
+          <label className={labelCls}>Tribunal (opcional)</label>
+          <input
+            type="text"
+            name="tribunal"
+            defaultValue={step?.tribunal ?? ""}
+            className={inputCls}
+            placeholder="Ex: TJSP"
+          />
+        </div>
+        <div>
+          <label className={labelCls}>Vara (opcional)</label>
+          <input
+            type="text"
+            name="vara"
+            defaultValue={step?.vara ?? ""}
+            className={inputCls}
+            placeholder="Ex: 3ª Vara Cível"
+          />
         </div>
       </div>
+
+      <div>
+        <label className={labelCls}>Descrição (opcional)</label>
+        <textarea name="description" rows={3} defaultValue={step?.description ?? ""} className={`${inputCls} resize-none`} placeholder="Detalhes sobre esta movimentação..." />
+      </div>
+
+      <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <input
+          type="checkbox"
+          name="visibleToClient"
+          id="visibleToClient"
+          defaultChecked={step ? step.visibleToClient : false}
+          className="h-4 w-4 rounded accent-brand"
+        />
+        <div>
+          <label htmlFor="visibleToClient" className="text-sm font-semibold text-slate-800 cursor-pointer">Visível ao cliente</label>
+          <p className="text-xs text-slate-400">O cliente poderá ver esta movimentação no portal</p>
+        </div>
+      </div>
+
       <div className="flex justify-end pt-2">
         <button type="submit" className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600">
-          {step ? "Salvar alterações" : "Adicionar etapa"}
+          {step ? "Salvar alterações" : "Adicionar movimentação"}
         </button>
       </div>
     </form>
@@ -427,6 +730,7 @@ function StepForm({ step, processId, onSubmitted }: { step?: StepItem; processId
 }
 
 /* ── Helpers ── */
+
 function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div>

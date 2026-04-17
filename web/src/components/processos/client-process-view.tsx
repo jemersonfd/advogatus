@@ -1,13 +1,25 @@
-import { type StepItem } from "./process-detail";
+export type ClientStepItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  occurredAt: string;
+  visibleToClient: boolean;
+  sortOrder: number;
+  tribunal: string | null;
+  vara: string | null;
+};
 
 export type ClientProcessItem = {
   id: string;
   title: string;
   number: string | null;
   status: string;
-  assignedToName: string | null;
+  assigneeNames: string[];
   createdAt: string;
-  steps: StepItem[];
+  caseValue: number | null;
+  phase: string | null;
+  legalArea: string | null;
+  steps: ClientStepItem[];
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -21,6 +33,32 @@ const STATUS_COLORS: Record<string, string> = {
   CLOSED: "bg-slate-100 text-slate-600",
   ARCHIVED: "bg-amber-50 text-amber-700",
 };
+
+const PHASE_LABELS: Record<string, string> = {
+  CONHECIMENTO: "Conhecimento",
+  INSTRUCAO: "Instrução",
+  CUMPRIMENTO: "Cumprimento",
+  EXECUCAO: "Execução",
+};
+
+const LEGAL_AREA_LABELS: Record<string, string> = {
+  CIVIL: "Cível",
+  CRIMINAL: "Criminal / Penal",
+  TRABALHISTA: "Trabalhista",
+  TRIBUTARIO: "Tributário / Fiscal",
+  FAMILIA: "Família e Sucessões",
+  EMPRESARIAL: "Empresarial / Societário",
+  ADMINISTRATIVO: "Administrativo",
+  AMBIENTAL: "Ambiental",
+  IMOBILIARIO: "Imobiliário",
+  PREVIDENCIARIO: "Previdenciário",
+  CONSUMIDOR: "Consumidor",
+  DIGITAL: "Digital / Tecnologia",
+};
+
+function fmtBRL(value: number) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+}
 
 export function ClientProcessView({ processes }: { processes: ClientProcessItem[] }) {
   if (processes.length === 0) {
@@ -39,64 +77,72 @@ export function ClientProcessView({ processes }: { processes: ClientProcessItem[
 
   return (
     <div className="space-y-6">
-      {processes.map((proc) => {
-        const visibleSteps = proc.steps;
-
-        return (
-          <div key={proc.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            {/* Process header */}
-            <div className="border-b border-slate-100 px-6 py-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">{proc.title}</h2>
-                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_COLORS[proc.status] ?? "bg-slate-100 text-slate-600"}`}>
-                  {STATUS_LABELS[proc.status] ?? proc.status}
-                </span>
-              </div>
-              {proc.number && (
-                <p className="mt-1 font-mono text-sm text-slate-500">Nº {proc.number}</p>
-              )}
-              <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-400">
-                <span>Aberto em {new Date(proc.createdAt).toLocaleDateString("pt-BR")}</span>
-                {proc.assignedToName && <span>Responsável: {proc.assignedToName}</span>}
-              </div>
+      {processes.map((proc) => (
+        <div key={proc.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          {/* Header */}
+          <div className="border-b border-slate-100 px-6 py-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-bold text-slate-900">{proc.title}</h2>
+              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_COLORS[proc.status] ?? "bg-slate-100 text-slate-600"}`}>
+                {STATUS_LABELS[proc.status] ?? proc.status}
+              </span>
             </div>
-
-            {/* Timeline */}
-            <div className="px-6 py-5">
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                Andamento do processo
-              </p>
-
-              {visibleSteps.length === 0 ? (
-                <div className="rounded-xl border-2 border-dashed border-slate-200 py-8 text-center">
-                  <p className="text-sm text-slate-400">Nenhuma atualização disponível no momento</p>
-                </div>
-              ) : (
-                <ol className="relative border-l border-slate-200 pl-6 space-y-5">
-                  {visibleSteps.map((step) => (
-                    <li key={step.id} className="relative">
-                      <span className="absolute -left-[25px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-brand ring-1 ring-brand/30" />
-                      <div className="rounded-xl bg-slate-50 p-4">
-                        <p className="text-sm font-semibold text-slate-800">{step.title}</p>
-                        <p className="mt-0.5 text-xs text-slate-400">
-                          {new Date(step.occurredAt).toLocaleDateString("pt-BR", {
-                            day: "2-digit",
-                            month: "long",
-                            year: "numeric",
-                          })}
-                        </p>
-                        {step.description && (
-                          <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{step.description}</p>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+            {proc.number && (
+              <p className="mt-1 font-mono text-sm text-slate-500">Nº {proc.number}</p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
+              <span>Aberto em {new Date(proc.createdAt).toLocaleDateString("pt-BR")}</span>
+              {proc.assigneeNames.length > 0 && (
+                <span>Responsável: {proc.assigneeNames.join(", ")}</span>
+              )}
+              {proc.legalArea && <span>{LEGAL_AREA_LABELS[proc.legalArea] ?? proc.legalArea}</span>}
+              {proc.phase && <span>Fase: {PHASE_LABELS[proc.phase] ?? proc.phase}</span>}
+              {proc.caseValue !== null && proc.caseValue !== undefined && (
+                <span>Valor da causa: {fmtBRL(proc.caseValue)}</span>
               )}
             </div>
           </div>
-        );
-      })}
+
+          {/* Timeline */}
+          <div className="px-6 py-5">
+            <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Movimentações
+            </p>
+
+            {proc.steps.length === 0 ? (
+              <div className="rounded-xl border-2 border-dashed border-slate-200 py-8 text-center">
+                <p className="text-sm text-slate-400">Nenhuma atualização disponível no momento</p>
+              </div>
+            ) : (
+              <ol className="relative border-l border-slate-200 pl-6 space-y-5">
+                {proc.steps.map((step) => (
+                  <li key={step.id} className="relative">
+                    <span className="absolute -left-[25px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-brand ring-1 ring-brand/30" />
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-sm font-semibold text-slate-800">{step.title}</p>
+                      <p className="mt-0.5 text-xs text-slate-400">
+                        {new Date(step.occurredAt).toLocaleDateString("pt-BR", {
+                          day: "2-digit",
+                          month: "long",
+                          year: "numeric",
+                        })}
+                      </p>
+                      {(step.tribunal || step.vara) && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          {[step.tribunal, step.vara].filter(Boolean).join(" · ")}
+                        </p>
+                      )}
+                      {step.description && (
+                        <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{step.description}</p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

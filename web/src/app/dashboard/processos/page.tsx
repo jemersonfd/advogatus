@@ -12,7 +12,6 @@ export default async function ProcessosPage() {
 
   const isAdmin = role === ROLES.ADMIN;
   const canEdit = isAdmin || role === ROLES.MANAGER;
-
   const companyFilter = isAdmin ? {} : { companyId: userCompanyId ?? "__none__" };
 
   const [rawProcesses, companies] = await Promise.all([
@@ -46,6 +45,16 @@ export default async function ProcessosPage() {
     assignees: p.assignees.map((a) => ({ id: a.userId, name: a.user.name })),
     createdAt: p.createdAt.toISOString(),
     stepCount: p._count.steps,
+    authorName: p.authorName,
+    authorDocument: p.authorDocument,
+    defendantName: p.defendantName,
+    defendantDocument: p.defendantDocument,
+    legalArea: p.legalArea,
+    caseValue: p.caseValue,
+    caseValueVisible: p.caseValueVisible,
+    phase: p.phase,
+    risk: p.risk,
+    judgmentValue: p.judgmentValue,
   }));
 
   const clientsAndLawyers = await prisma.user.findMany({

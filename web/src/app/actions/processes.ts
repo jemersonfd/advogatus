@@ -22,9 +22,6 @@ async function requireMgr(companyId: string) {
   return session;
 }
 
-/**
- * Validates clientId (must be CLIENT in company) and all assigneeIds (must be non-CLIENT in company).
- */
 async function validateProcessFKs(
   companyId: string,
   clientId?: string,
@@ -48,6 +45,15 @@ async function validateProcessFKs(
   }
 }
 
+/* ── Helpers ── */
+
+function parseMoney(raw: FormDataEntryValue | null): number | null {
+  if (!raw) return null;
+  const val = String(raw).replace(/[^\d,\.]/g, "").replace(",", ".");
+  const num = parseFloat(val);
+  return isNaN(num) ? null : num;
+}
+
 /* ── Zod schemas ── */
 
 const processSchema = z.object({
@@ -56,13 +62,22 @@ const processSchema = z.object({
   description: z.string().optional(),
   status: z.enum(["ACTIVE", "CLOSED", "ARCHIVED"]).default("ACTIVE"),
   clientId: z.string().cuid().optional().or(z.literal("").transform(() => undefined)),
+  authorName: z.string().optional(),
+  authorDocument: z.string().optional(),
+  defendantName: z.string().optional(),
+  defendantDocument: z.string().optional(),
+  legalArea: z.string().optional(),
+  phase: z.string().optional(),
+  risk: z.string().optional(),
 });
 
 const stepSchema = z.object({
   title: z.string().min(2, "Título deve ter ao menos 2 caracteres"),
   description: z.string().optional(),
   occurredAt: z.string().refine((v) => !isNaN(new Date(v).getTime()), "Data inválida"),
-  visibleToClient: z.boolean().default(true),
+  visibleToClient: z.boolean().default(false),
+  tribunal: z.string().optional(),
+  vara: z.string().optional(),
 });
 
 /* ── Process CRUD ── */
@@ -82,12 +97,22 @@ export async function createProcess(formData: FormData) {
     description: formData.get("description") || undefined,
     status: formData.get("status") || "ACTIVE",
     clientId: formData.get("clientId") || "",
+    authorName: formData.get("authorName") || undefined,
+    authorDocument: formData.get("authorDocument") || undefined,
+    defendantName: formData.get("defendantName") || undefined,
+    defendantDocument: formData.get("defendantDocument") || undefined,
+    legalArea: formData.get("legalArea") || undefined,
+    phase: formData.get("phase") || undefined,
+    risk: formData.get("risk") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
-  const assigneeIds = formData.getAll("assigneeIds").map(String).filter(Boolean);
+  const caseValue = parseMoney(formData.get("caseValue"));
+  const caseValueVisible = formData.get("caseValueVisible") === "on";
+  const judgmentValue = parseMoney(formData.get("judgmentValue"));
 
+  const assigneeIds = formData.getAll("assigneeIds").map(String).filter(Boolean);
   await validateProcessFKs(companyId, data.clientId, assigneeIds);
 
   await prisma.process.create({
@@ -98,6 +123,16 @@ export async function createProcess(formData: FormData) {
       status: data.status,
       companyId,
       clientId: data.clientId ?? null,
+      authorName: data.authorName ?? null,
+      authorDocument: data.authorDocument ?? null,
+      defendantName: data.defendantName ?? null,
+      defendantDocument: data.defendantDocument ?? null,
+      legalArea: data.legalArea ?? null,
+      caseValue: caseValue,
+      caseValueVisible,
+      phase: data.phase ?? null,
+      risk: data.risk ?? null,
+      judgmentValue: judgmentValue,
       assignees: assigneeIds.length > 0
         ? { create: assigneeIds.map((userId) => ({ userId })) }
         : undefined,
@@ -132,12 +167,22 @@ export async function updateProcess(formData: FormData) {
     description: formData.get("description") || undefined,
     status: formData.get("status") || "ACTIVE",
     clientId: formData.get("clientId") || "",
+    authorName: formData.get("authorName") || undefined,
+    authorDocument: formData.get("authorDocument") || undefined,
+    defendantName: formData.get("defendantName") || undefined,
+    defendantDocument: formData.get("defendantDocument") || undefined,
+    legalArea: formData.get("legalArea") || undefined,
+    phase: formData.get("phase") || undefined,
+    risk: formData.get("risk") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
-  const assigneeIds = formData.getAll("assigneeIds").map(String).filter(Boolean);
+  const caseValue = parseMoney(formData.get("caseValue"));
+  const caseValueVisible = formData.get("caseValueVisible") === "on";
+  const judgmentValue = parseMoney(formData.get("judgmentValue"));
 
+  const assigneeIds = formData.getAll("assigneeIds").map(String).filter(Boolean);
   await validateProcessFKs(targetCompanyId, data.clientId, assigneeIds);
 
   await prisma.process.update({
@@ -149,6 +194,16 @@ export async function updateProcess(formData: FormData) {
       status: data.status,
       companyId: targetCompanyId,
       clientId: data.clientId ?? null,
+      authorName: data.authorName ?? null,
+      authorDocument: data.authorDocument ?? null,
+      defendantName: data.defendantName ?? null,
+      defendantDocument: data.defendantDocument ?? null,
+      legalArea: data.legalArea ?? null,
+      caseValue: caseValue,
+      caseValueVisible,
+      phase: data.phase ?? null,
+      risk: data.risk ?? null,
+      judgmentValue: judgmentValue,
       assignees: {
         deleteMany: {},
         create: assigneeIds.map((userId) => ({ userId })),
@@ -167,7 +222,6 @@ export async function deleteProcess(formData: FormData) {
   if (!existing) return;
 
   await requireMgr(existing.companyId);
-
   await prisma.process.delete({ where: { id } });
   revalidatePath(REVALIDATE_LIST);
 }
@@ -188,6 +242,8 @@ export async function createProcessStep(formData: FormData) {
     description: formData.get("description") || undefined,
     occurredAt: formData.get("occurredAt"),
     visibleToClient: formData.get("visibleToClient") === "on",
+    tribunal: formData.get("tribunal") || undefined,
+    vara: formData.get("vara") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -206,6 +262,8 @@ export async function createProcessStep(formData: FormData) {
       occurredAt: new Date(data.occurredAt),
       visibleToClient: data.visibleToClient,
       sortOrder,
+      tribunal: data.tribunal ?? null,
+      vara: data.vara ?? null,
     },
   });
   revalidatePath(`${REVALIDATE_LIST}/${processId}`);
@@ -213,13 +271,13 @@ export async function createProcessStep(formData: FormData) {
 
 export async function updateProcessStep(formData: FormData) {
   const id = String(formData.get("id") ?? "");
-  if (!id) throw new Error("Etapa inválida");
+  if (!id) throw new Error("Movimentação inválida");
 
   const step = await prisma.processStep.findUnique({
     where: { id },
     include: { process: { select: { companyId: true } } },
   });
-  if (!step) throw new Error("Etapa não encontrada");
+  if (!step) throw new Error("Movimentação não encontrada");
 
   await requireMgr(step.process.companyId);
 
@@ -228,6 +286,8 @@ export async function updateProcessStep(formData: FormData) {
     description: formData.get("description") || undefined,
     occurredAt: formData.get("occurredAt"),
     visibleToClient: formData.get("visibleToClient") === "on",
+    tribunal: formData.get("tribunal") || undefined,
+    vara: formData.get("vara") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -239,6 +299,8 @@ export async function updateProcessStep(formData: FormData) {
       description: data.description ?? null,
       occurredAt: new Date(data.occurredAt),
       visibleToClient: data.visibleToClient,
+      tribunal: data.tribunal ?? null,
+      vara: data.vara ?? null,
     },
   });
   revalidatePath(`${REVALIDATE_LIST}/${step.processId}`);
@@ -249,7 +311,7 @@ export async function toggleStepVisibility(stepId: string, visibleToClient: bool
     where: { id: stepId },
     include: { process: { select: { companyId: true, id: true } } },
   });
-  if (!step) throw new Error("Etapa não encontrada");
+  if (!step) throw new Error("Movimentação não encontrada");
 
   await requireMgr(step.process.companyId);
 
@@ -262,7 +324,7 @@ export async function toggleStepVisibility(stepId: string, visibleToClient: bool
 
 export async function deleteProcessStep(formData: FormData) {
   const id = String(formData.get("id") ?? "");
-  if (!id) throw new Error("Etapa inválida");
+  if (!id) throw new Error("Movimentação inválida");
 
   const step = await prisma.processStep.findUnique({
     where: { id },
@@ -271,7 +333,6 @@ export async function deleteProcessStep(formData: FormData) {
   if (!step) return;
 
   await requireMgr(step.process.companyId);
-
   await prisma.processStep.delete({ where: { id } });
   revalidatePath(`${REVALIDATE_LIST}/${step.processId}`);
 }
