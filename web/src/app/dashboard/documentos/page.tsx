@@ -34,14 +34,7 @@ export default async function DocumentosPage() {
   const canDelete = true;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Documentos</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
-          Armazene e compartilhe arquivos do escritório com segurança.
-        </p>
-      </div>
-
+    <div className="mx-auto max-w-5xl">
       <div className="rounded-2xl bg-white p-6 shadow-sm dark:bg-zinc-900">
         <DocumentsCrud initialDocs={docs} canDelete={canDelete} />
       </div>

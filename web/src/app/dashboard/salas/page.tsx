@@ -31,14 +31,7 @@ export default async function SalasPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Salas</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
-          Gerencie as salas de reunião e audiência do escritório.
-        </p>
-      </div>
-
+    <div className="mx-auto max-w-3xl">
       <RoomsCrud initialRooms={rooms} />
     </div>
   );

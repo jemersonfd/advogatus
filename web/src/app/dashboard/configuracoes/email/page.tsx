@@ -50,27 +50,18 @@ export default async function EmailConfigPage({ searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="flex flex-col gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">E-mail (SMTP / Gmail OAuth2)</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">Configure o envio de e-mails por empresa.</p>
-        </div>
-      </div>
-
-      <div className="mt-8">
-        {companies.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma empresa cadastrada.</p>
-        ) : (
-          <EmailConfigForm
-            key={selectedCompanyId}
-            companies={companies}
-            selectedCompanyId={selectedCompanyId}
-            initial={config}
-            saveAction={saveEmailConfig}
-            canSelectCompany={isAdmin}
-          />
-        )}
-      </div>
+      {companies.length === 0 ? (
+        <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma empresa cadastrada.</p>
+      ) : (
+        <EmailConfigForm
+          key={selectedCompanyId}
+          companies={companies}
+          selectedCompanyId={selectedCompanyId}
+          initial={config}
+          saveAction={saveEmailConfig}
+          canSelectCompany={isAdmin}
+        />
+      )}
     </div>
   );
 }

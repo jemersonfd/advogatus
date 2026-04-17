@@ -35,13 +35,6 @@ export default async function AparenciaPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-8 flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Aparência</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Personalize as cores e a logo do sistema para refletir a identidade visual do escritório.
-        </p>
-      </div>
-
       {companies.length === 0 ? (
         <p className="text-sm text-slate-500">Nenhuma empresa disponível.</p>
       ) : (
