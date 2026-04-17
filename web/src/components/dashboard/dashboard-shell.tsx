@@ -26,6 +26,8 @@ const roleLabels: Record<string, string> = {
 
 const DEFAULT_GRADIENT = "linear-gradient(160deg, #0d1f32 0%, #0a2540 100%)";
 
+const CONFIG_ROUTES = ["/dashboard/salas", "/dashboard/configuracoes/email", "/dashboard/configuracoes/aparencia"];
+
 export function DashboardShell({
   user,
   children,
@@ -40,6 +42,7 @@ export function DashboardShell({
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [configOpen, setConfigOpen] = useState(() => CONFIG_ROUTES.some((r) => pathname.startsWith(r)));
 
   const isAdmin = user.role === ROLES.ADMIN;
   const isClient = user.role === ROLES.CLIENT;
@@ -61,10 +64,16 @@ export function DashboardShell({
     ...(canManageUsers ? [{ href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/contatos", label: "Contatos", icon: ContactsIcon }] : []),
     ...(canSeeDocuments ? [{ href: "/dashboard/documentos", label: "Documentos", icon: DocumentIcon }] : []),
+  ];
+
+  const configSubItems = [
     ...(canSeeTasks ? [{ href: "/dashboard/salas", label: "Salas", icon: RoomIcon }] : []),
     ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/email", label: "E-mail", icon: MailIcon }] : []),
     ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/aparencia", label: "Aparência", icon: PaletteIcon }] : []),
   ];
+
+  const showConfigGroup = configSubItems.length > 0;
+  const configGroupActive = CONFIG_ROUTES.some((r) => pathname.startsWith(r));
 
   const sidebarWidth = collapsed ? "w-[68px]" : "w-60";
   const initials = (user.name ?? "?")
@@ -73,6 +82,15 @@ export function DashboardShell({
     .map((w) => w[0])
     .join("")
     .toUpperCase();
+
+  function handleConfigClick() {
+    if (collapsed) {
+      setCollapsed(false);
+      setConfigOpen(true);
+    } else {
+      setConfigOpen((o) => !o);
+    }
+  }
 
   return (
     <div className="flex min-h-screen bg-slate-100 dark:bg-zinc-950">
@@ -139,6 +157,65 @@ export function DashboardShell({
               </Link>
             );
           })}
+
+          {/* ── Configurações group ── */}
+          {showConfigGroup && (
+            <div className="mt-0.5">
+              <button
+                type="button"
+                onClick={handleConfigClick}
+                title={collapsed ? "Configurações" : undefined}
+                className={`group relative flex w-full items-center rounded-xl py-2.5 text-sm font-medium transition-all ${
+                  collapsed ? "justify-center px-2" : "gap-3 px-3"
+                } ${
+                  configGroupActive
+                    ? "bg-white/10 text-white shadow-sm"
+                    : "text-white/60 hover:bg-white/5 hover:text-white/90"
+                }`}
+              >
+                {configGroupActive && (
+                  <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r-full bg-brand-500" />
+                )}
+                <GearIcon className={`h-[18px] w-[18px] shrink-0 transition-colors ${configGroupActive ? "text-brand-500" : "text-white/50 group-hover:text-white/80"}`} />
+                {!collapsed && (
+                  <>
+                    <span className="flex-1 truncate text-left">Configurações</span>
+                    <ChevronDownIcon
+                      className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${configOpen ? "rotate-180" : ""} ${configGroupActive ? "text-white/70" : "text-white/30 group-hover:text-white/60"}`}
+                    />
+                  </>
+                )}
+              </button>
+
+              {/* Submenus */}
+              {!collapsed && configOpen && (
+                <div className="mt-0.5 flex flex-col gap-0.5 pl-3">
+                  {configSubItems.map((item) => {
+                    const active = pathname === item.href;
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setSidebarOpen(false)}
+                        className={`group relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
+                          active
+                            ? "bg-white/10 text-white shadow-sm"
+                            : "text-white/50 hover:bg-white/5 hover:text-white/80"
+                        }`}
+                      >
+                        {active && (
+                          <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-r-full bg-brand-500" />
+                        )}
+                        <Icon className={`h-4 w-4 shrink-0 ${active ? "text-brand-500" : "text-white/40 group-hover:text-white/70"}`} />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </nav>
 
         {/* Bottom: user + collapse */}
@@ -343,6 +420,14 @@ function ChevronRightIcon({ className = "h-4 w-4" }: NavIconProps) {
   );
 }
 
+function ChevronDownIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
 function KanbanIcon({ className = "h-4 w-4" }: NavIconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -380,6 +465,15 @@ function ProcessIcon({ className = "h-4 w-4" }: NavIconProps) {
       <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
       <rect x="9" y="3" width="6" height="4" rx="1" />
       <path d="M9 12h6M9 16h4" />
+    </svg>
+  );
+}
+
+function GearIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
     </svg>
   );
 }
