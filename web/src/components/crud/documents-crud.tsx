@@ -173,11 +173,17 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Upload */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5 dark:border-zinc-800">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Documentos</h2>
+          <p className="mt-0.5 text-sm text-slate-400 dark:text-zinc-500">
+            {docs.length} {docs.length === 1 ? "documento" : "documentos"}
+          </p>
+        </div>
         <label
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700 focus-within:outline-none focus-within:ring-2 focus-within:ring-brand-500 ${uploading ? "pointer-events-none opacity-60" : ""}`}
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 focus-within:outline-none focus-within:ring-2 focus-within:ring-brand/40 ${uploading ? "pointer-events-none opacity-60" : ""}`}
         >
           <UploadIcon />
           {uploading ? "Enviando…" : "Enviar documento"}
@@ -188,12 +194,19 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
             disabled={uploading}
           />
         </label>
-        {uploadError && <p className="text-sm text-red-600">{uploadError}</p>}
-        {downloadError && <p className="text-sm text-red-600">{downloadError}</p>}
-        {deleteError && <p className="text-sm text-red-600">{deleteError}</p>}
       </div>
 
+      {/* Errors */}
+      {(uploadError || downloadError || deleteError) && (
+        <div className="space-y-1 border-b border-slate-100 px-6 py-2 dark:border-zinc-800">
+          {uploadError && <p className="text-sm text-red-600">{uploadError}</p>}
+          {downloadError && <p className="text-sm text-red-600">{downloadError}</p>}
+          {deleteError && <p className="text-sm text-red-600">{deleteError}</p>}
+        </div>
+      )}
+
       {/* Lista */}
+      <div className="p-6">
       {docs.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-slate-300 py-16 text-center dark:border-zinc-700">
           <FolderIcon className="h-10 w-10 text-slate-400 dark:text-zinc-500" />
@@ -307,7 +320,8 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
           </table>
         </div>
       )}
-    </div>
+      </div>
+    </section>
   );
 }
 

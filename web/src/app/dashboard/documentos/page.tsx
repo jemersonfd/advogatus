@@ -35,9 +35,7 @@ export default async function DocumentosPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="rounded-2xl bg-white p-6 shadow-sm dark:bg-zinc-900">
-        <DocumentsCrud initialDocs={docs} canDelete={canDelete} />
-      </div>
+      <DocumentsCrud initialDocs={docs} canDelete={canDelete} />
     </div>
   );
 }

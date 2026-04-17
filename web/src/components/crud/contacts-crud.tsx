@@ -44,7 +44,13 @@ export function ContactsCrud({
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       {/* Header */}
-      <div className="flex items-center justify-end border-b border-slate-100 px-6 py-4">
+      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">Contatos</h2>
+          <p className="mt-0.5 text-sm text-slate-400">
+            {contacts.length} {contacts.length === 1 ? "contato cadastrado" : "contatos cadastrados"}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => setOpenCreate(true)}
