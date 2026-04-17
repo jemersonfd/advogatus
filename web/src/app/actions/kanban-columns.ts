@@ -45,8 +45,10 @@ export async function saveKanbanColumnsAction(
     return { error: "É necessário manter pelo menos 2 colunas visíveis." };
   }
 
+  const invalidStatus = columns.find((c) => !ALL_STATUSES.includes(c.status));
+  if (invalidStatus) return { error: "Status de coluna inválido." };
+
   for (const col of columns) {
-    if (!ALL_STATUSES.includes(col.status)) continue;
     const label = col.label.trim().slice(0, 60) || col.status;
     await prisma.kanbanColumn.upsert({
       where: { companyId_status: { companyId: targetCompanyId, status: col.status } },

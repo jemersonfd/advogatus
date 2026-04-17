@@ -135,10 +135,9 @@ export function KanbanColumnsModal({
                     type="text"
                     value={col.label}
                     maxLength={60}
-                    disabled={col.hidden}
                     placeholder={col.defaultLabel}
                     onChange={(e) => updateLabel(col.status, e.target.value)}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-800 outline-none transition focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-800 outline-none transition focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand/20"
                   />
                 </div>
 
