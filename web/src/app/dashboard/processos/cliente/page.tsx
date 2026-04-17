@@ -35,6 +35,8 @@ export default async function MeuProcessoPage() {
     caseValue: p.caseValueVisible ? p.caseValue : null,
     phase: p.phase,
     legalArea: p.legalArea,
+    tribunal: p.tribunal,
+    vara: p.vara,
     steps: p.steps.map((s) => ({
       id: s.id,
       title: s.title,
@@ -42,8 +44,6 @@ export default async function MeuProcessoPage() {
       occurredAt: s.occurredAt.toISOString(),
       visibleToClient: s.visibleToClient,
       sortOrder: s.sortOrder,
-      tribunal: s.tribunal,
-      vara: s.vara,
     })),
   }));
 

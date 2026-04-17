@@ -27,8 +27,6 @@ export type StepItem = {
   occurredAt: string;
   visibleToClient: boolean;
   sortOrder: number;
-  tribunal: string | null;
-  vara: string | null;
 };
 
 export type ProcessFull = {
@@ -52,6 +50,8 @@ export type ProcessFull = {
   phase: string | null;
   risk: string | null;
   judgmentValue: number | null;
+  tribunal: string | null;
+  vara: string | null;
   steps: StepItem[];
 };
 
@@ -184,6 +184,14 @@ export function ProcessDetail({
             <InfoRow label="Valor da sentença" value={fmtBRL(process.judgmentValue)} />
           )}
 
+          {/* Tribunal / Vara */}
+          {(process.tribunal || process.vara) && (
+            <InfoRow
+              label="Tribunal / Vara"
+              value={[process.tribunal, process.vara].filter(Boolean).join(" · ")}
+            />
+          )}
+
           {/* Vínculo */}
           <InfoRow label="Cliente vinculado" value={process.clientName} />
           <div>
@@ -268,11 +276,6 @@ export function ProcessDetail({
                           <p className="mt-0.5 text-xs text-slate-400">
                             {new Date(step.occurredAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}
                           </p>
-                          {(step.tribunal || step.vara) && (
-                            <p className="mt-0.5 text-xs text-slate-500 font-medium">
-                              {[step.tribunal, step.vara].filter(Boolean).join(" · ")}
-                            </p>
-                          )}
                           {step.description && (
                             <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{step.description}</p>
                           )}
@@ -602,6 +605,14 @@ function EditProcessForm({
           <option value="MUITO_ALTO">Muito Alto</option>
         </select>
       </div>
+      <div>
+        <label className={labelCls}>Tribunal (opcional)</label>
+        <input type="text" name="tribunal" defaultValue={process.tribunal ?? ""} className={inputCls} placeholder="Ex: TJSP" />
+      </div>
+      <div>
+        <label className={labelCls}>Vara (opcional)</label>
+        <input type="text" name="vara" defaultValue={process.vara ?? ""} className={inputCls} placeholder="Ex: 3ª Vara Cível" />
+      </div>
 
       {/* Financeiro */}
       <SectionDivider title="Financeiro" />
@@ -676,29 +687,6 @@ function StepForm({ step, processId, onSubmitted }: { step?: StepItem; processId
       <div>
         <label className={labelCls}>Data da movimentação *</label>
         <input type="date" name="occurredAt" required defaultValue={defaultDate} className={inputCls} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={labelCls}>Tribunal (opcional)</label>
-          <input
-            type="text"
-            name="tribunal"
-            defaultValue={step?.tribunal ?? ""}
-            className={inputCls}
-            placeholder="Ex: TJSP"
-          />
-        </div>
-        <div>
-          <label className={labelCls}>Vara (opcional)</label>
-          <input
-            type="text"
-            name="vara"
-            defaultValue={step?.vara ?? ""}
-            className={inputCls}
-            placeholder="Ex: 3ª Vara Cível"
-          />
-        </div>
       </div>
 
       <div>

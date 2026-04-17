@@ -108,6 +108,8 @@ model Process {
   risk             String?
   /// Valor da sentença (visível apenas em fase CUMPRIMENTO/EXECUCAO)
   judgmentValue    Float?
+  tribunal         String?
+  vara             String?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
@@ -126,8 +128,6 @@ model ProcessStep {
   /// Se true, o cliente pode ver esta movimentação no portal (padrão: oculto)
   visibleToClient Boolean  @default(false)
   sortOrder       Int      @default(0)
-  tribunal        String?
-  vara            String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

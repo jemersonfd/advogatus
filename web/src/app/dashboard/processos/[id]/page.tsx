@@ -59,6 +59,8 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
     phase: process.phase,
     risk: process.risk,
     judgmentValue: process.judgmentValue,
+    tribunal: process.tribunal,
+    vara: process.vara,
     steps: process.steps.map((s) => ({
       id: s.id,
       title: s.title,
@@ -66,8 +68,6 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
       occurredAt: s.occurredAt.toISOString(),
       visibleToClient: s.visibleToClient,
       sortOrder: s.sortOrder,
-      tribunal: s.tribunal,
-      vara: s.vara,
     })),
   };
 

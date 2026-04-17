@@ -31,6 +31,8 @@ export type ProcessItem = {
   phase: string | null;
   risk: string | null;
   judgmentValue: number | null;
+  tribunal: string | null;
+  vara: string | null;
 };
 
 export type PersonOption = { id: string; name: string; companyId: string };
@@ -699,6 +701,14 @@ function ProcessForm({
           <option value="ALTO">Alto</option>
           <option value="MUITO_ALTO">Muito Alto</option>
         </select>
+      </div>
+      <div>
+        <label className={labelCls}>Tribunal (opcional)</label>
+        <input type="text" name="tribunal" defaultValue={process?.tribunal ?? ""} className={inputCls} placeholder="Ex: TJSP" />
+      </div>
+      <div>
+        <label className={labelCls}>Vara (opcional)</label>
+        <input type="text" name="vara" defaultValue={process?.vara ?? ""} className={inputCls} placeholder="Ex: 3ª Vara Cível" />
       </div>
 
       {/* Financeiro */}

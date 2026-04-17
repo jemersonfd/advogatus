@@ -82,6 +82,8 @@ const processSchema = z.object({
   legalArea: z.string().optional(),
   phase: z.string().optional(),
   risk: z.string().optional(),
+  tribunal: z.string().optional(),
+  vara: z.string().optional(),
 });
 
 const stepSchema = z.object({
@@ -89,8 +91,6 @@ const stepSchema = z.object({
   description: z.string().optional(),
   occurredAt: z.string().refine((v) => !isNaN(new Date(v).getTime()), "Data inválida"),
   visibleToClient: z.boolean().default(false),
-  tribunal: z.string().optional(),
-  vara: z.string().optional(),
 });
 
 /* ── Process CRUD ── */
@@ -117,6 +117,8 @@ export async function createProcess(formData: FormData) {
     legalArea: formData.get("legalArea") || undefined,
     phase: formData.get("phase") || undefined,
     risk: formData.get("risk") || undefined,
+    tribunal: formData.get("tribunal") || undefined,
+    vara: formData.get("vara") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -146,6 +148,8 @@ export async function createProcess(formData: FormData) {
       phase: data.phase ?? null,
       risk: data.risk ?? null,
       judgmentValue: judgmentValue,
+      tribunal: data.tribunal ?? null,
+      vara: data.vara ?? null,
       assignees: assigneeIds.length > 0
         ? { create: assigneeIds.map((userId) => ({ userId })) }
         : undefined,
@@ -187,6 +191,8 @@ export async function updateProcess(formData: FormData) {
     legalArea: formData.get("legalArea") || undefined,
     phase: formData.get("phase") || undefined,
     risk: formData.get("risk") || undefined,
+    tribunal: formData.get("tribunal") || undefined,
+    vara: formData.get("vara") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -217,6 +223,8 @@ export async function updateProcess(formData: FormData) {
       phase: data.phase ?? null,
       risk: data.risk ?? null,
       judgmentValue: judgmentValue,
+      tribunal: data.tribunal ?? null,
+      vara: data.vara ?? null,
       assignees: {
         deleteMany: {},
         create: assigneeIds.map((userId) => ({ userId })),
@@ -255,8 +263,6 @@ export async function createProcessStep(formData: FormData) {
     description: formData.get("description") || undefined,
     occurredAt: formData.get("occurredAt"),
     visibleToClient: formData.get("visibleToClient") === "on",
-    tribunal: formData.get("tribunal") || undefined,
-    vara: formData.get("vara") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -275,8 +281,6 @@ export async function createProcessStep(formData: FormData) {
       occurredAt: new Date(data.occurredAt),
       visibleToClient: data.visibleToClient,
       sortOrder,
-      tribunal: data.tribunal ?? null,
-      vara: data.vara ?? null,
     },
   });
   revalidatePath(`${REVALIDATE_LIST}/${processId}`);
@@ -299,8 +303,6 @@ export async function updateProcessStep(formData: FormData) {
     description: formData.get("description") || undefined,
     occurredAt: formData.get("occurredAt"),
     visibleToClient: formData.get("visibleToClient") === "on",
-    tribunal: formData.get("tribunal") || undefined,
-    vara: formData.get("vara") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -312,8 +314,6 @@ export async function updateProcessStep(formData: FormData) {
       description: data.description ?? null,
       occurredAt: new Date(data.occurredAt),
       visibleToClient: data.visibleToClient,
-      tribunal: data.tribunal ?? null,
-      vara: data.vara ?? null,
     },
   });
   revalidatePath(`${REVALIDATE_LIST}/${step.processId}`);

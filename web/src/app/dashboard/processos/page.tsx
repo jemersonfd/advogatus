@@ -55,6 +55,8 @@ export default async function ProcessosPage() {
     phase: p.phase,
     risk: p.risk,
     judgmentValue: p.judgmentValue,
+    tribunal: p.tribunal,
+    vara: p.vara,
   }));
 
   const clientsAndLawyers = await prisma.user.findMany({

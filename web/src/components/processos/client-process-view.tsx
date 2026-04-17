@@ -5,8 +5,6 @@ export type ClientStepItem = {
   occurredAt: string;
   visibleToClient: boolean;
   sortOrder: number;
-  tribunal: string | null;
-  vara: string | null;
 };
 
 export type ClientProcessItem = {
@@ -19,6 +17,8 @@ export type ClientProcessItem = {
   caseValue: number | null;
   phase: string | null;
   legalArea: string | null;
+  tribunal: string | null;
+  vara: string | null;
   steps: ClientStepItem[];
 };
 
@@ -97,6 +97,9 @@ export function ClientProcessView({ processes }: { processes: ClientProcessItem[
               )}
               {proc.legalArea && <span>{LEGAL_AREA_LABELS[proc.legalArea] ?? proc.legalArea}</span>}
               {proc.phase && <span>Fase: {PHASE_LABELS[proc.phase] ?? proc.phase}</span>}
+              {(proc.tribunal || proc.vara) && (
+                <span>{[proc.tribunal, proc.vara].filter(Boolean).join(" · ")}</span>
+              )}
               {proc.caseValue !== null && proc.caseValue !== undefined && (
                 <span>Valor da causa: {fmtBRL(proc.caseValue)}</span>
               )}
