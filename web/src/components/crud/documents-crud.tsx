@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { saveDocumentAction, renameDocumentAction, deleteDocumentAction } from "@/app/actions/documents";
+import { saveDocumentAction, renameDocumentAction } from "@/app/actions/documents";
 
 type Doc = {
   id: string;
@@ -39,8 +38,19 @@ function mimeIcon(mimeType: string): string {
   return "📎";
 }
 
+function mimeLabel(mimeType: string): string {
+  if (!mimeType || mimeType === "application/octet-stream") return "Arquivo";
+  if (mimeType === "application/pdf") return "PDF";
+  if (mimeType.startsWith("image/")) return mimeType.replace("image/", "").toUpperCase();
+  if (mimeType.includes("word") || mimeType.includes("document")) return "Word";
+  if (mimeType.includes("sheet") || mimeType.includes("excel")) return "Excel";
+  if (mimeType.includes("zip")) return "ZIP";
+  if (mimeType.includes("plain")) return "TXT";
+  const ext = mimeType.split("/").pop() ?? mimeType;
+  return ext.toUpperCase().slice(0, 8);
+}
+
 export function DocumentsCrud({ initialDocs, canDelete }: Props) {
-  const router = useRouter();
   const [docs, setDocs] = useState<Doc[]>(initialDocs);
   const [isPending, startTransition] = useTransition();
 
@@ -83,7 +93,7 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
       });
       if (!putRes.ok) throw new Error("Falha ao enviar arquivo para o storage.");
 
-      await saveDocumentAction({
+      const newDoc = await saveDocumentAction({
         name: file.name,
         objectKey,
         fileUrl: fileUrl ?? "",
@@ -91,7 +101,7 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
         size: file.size,
       });
 
-      router.refresh();
+      setDocs((prev) => [newDoc, ...prev]);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Erro ao fazer upload.");
     } finally {
@@ -149,7 +159,7 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
     setDeleteError(null);
     startTransition(async () => {
       try {
-        const res = await fetch(`/api/documents/${id}`, { method: "DELETE" });
+        const res = await fetch(`/api/documents/${id}/object`, { method: "DELETE" });
         if (!res.ok) {
           const data = await res.json();
           throw new Error(data.error ?? "Erro ao excluir.");
@@ -196,9 +206,10 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800/50">
                 <th className="px-4 py-3 text-left font-semibold text-slate-600 dark:text-zinc-300">Documento</th>
+                <th className="hidden px-4 py-3 text-left font-semibold text-slate-600 dark:text-zinc-300 sm:table-cell">Tipo</th>
                 <th className="hidden px-4 py-3 text-left font-semibold text-slate-600 dark:text-zinc-300 md:table-cell">Enviado por</th>
-                <th className="hidden px-4 py-3 text-left font-semibold text-slate-600 dark:text-zinc-300 sm:table-cell">Tamanho</th>
-                <th className="hidden px-4 py-3 text-left font-semibold text-slate-600 dark:text-zinc-300 sm:table-cell">Data</th>
+                <th className="hidden px-4 py-3 text-left font-semibold text-slate-600 dark:text-zinc-300 lg:table-cell">Tamanho</th>
+                <th className="hidden px-4 py-3 text-left font-semibold text-slate-600 dark:text-zinc-300 lg:table-cell">Data</th>
                 <th className="px-4 py-3 text-right font-semibold text-slate-600 dark:text-zinc-300">Ações</th>
               </tr>
             </thead>
@@ -235,13 +246,18 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
                       </div>
                     )}
                   </td>
+                  <td className="hidden px-4 py-3 sm:table-cell">
+                    <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-zinc-700 dark:text-zinc-300">
+                      {mimeLabel(doc.mimeType)}
+                    </span>
+                  </td>
                   <td className="hidden px-4 py-3 text-slate-500 dark:text-zinc-400 md:table-cell">
                     {doc.uploadedBy?.name ?? "—"}
                   </td>
-                  <td className="hidden px-4 py-3 text-slate-500 dark:text-zinc-400 sm:table-cell">
+                  <td className="hidden px-4 py-3 text-slate-500 dark:text-zinc-400 lg:table-cell">
                     {formatBytes(doc.size)}
                   </td>
-                  <td className="hidden px-4 py-3 text-slate-500 dark:text-zinc-400 sm:table-cell">
+                  <td className="hidden px-4 py-3 text-slate-500 dark:text-zinc-400 lg:table-cell">
                     {formatDate(doc.createdAt)}
                   </td>
                   <td className="px-4 py-3">

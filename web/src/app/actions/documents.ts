@@ -27,7 +27,7 @@ export async function saveDocumentAction(data: {
   const user = await getSessionUser();
   if (!user.companyId) throw new Error("Sem empresa vinculada.");
 
-  await prisma.document.create({
+  const doc = await prisma.document.create({
     data: {
       name: data.name,
       objectKey: data.objectKey,
@@ -37,9 +37,18 @@ export async function saveDocumentAction(data: {
       companyId: user.companyId,
       uploadedById: user.id,
     },
+    select: {
+      id: true,
+      name: true,
+      mimeType: true,
+      size: true,
+      createdAt: true,
+      uploadedBy: { select: { name: true } },
+    },
   });
 
   revalidatePath("/dashboard/documentos");
+  return doc;
 }
 
 export async function renameDocumentAction(id: string, name: string) {
