@@ -49,8 +49,21 @@ async function validateProcessFKs(
 
 function parseMoney(raw: FormDataEntryValue | null): number | null {
   if (!raw) return null;
-  const val = String(raw).replace(/[^\d,\.]/g, "").replace(",", ".");
-  const num = parseFloat(val);
+  const s = String(raw).trim();
+  if (!s) return null;
+  // Strip currency symbols / spaces, keep digits, commas, dots
+  const cleaned = s.replace(/[^\d,.]/g, "");
+  const commaIdx = cleaned.lastIndexOf(",");
+  const dotIdx = cleaned.lastIndexOf(".");
+  let normalized: string;
+  if (commaIdx > dotIdx) {
+    // pt-BR format: "1.234,56" or "1234,56" — dots are thousands separators
+    normalized = cleaned.replace(/\./g, "").replace(",", ".");
+  } else {
+    // en-US format or plain integer: "1,234.56" or "1234.56"
+    normalized = cleaned.replace(/,/g, "");
+  }
+  const num = parseFloat(normalized);
   return isNaN(num) ? null : num;
 }
 

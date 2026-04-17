@@ -389,8 +389,6 @@ export function ProcessesList({
 
 /* ── Party picker (Autor / Réu) ── */
 
-type PartyState = { mode: "CLIENT" | "MANUAL"; name: string; document: string };
-
 function PartyPicker({
   nameField,
   documentField,
