@@ -23,15 +23,16 @@ model Company {
   city         String
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
-  users        User[]
-  processes    Process[]
-  deadlines    Deadline[]
-  events       CalendarEvent[]
-  emailConfig  EmailConfig?
-  tasks        Task[]
-  contacts     Contact[]
-  documents    Document[]
-  rooms        Room[]
+  users          User[]
+  processes      Process[]
+  deadlines      Deadline[]
+  events         CalendarEvent[]
+  emailConfig    EmailConfig?
+  tasks          Task[]
+  contacts       Contact[]
+  documents      Document[]
+  rooms          Room[]
+  kanbanColumns  KanbanColumn[]
 }
 
 /// Contato avulso vinculado ao escritório (não é usuário do sistema)
@@ -233,6 +234,25 @@ model Room {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([companyId])
+}
+
+/// Configuração de exibição de coluna do Kanban por empresa.
+/// status: PLANNED | READY | IN_PROGRESS | IN_REVIEW | DONE
+model KanbanColumn {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Status da coluna (PLANNED | READY | IN_PROGRESS | IN_REVIEW | DONE)
+  status    String
+  /// Rótulo personalizado exibido no board
+  label     String
+  /// Se true, a coluna é ocultada no board desta empresa
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, status])
   @@index([companyId])
 }
 

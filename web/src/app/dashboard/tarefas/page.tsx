@@ -1,10 +1,19 @@
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
-import { KanbanBoard, TaskItem } from "@/components/kanban/kanban-board";
+import { KanbanBoard, TaskItem, ColumnSetting } from "@/components/kanban/kanban-board";
 import { AdminCompanySelector } from "@/components/kanban/admin-company-selector";
 import { SharePanel } from "@/components/kanban/share-panel";
 import { redirect } from "next/navigation";
+
+async function fetchColumnSettings(companyId: string): Promise<ColumnSetting[]> {
+  const rows = await prisma.kanbanColumn.findMany({ where: { companyId } });
+  return rows.map((r) => ({
+    status: r.status as ColumnSetting["status"],
+    label: r.label,
+    hidden: r.hidden,
+  }));
+}
 
 export default async function TarefasPage({
   searchParams,
@@ -37,7 +46,7 @@ export default async function TarefasPage({
     const active = requested ?? companies[0];
     companyId = active.id;
 
-    const [company, members, rawTasks] = await Promise.all([
+    const [company, members, rawTasks, columnSettings] = await Promise.all([
       prisma.company.findUnique({ where: { id: active.id }, select: { shareToken: true } }),
       prisma.user.findMany({
         where: { companyId: active.id, role: { not: ROLES.CLIENT } },
@@ -49,6 +58,7 @@ export default async function TarefasPage({
         include: { assignees: { include: { user: { select: { id: true, name: true } } } } },
         orderBy: { sortOrder: "asc" },
       }),
+      fetchColumnSettings(active.id),
     ]);
 
     const tasks: TaskItem[] = rawTasks.map((t) => ({
@@ -72,6 +82,7 @@ export default async function TarefasPage({
           tasks={tasks}
           canEdit={canEdit}
           currentUserId={userId}
+          columnSettings={columnSettings}
         />
       </div>
     );
@@ -86,7 +97,7 @@ export default async function TarefasPage({
     );
   }
 
-  const [company, members, rawTasks] = await Promise.all([
+  const [company, members, rawTasks, columnSettings] = await Promise.all([
     prisma.company.findUnique({ where: { id: companyId }, select: { shareToken: true } }),
     prisma.user.findMany({
       where: { companyId, role: { not: ROLES.CLIENT } },
@@ -98,6 +109,7 @@ export default async function TarefasPage({
       include: { assignees: { include: { user: { select: { id: true, name: true } } } } },
       orderBy: { sortOrder: "asc" },
     }),
+    fetchColumnSettings(companyId),
   ]);
 
   const tasks: TaskItem[] = rawTasks.map((t) => ({
@@ -122,6 +134,7 @@ export default async function TarefasPage({
         tasks={tasks}
         canEdit={canEdit}
         currentUserId={userId}
+        columnSettings={columnSettings}
       />
     </div>
   );

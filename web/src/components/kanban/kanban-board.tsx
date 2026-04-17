@@ -3,6 +3,7 @@
 import { createTask, deleteTask, reorderTask, updateTask } from "@/app/actions/tasks";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import { KanbanColumnsModal } from "@/components/kanban/kanban-columns-modal";
 import { useRouter } from "next/navigation";
 import { Fragment, useRef, useState } from "react";
 
@@ -24,23 +25,35 @@ export type TaskItem = {
 
 export type Member = { id: string; name: string };
 
+export type ColumnSetting = {
+  status: TaskStatus;
+  label: string;
+  hidden: boolean;
+};
+
 /* ─── Constants ───────────────────────────────────────────────── */
 
-const COLUMNS: { key: TaskStatus; label: string; color: string }[] = [
-  { key: "PLANNED",     label: "Planejadas",            color: "bg-slate-100 text-slate-600" },
-  { key: "READY",       label: "Prontas",               color: "bg-blue-50 text-blue-700" },
-  { key: "IN_PROGRESS", label: "Em execução",           color: "bg-amber-50 text-amber-700" },
-  { key: "IN_REVIEW",   label: "Em revisão",            color: "bg-purple-50 text-purple-700" },
-  { key: "DONE",        label: "Finalizada",            color: "bg-emerald-50 text-emerald-700" },
+export const DEFAULT_COLUMNS: { key: TaskStatus; label: string; color: string }[] = [
+  { key: "PLANNED",     label: "Planejadas",   color: "bg-slate-100 text-slate-600" },
+  { key: "READY",       label: "Prontas",      color: "bg-blue-50 text-blue-700" },
+  { key: "IN_PROGRESS", label: "Em execução",  color: "bg-amber-50 text-amber-700" },
+  { key: "IN_REVIEW",   label: "Em revisão",   color: "bg-purple-50 text-purple-700" },
+  { key: "DONE",        label: "Finalizada",   color: "bg-emerald-50 text-emerald-700" },
 ];
 
-const COLUMNS_FULL_LABELS: Record<TaskStatus, string> = {
-  PLANNED:     "Planejadas",
-  READY:       "Prontas para execução",
-  IN_PROGRESS: "Em execução",
-  IN_REVIEW:   "Em revisão",
-  DONE:        "Finalizada",
-};
+function buildActiveColumns(settings?: ColumnSetting[]) {
+  if (!settings || settings.length === 0) return DEFAULT_COLUMNS;
+  return DEFAULT_COLUMNS
+    .map((col) => {
+      const s = settings.find((x) => x.status === col.key);
+      if (!s) return col;
+      return { ...col, label: s.label || col.label };
+    })
+    .filter((col) => {
+      const s = settings.find((x) => x.status === col.key);
+      return !s?.hidden;
+    });
+}
 
 const PRIORITY_BADGE: Record<TaskPriority, { label: string; cls: string }> = {
   LOW:    { label: "Baixa",  cls: "bg-slate-100 text-slate-500" },
@@ -82,6 +95,7 @@ export function KanbanBoard({
   canEdit,
   currentUserId,
   readOnly = false,
+  columnSettings,
 }: {
   companyId: string;
   members: Member[];
@@ -89,7 +103,9 @@ export function KanbanBoard({
   canEdit: boolean;
   currentUserId: string;
   readOnly?: boolean;
+  columnSettings?: ColumnSetting[];
 }) {
+  const activeColumns = buildActiveColumns(columnSettings);
   const router = useRouter();
   const [openCreate, setOpenCreate] = useState(false);
   const [createInColumn, setCreateInColumn] = useState<TaskStatus | null>(null);
@@ -100,7 +116,10 @@ export function KanbanBoard({
   const [dropTarget, setDropTarget] = useState<DropTarget>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
-  const [mobileCol, setMobileCol] = useState<TaskStatus>("PLANNED");
+  const [mobileCol, setMobileCol] = useState<TaskStatus>(
+    activeColumns[0]?.key ?? "PLANNED"
+  );
+  const [openColSettings, setOpenColSettings] = useState(false);
   const draggingId = useRef<string | null>(null);
 
   function openCreateModal(colStatus?: TaskStatus) {
@@ -199,6 +218,16 @@ export function KanbanBoard({
           {isAdmin && (
             <button
               type="button"
+              onClick={() => setOpenColSettings(true)}
+              title="Configurar colunas"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 shadow-sm transition hover:border-brand/40 hover:text-brand"
+            >
+              <GearIcon />
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
               onClick={() => openCreateModal()}
               className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
             >
@@ -260,7 +289,7 @@ export function KanbanBoard({
       <div className="md:hidden">
         {/* Column tabs */}
         <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3 py-3 [-webkit-overflow-scrolling:touch]">
-          {COLUMNS.map((col) => {
+          {activeColumns.map((col) => {
             const count = tasks.filter((t) => t.status === col.key).length;
             const isActive = mobileCol === col.key;
             return (
@@ -300,7 +329,7 @@ export function KanbanBoard({
               onDragStart={() => {}}
               onDragEnd={() => {}}
               onStatusChange={(newStatus) => handleStatusChange(task.id, newStatus)}
-              columns={COLUMNS}
+              columns={activeColumns}
               mobileView
             />
           ))}
@@ -311,7 +340,7 @@ export function KanbanBoard({
               className="mt-1 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-3 text-xs font-semibold text-slate-400 transition hover:border-brand/40 hover:text-brand"
             >
               <PlusIcon />
-              Nova atividade &mdash; {COLUMNS_FULL_LABELS[mobileCol]}
+              Nova atividade &mdash; {activeColumns.find((c) => c.key === mobileCol)?.label ?? mobileCol}
             </button>
           )}
         </div>
@@ -320,7 +349,7 @@ export function KanbanBoard({
       {/* ── Desktop kanban board (md+) ── */}
       <div className="hidden overflow-x-auto p-4 [-webkit-overflow-scrolling:touch] md:block">
         <div className="flex min-w-max gap-4">
-          {COLUMNS.map((col) => {
+          {activeColumns.map((col) => {
             const colTasks = tasks.filter((t) => t.status === col.key);
             const isOver = dragOverCol === col.key;
             return (
@@ -343,7 +372,7 @@ export function KanbanBoard({
                 <div className="flex items-center justify-between rounded-t-xl px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${col.color}`}>
-                      {COLUMNS_FULL_LABELS[col.key]}
+                      {col.label}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -353,7 +382,7 @@ export function KanbanBoard({
                     {isAdmin && (
                       <button
                         type="button"
-                        title={`Nova atividade em "${COLUMNS_FULL_LABELS[col.key]}"`}
+                        title={`Nova atividade em "${col.label}"`}
                         onClick={() => openCreateModal(col.key)}
                         className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm ring-1 ring-slate-200 transition hover:bg-brand hover:text-white hover:ring-brand"
                       >
@@ -416,7 +445,7 @@ export function KanbanBoard({
                             onDragStart={() => onDragStart(task.id)}
                             onDragEnd={onDragEnd}
                             onStatusChange={(newStatus) => handleStatusChange(task.id, newStatus)}
-                            columns={COLUMNS}
+                            columns={activeColumns}
                           />
                         </div>
                         {showAfter && (
@@ -436,7 +465,7 @@ export function KanbanBoard({
       <AppModal
         open={openCreate}
         onClose={closeCreateModal}
-        title={createInColumn ? `Nova atividade — ${COLUMNS_FULL_LABELS[createInColumn]}` : "Nova atividade"}
+        title={createInColumn ? `Nova atividade — ${activeColumns.find((c) => c.key === createInColumn)?.label ?? createInColumn}` : "Nova atividade"}
       >
         <TaskForm
           companyId={companyId}
@@ -474,6 +503,17 @@ export function KanbanBoard({
           router.refresh();
         }}
       />
+
+      <KanbanColumnsModal
+        open={openColSettings}
+        onClose={() => setOpenColSettings(false)}
+        companyId={companyId}
+        columnSettings={columnSettings ?? []}
+        taskCounts={Object.fromEntries(
+          DEFAULT_COLUMNS.map((c) => [c.key, initialTasks.filter((t) => t.status === c.key).length])
+        )}
+        onSaved={() => { setOpenColSettings(false); router.refresh(); }}
+      />
     </section>
   );
 }
@@ -500,7 +540,7 @@ function TaskCard({
   onDragStart: () => void;
   onDragEnd: () => void;
   onStatusChange: (s: TaskStatus) => void;
-  columns: typeof COLUMNS;
+  columns: typeof DEFAULT_COLUMNS;
   mobileView?: boolean;
 }) {
   const [showMove, setShowMove] = useState(false);
@@ -546,7 +586,7 @@ function TaskCard({
                           className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                           onClick={() => { setShowMove(false); onStatusChange(c.key); }}
                         >
-                          <span className={`rounded px-1.5 py-0.5 ${c.color}`}>{COLUMNS_FULL_LABELS[c.key]}</span>
+                          <span className={`rounded px-1.5 py-0.5 ${c.color}`}>{c.label}</span>
                         </button>
                       ))}
                   </div>
@@ -756,6 +796,15 @@ const inputCls =
 const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500";
 
 /* ─── Icons ───────────────────────────────────────────────────── */
+
+function GearIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+    </svg>
+  );
+}
 
 function PlusIcon() {
   return (
