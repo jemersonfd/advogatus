@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition } from "react";
 import { saveKanbanColumnsAction } from "@/app/actions/kanban-columns";
 import { DEFAULT_COLUMNS, TaskStatus, ColumnSetting } from "@/components/kanban/kanban-types";
 
@@ -26,14 +26,12 @@ function buildLocal(columnSettings: ColumnSetting[]): LocalCol[] {
 }
 
 export function KanbanColumnsModal({
-  open,
   onClose,
   companyId,
   columnSettings,
   taskCounts,
   onSaved,
 }: {
-  open: boolean;
   onClose: () => void;
   companyId: string;
   columnSettings: ColumnSetting[];
@@ -43,15 +41,6 @@ export function KanbanColumnsModal({
   const [cols, setCols] = useState<LocalCol[]>(() => buildLocal(columnSettings));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-
-  useEffect(() => {
-    if (open) {
-      setCols(buildLocal(columnSettings));
-      setError(null);
-    }
-  }, [open, companyId]);
-
-  if (!open) return null;
 
   const visibleCount = cols.filter((c) => !c.hidden).length;
 

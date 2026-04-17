@@ -5,7 +5,7 @@ import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { KanbanColumnsModal } from "@/components/kanban/kanban-columns-modal";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 
 import type { TaskStatus, TaskPriority, ColumnSetting } from "@/components/kanban/kanban-types";
 import { DEFAULT_COLUMNS } from "@/components/kanban/kanban-types";
@@ -106,11 +106,9 @@ export function KanbanBoard({
   const [openColSettings, setOpenColSettings] = useState(false);
   const draggingId = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (activeColumns.length > 0 && !activeColumns.some((c) => c.key === mobileCol)) {
-      setMobileCol(activeColumns[0].key);
-    }
-  }, [columnSettings]);
+  const effectiveMobileCol: TaskStatus = activeColumns.some((c) => c.key === mobileCol)
+    ? mobileCol
+    : (activeColumns[0]?.key ?? ("PLANNED" as TaskStatus));
 
   function openCreateModal(colStatus?: TaskStatus) {
     setCreateInColumn(colStatus ?? null);
@@ -192,7 +190,7 @@ export function KanbanBoard({
   }
 
   const isAdmin = canEdit && !readOnly;
-  const mobileColTasks = tasks.filter((t) => t.status === mobileCol);
+  const mobileColTasks = tasks.filter((t) => t.status === effectiveMobileCol);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -281,7 +279,7 @@ export function KanbanBoard({
         <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3 py-3 [-webkit-overflow-scrolling:touch]">
           {activeColumns.map((col) => {
             const count = tasks.filter((t) => t.status === col.key).length;
-            const isActive = mobileCol === col.key;
+            const isActive = effectiveMobileCol === col.key;
             return (
               <button
                 key={col.key}
@@ -326,11 +324,11 @@ export function KanbanBoard({
           {isAdmin && (
             <button
               type="button"
-              onClick={() => openCreateModal(mobileCol)}
+              onClick={() => openCreateModal(effectiveMobileCol)}
               className="mt-1 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-3 text-xs font-semibold text-slate-400 transition hover:border-brand/40 hover:text-brand"
             >
               <PlusIcon />
-              Nova atividade &mdash; {activeColumns.find((c) => c.key === mobileCol)?.label ?? mobileCol}
+              Nova atividade &mdash; {activeColumns.find((c) => c.key === effectiveMobileCol)?.label ?? effectiveMobileCol}
             </button>
           )}
         </div>
@@ -494,17 +492,18 @@ export function KanbanBoard({
         }}
       />
 
-      <KanbanColumnsModal
-        key={companyId}
-        open={openColSettings}
-        onClose={() => setOpenColSettings(false)}
-        companyId={companyId}
-        columnSettings={columnSettings ?? []}
-        taskCounts={Object.fromEntries(
-          DEFAULT_COLUMNS.map((c) => [c.key, initialTasks.filter((t) => t.status === c.key).length])
-        )}
-        onSaved={() => { setOpenColSettings(false); router.refresh(); }}
-      />
+      {openColSettings && (
+        <KanbanColumnsModal
+          key={companyId}
+          onClose={() => setOpenColSettings(false)}
+          companyId={companyId}
+          columnSettings={columnSettings ?? []}
+          taskCounts={Object.fromEntries(
+            DEFAULT_COLUMNS.map((c) => [c.key, initialTasks.filter((t) => t.status === c.key).length])
+          )}
+          onSaved={() => { setOpenColSettings(false); router.refresh(); }}
+        />
+      )}
     </section>
   );
 }
