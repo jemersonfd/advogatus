@@ -15,9 +15,10 @@ type Props = {
     prev: EmailConfigState | undefined,
     formData: FormData
   ) => Promise<EmailConfigState>;
+  canSelectCompany?: boolean;
 };
 
-export function EmailConfigForm({ companies, selectedCompanyId, initial, saveAction }: Props) {
+export function EmailConfigForm({ companies, selectedCompanyId, initial, saveAction, canSelectCompany = true }: Props) {
   const router = useRouter();
   const [provider, setProvider] = useState(initial?.provider ?? "SMTP");
   const [state, formAction, pending] = useActionState(saveAction, undefined as EmailConfigState | undefined);
@@ -27,23 +28,31 @@ export function EmailConfigForm({ companies, selectedCompanyId, initial, saveAct
     router.push(`/dashboard/configuracoes/email?companyId=${id}`);
   }
 
+  const currentCompany = companies.find((c) => c.id === selectedCompanyId);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <label className="block text-sm font-medium text-slate-900 dark:text-white mb-1">
           Empresa
         </label>
-        <select
-          value={selectedCompanyId ?? ""}
-          onChange={handleCompanyChange}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
-        >
-          {companies.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        {canSelectCompany ? (
+          <select
+            value={selectedCompanyId ?? ""}
+            onChange={handleCompanyChange}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+          >
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-zinc-100">
+            {currentCompany?.name ?? "—"}
+          </p>
+        )}
       </div>
 
       {selectedCompanyId && (

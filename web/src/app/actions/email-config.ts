@@ -1,9 +1,22 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-helpers";
+import { auth } from "@/auth";
+import { ROLES } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+
+type SessionUser = { id: string; role: string; companyId?: string | null };
+
+async function requireEmailAccess(): Promise<SessionUser> {
+  const session = await auth();
+  if (!session?.user) throw new Error("Não autenticado.");
+  const user = session.user as SessionUser;
+  if (user.role !== ROLES.ADMIN && user.role !== ROLES.MANAGER) {
+    throw new Error("Sem permissão.");
+  }
+  return user;
+}
 
 const emailConfigSchema = z.discriminatedUnion("provider", [
   z.object({
@@ -30,14 +43,19 @@ export async function saveEmailConfig(
   _prev: EmailConfigState | undefined,
   formData: FormData
 ): Promise<EmailConfigState> {
-  await requireAdmin();
+  const user = await requireEmailAccess();
 
-  const companyId = String(formData.get("companyId") ?? "").trim();
-  if (!companyId) return { error: "Selecione uma empresa." };
+  const rawCompanyId = String(formData.get("companyId") ?? "").trim();
+  if (!rawCompanyId) return { error: "Selecione uma empresa." };
 
-  const company = await prisma.company.findUnique({ where: { id: companyId } });
+  if (user.role === ROLES.MANAGER && rawCompanyId !== user.companyId) {
+    return { error: "Sem permissão para essa empresa." };
+  }
+
+  const company = await prisma.company.findUnique({ where: { id: rawCompanyId } });
   if (!company) return { error: "Empresa não encontrada." };
 
+  const companyId = rawCompanyId;
   const provider = formData.get("provider") as string;
 
   let parsed: z.infer<typeof emailConfigSchema>;

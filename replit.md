@@ -96,6 +96,8 @@ web/
 - **Quadro Kanban** — Task + TaskAssignee models, 5 colunas fixas (PLANNED→READY→IN_PROGRESS→IN_REVIEW→DONE), drag-and-drop HTML5, filtro por responsável, permissões por role
 - **Página de login por slug** — cada Company pode ter `slug String? @unique`; a rota dinâmica `web/src/app/[slug]/page.tsx` renderiza uma página de login branded
 - **Módulo de Documentos** — model `Document` (id, name, objectKey, mimeType, size, companyId, uploadedById); upload via presigned URL para Replit Object Storage (sidecar GCS); download via URL assinada; renomear (inline); excluir (soft confirm + remoção do bucket). Visível para MANAGER/USER/CLIENT (ADMIN plataforma não tem empresa). `web/src/lib/object-storage.ts` adapta o blueprint Express para Next.js App Router.
+- **Módulo de Salas** — model `Room` (id, name, companyId); CRUD completo (criar/editar/excluir inline); visível para MANAGER/ADMIN/USER; page em `/dashboard/salas`.
+- **E-mail para MANAGER** — configuração de SMTP/Gmail OAuth2 agora acessível para MANAGER (restrita à própria empresa); ADMIN continua vendo seletor de empresa; `EmailConfigForm` aceita prop `canSelectCompany`; acesso movido de `isAdmin` para `canCustomizeTheme`.
 
 ## Contas demo (senha: `senha123`)
 

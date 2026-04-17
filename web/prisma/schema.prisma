@@ -31,6 +31,7 @@ model Company {
   tasks        Task[]
   contacts     Contact[]
   documents    Document[]
+  rooms        Room[]
 }
 
 /// Contato avulso vinculado ao escritório (não é usuário do sistema)
@@ -221,6 +222,18 @@ model TaskAssignee {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([taskId, userId])
+}
+
+/// Sala de reunião/audiência vinculada a um escritório.
+model Room {
+  id        String   @id @default(cuid())
+  name      String
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId])
 }
 
 /// Documento armazenado no object storage, vinculado a um escritório.
