@@ -5,7 +5,7 @@ import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { KanbanColumnsModal } from "@/components/kanban/kanban-columns-modal";
 import { useRouter } from "next/navigation";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 /* ─── Types ───────────────────────────────────────────────────── */
 
@@ -121,6 +121,12 @@ export function KanbanBoard({
   );
   const [openColSettings, setOpenColSettings] = useState(false);
   const draggingId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (activeColumns.length > 0 && !activeColumns.some((c) => c.key === mobileCol)) {
+      setMobileCol(activeColumns[0].key);
+    }
+  }, [columnSettings]);
 
   function openCreateModal(colStatus?: TaskStatus) {
     setCreateInColumn(colStatus ?? null);
