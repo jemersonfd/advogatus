@@ -30,6 +30,7 @@ model Company {
   emailConfig  EmailConfig?
   tasks        Task[]
   contacts     Contact[]
+  documents    Document[]
 }
 
 /// Contato avulso vinculado ao escritório (não é usuário do sistema)
@@ -72,6 +73,7 @@ model User {
   taskAssignments     TaskAssignee[]
   processesAsClient   Process[]       @relation("ProcessClient")
   processAssignments  ProcessAssignee[]
+  documents           Document[]
 }
 
 model CalendarEvent {
@@ -219,4 +221,25 @@ model TaskAssignee {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([taskId, userId])
+}
+
+/// Documento armazenado no object storage, vinculado a um escritório.
+model Document {
+  id           String   @id @default(cuid())
+  /// Nome amigável exibido ao usuário (pode ser renomeado)
+  name         String
+  /// Chave do objeto no bucket (ex: /replit-objstore-.../uploads/uuid)
+  objectKey    String
+  /// Tipo MIME original do arquivo
+  mimeType     String   @default("application/octet-stream")
+  /// Tamanho em bytes
+  size         Int      @default(0)
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([companyId, createdAt])
 }

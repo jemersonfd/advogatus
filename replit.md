@@ -76,12 +76,13 @@ web/
     seed.ts             # Seed com contas demo
   src/
     app/
-      actions/          # Server actions (auth, users, clients, agenda, tasks)
+      actions/          # Server actions (auth, users, clients, agenda, tasks, documents)
       dashboard/        # Páginas protegidas
         tarefas/        # Quadro Kanban de tarefas
+        documentos/     # Módulo de documentos (upload, download, rename, delete)
     components/
       agenda/           # office-agenda.tsx — componente principal da agenda
-      crud/             # users-crud.tsx, clients-crud.tsx
+      crud/             # users-crud.tsx, clients-crud.tsx, documents-crud.tsx
       dashboard/        # dashboard-shell.tsx (sidebar + layout)
       kanban/           # kanban-board.tsx — quadro Kanban de tarefas
     auth.ts             # Configuração NextAuth
@@ -93,7 +94,8 @@ web/
 
 - **Agenda compartilhada** — CalendarEvent model, views Dia/Semana/Mês, drag-and-drop
 - **Quadro Kanban** — Task + TaskAssignee models, 5 colunas fixas (PLANNED→READY→IN_PROGRESS→IN_REVIEW→DONE), drag-and-drop HTML5, filtro por responsável, permissões por role
-- **Página de login por slug** — cada Company pode ter `slug String? @unique`; a rota dinâmica `web/src/app/[slug]/page.tsx` renderiza uma página de login branded (gradiente navy, iniciais, nome, cidade/estado). Slugs reservados (login, dashboard, api, etc.) são bloqueados na validação da server action.
+- **Página de login por slug** — cada Company pode ter `slug String? @unique`; a rota dinâmica `web/src/app/[slug]/page.tsx` renderiza uma página de login branded
+- **Módulo de Documentos** — model `Document` (id, name, objectKey, mimeType, size, companyId, uploadedById); upload via presigned URL para Replit Object Storage (sidecar GCS); download via URL assinada; renomear (inline); excluir (soft confirm + remoção do bucket). Visível para MANAGER/USER/CLIENT (ADMIN plataforma não tem empresa). `web/src/lib/object-storage.ts` adapta o blueprint Express para Next.js App Router.
 
 ## Contas demo (senha: `senha123`)
 

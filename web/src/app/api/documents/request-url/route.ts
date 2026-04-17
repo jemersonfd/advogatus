@@ -1,0 +1,34 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { createPresignedUploadUrl } from "@/lib/object-storage";
+
+export async function POST(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user) {
+    return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  }
+
+  const companyId = (session.user as { companyId?: string | null }).companyId;
+  if (!companyId) {
+    return NextResponse.json({ error: "Sem empresa vinculada." }, { status: 403 });
+  }
+
+  let body: { name?: string; size?: number; mimeType?: string } = {};
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Body inválido." }, { status: 400 });
+  }
+
+  if (!body.name) {
+    return NextResponse.json({ error: "Campo 'name' obrigatório." }, { status: 400 });
+  }
+
+  try {
+    const { uploadUrl, objectKey } = await createPresignedUploadUrl();
+    return NextResponse.json({ uploadUrl, objectKey });
+  } catch (err) {
+    console.error("[request-url]", err);
+    return NextResponse.json({ error: "Falha ao gerar URL de upload." }, { status: 500 });
+  }
+}

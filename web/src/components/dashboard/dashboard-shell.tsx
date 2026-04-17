@@ -46,6 +46,7 @@ export function DashboardShell({
   const canManageUsers = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
   const canSeeTasks = user.role !== ROLES.CLIENT;
   const canCustomizeTheme = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
+  const canSeeDocuments = user.role !== ROLES.ADMIN;
 
   const gradient = sidebarGradient ?? DEFAULT_GRADIENT;
 
@@ -59,6 +60,7 @@ export function DashboardShell({
     ...(canManageUsers ? [{ href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/contatos", label: "Contatos", icon: ContactsIcon }] : []),
+    ...(canSeeDocuments ? [{ href: "/dashboard/documentos", label: "Documentos", icon: DocumentIcon }] : []),
     ...(isAdmin ? [{ href: "/dashboard/configuracoes/email", label: "E-mail", icon: MailIcon }] : []),
     ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/aparencia", label: "Aparência", icon: PaletteIcon }] : []),
   ];
@@ -346,6 +348,18 @@ function KanbanIcon({ className = "h-4 w-4" }: NavIconProps) {
       <rect x="3" y="3" width="5" height="18" rx="1.5" />
       <rect x="10" y="3" width="5" height="12" rx="1.5" />
       <rect x="17" y="3" width="4" height="8" rx="1.5" />
+    </svg>
+  );
+}
+
+function DocumentIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" y1="13" x2="8" y2="13" />
+      <line x1="16" y1="17" x2="8" y2="17" />
+      <polyline points="10 9 9 9 8 9" />
     </svg>
   );
 }
