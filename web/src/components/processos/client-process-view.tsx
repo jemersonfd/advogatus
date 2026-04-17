@@ -130,11 +130,6 @@ export function ClientProcessView({ processes }: { processes: ClientProcessItem[
                           year: "numeric",
                         })}
                       </p>
-                      {(step.tribunal || step.vara) && (
-                        <p className="mt-1 text-xs text-slate-500">
-                          {[step.tribunal, step.vara].filter(Boolean).join(" · ")}
-                        </p>
-                      )}
                       {step.description && (
                         <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{step.description}</p>
                       )}

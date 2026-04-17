@@ -45,7 +45,7 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
   const [filter, setFilter] = useState<FilterKey>("profissionais");
 
   const filtered = useMemo(() => {
-    if (filter === "profissionais") return users.filter((u) => PROFESSIONAL_ROLES.has(u.role));
+    if (filter === "profissionais") return users.filter((u) => (PROFESSIONAL_ROLES as Set<string>).has(u.role));
     if (filter === "clientes") return users.filter((u) => u.role === ROLES.CLIENT);
     return users;
   }, [users, filter]);

@@ -27,7 +27,7 @@ function parseObjectPath(path: string): { bucketName: string; objectName: string
   return { bucketName: parts[1], objectName: parts.slice(2).join("/") };
 }
 
-export async function createPresignedUploadUrl(): Promise<{ uploadUrl: string; objectKey: string }> {
+export async function createPresignedUploadUrl(): Promise<{ uploadUrl: string; objectKey: string; fileUrl: string }> {
   const privateDir = process.env.PRIVATE_OBJECT_DIR;
   if (!privateDir) throw new Error("PRIVATE_OBJECT_DIR não configurado.");
 
