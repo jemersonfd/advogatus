@@ -25,8 +25,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { uploadUrl, objectKey } = await createPresignedUploadUrl();
-    return NextResponse.json({ uploadUrl, objectKey });
+    const { uploadUrl, objectKey, fileUrl } = await createPresignedUploadUrl();
+    return NextResponse.json({ uploadUrl, objectKey, fileUrl });
   } catch (err) {
     console.error("[request-url]", err);
     return NextResponse.json({ error: "Falha ao gerar URL de upload." }, { status: 500 });

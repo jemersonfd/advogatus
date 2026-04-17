@@ -36,6 +36,7 @@ export async function createPresignedUploadUrl(): Promise<{ uploadUrl: string; o
   const fullPath = `${privateDir}/uploads/${uuid}`;
   const { bucketName, objectName } = parseObjectPath(fullPath);
   const objectKey = `/${bucketName}/${objectName}`;
+  const fileUrl = `https://storage.googleapis.com/${bucketName}/${objectName}`;
 
   const response = await fetch(`${REPLIT_SIDECAR_ENDPOINT}/object-storage/signed-object-url`, {
     method: "POST",
@@ -54,7 +55,7 @@ export async function createPresignedUploadUrl(): Promise<{ uploadUrl: string; o
   }
 
   const { signed_url } = await response.json();
-  return { uploadUrl: signed_url, objectKey };
+  return { uploadUrl: signed_url, objectKey, fileUrl };
 }
 
 export async function createPresignedDownloadUrl(objectKey: string): Promise<string> {

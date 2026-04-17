@@ -31,7 +31,7 @@ export default async function DocumentosPage() {
     },
   });
 
-  const canDelete = role === ROLES.MANAGER || role === ROLES.ADMIN || role === ROLES.USER;
+  const canDelete = true;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">

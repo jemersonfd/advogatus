@@ -230,6 +230,8 @@ model Document {
   name         String
   /// Chave do objeto no bucket (ex: /replit-objstore-.../uploads/uuid)
   objectKey    String
+  /// URL pública/GCS do objeto (referência permanente, sem expiração)
+  fileUrl      String   @default("")
   /// Tipo MIME original do arquivo
   mimeType     String   @default("application/octet-stream")
   /// Tamanho em bytes

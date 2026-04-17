@@ -46,7 +46,7 @@ export function DashboardShell({
   const canManageUsers = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
   const canSeeTasks = user.role !== ROLES.CLIENT;
   const canCustomizeTheme = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
-  const canSeeDocuments = user.role !== ROLES.ADMIN;
+  const canSeeDocuments = true;
 
   const gradient = sidebarGradient ?? DEFAULT_GRADIENT;
 

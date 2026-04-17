@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { saveDocumentAction, renameDocumentAction, deleteDocumentAction } from "@/app/actions/documents";
 
 type Doc = {
@@ -39,6 +40,7 @@ function mimeIcon(mimeType: string): string {
 }
 
 export function DocumentsCrud({ initialDocs, canDelete }: Props) {
+  const router = useRouter();
   const [docs, setDocs] = useState<Doc[]>(initialDocs);
   const [isPending, startTransition] = useTransition();
 
@@ -72,30 +74,24 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
         const data = await res.json();
         throw new Error(data.error ?? "Falha ao obter URL de upload.");
       }
-      const { uploadUrl, objectKey } = await res.json();
+      const { uploadUrl, objectKey, fileUrl } = await res.json();
 
       const putRes = await fetch(uploadUrl, {
         method: "PUT",
         headers: { "Content-Type": file.type || "application/octet-stream" },
         body: file,
       });
-      if (!putRes.ok) throw new Error("Falha ao enviar arquivo.");
+      if (!putRes.ok) throw new Error("Falha ao enviar arquivo para o storage.");
 
-      startTransition(async () => {
-        await saveDocumentAction({
-          name: file.name,
-          objectKey,
-          mimeType: file.type || "application/octet-stream",
-          size: file.size,
-        });
-        const refreshed = await fetch("/api/documents/list").catch(() => null);
-        if (!refreshed?.ok) {
-          window.location.reload();
-          return;
-        }
+      await saveDocumentAction({
+        name: file.name,
+        objectKey,
+        fileUrl: fileUrl ?? "",
+        mimeType: file.type || "application/octet-stream",
+        size: file.size,
       });
 
-      window.location.reload();
+      router.refresh();
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Erro ao fazer upload.");
     } finally {
@@ -134,7 +130,7 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
     setRenameError(null);
   }
 
-  async function confirmRename(id: string) {
+  function confirmRename(id: string) {
     const trimmed = renameValue.trim();
     if (!trimmed) { setRenameError("Nome não pode ser vazio."); return; }
     setRenameError(null);
@@ -149,11 +145,15 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
     });
   }
 
-  async function handleDelete(id: string) {
+  function handleDelete(id: string) {
     setDeleteError(null);
     startTransition(async () => {
       try {
-        await deleteDocumentAction(id);
+        const res = await fetch(`/api/documents/${id}`, { method: "DELETE" });
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.error ?? "Erro ao excluir.");
+        }
         setDocs((prev) => prev.filter((d) => d.id !== id));
         setDeletingId(null);
       } catch (err) {

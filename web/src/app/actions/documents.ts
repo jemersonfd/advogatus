@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteObject } from "@/lib/object-storage";
-import { ROLES } from "@/lib/roles";
 
 type SessionUser = {
   id: string;
@@ -21,6 +20,7 @@ async function getSessionUser(): Promise<SessionUser> {
 export async function saveDocumentAction(data: {
   name: string;
   objectKey: string;
+  fileUrl: string;
   mimeType: string;
   size: number;
 }) {
@@ -31,6 +31,7 @@ export async function saveDocumentAction(data: {
     data: {
       name: data.name,
       objectKey: data.objectKey,
+      fileUrl: data.fileUrl,
       mimeType: data.mimeType,
       size: data.size,
       companyId: user.companyId,
@@ -58,8 +59,6 @@ export async function deleteDocumentAction(id: string) {
 
   const doc = await prisma.document.findUnique({ where: { id } });
   if (!doc || doc.companyId !== user.companyId) throw new Error("Documento não encontrado.");
-
-  if (user.role === ROLES.CLIENT) throw new Error("Sem permissão para excluir.");
 
   try {
     await deleteObject(doc.objectKey);
