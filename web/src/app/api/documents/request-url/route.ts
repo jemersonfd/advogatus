@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { createPresignedUploadUrl } from "@/lib/object-storage";
 
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
+
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user) {
@@ -20,8 +22,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Body inválido." }, { status: 400 });
   }
 
-  if (!body.name) {
+  if (!body.name || typeof body.name !== "string" || !body.name.trim()) {
     return NextResponse.json({ error: "Campo 'name' obrigatório." }, { status: 400 });
+  }
+
+  if (typeof body.size === "number" && body.size > MAX_FILE_SIZE) {
+    return NextResponse.json({ error: "Arquivo muito grande (máximo 100 MB)." }, { status: 413 });
   }
 
   try {
