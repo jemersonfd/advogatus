@@ -389,6 +389,64 @@ export function ProcessesList({
   );
 }
 
+/* ── Searchable single-select list ── */
+
+function SearchableOptionPicker({
+  options,
+  selectedId,
+  onSelect,
+  emptyLabel = "Nenhum",
+}: {
+  options: { id: string; name: string }[];
+  selectedId: string;
+  onSelect: (opt: { id: string; name: string } | null) => void;
+  emptyLabel?: string;
+}) {
+  const [search, setSearch] = useState("");
+
+  const visible = search.trim()
+    ? options.filter((o) => o.name.toLowerCase().includes(search.trim().toLowerCase()))
+    : options;
+
+  return (
+    <div className="mt-1 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+      <div className="relative border-b border-slate-100">
+        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar por nome…"
+          className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none"
+        />
+      </div>
+      <div className="max-h-36 overflow-y-auto divide-y divide-slate-100">
+        <button
+          type="button"
+          onClick={() => onSelect(null)}
+          className={`w-full px-3 py-2.5 text-left text-sm transition hover:bg-white ${!selectedId ? "bg-brand-50 font-semibold text-brand" : "text-slate-400"}`}
+        >
+          {emptyLabel}
+        </button>
+        {visible.length === 0 ? (
+          <p className="px-3 py-2.5 text-xs text-slate-400">Nenhum resultado</p>
+        ) : (
+          visible.map((o) => (
+            <button
+              type="button"
+              key={o.id}
+              onClick={() => onSelect(o)}
+              className={`w-full px-3 py-2.5 text-left text-sm transition hover:bg-white ${selectedId === o.id ? "bg-brand-50 font-semibold text-brand" : "text-slate-800"}`}
+            >
+              {o.name}
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ── Party picker (Autor / Réu) ── */
 
 function PartyPicker({
@@ -409,6 +467,15 @@ function PartyPicker({
   );
   const [name, setName] = useState(initial.name ?? "");
   const [document, setDocument] = useState(initial.document ?? "");
+  const [selectedClientId, setSelectedClientId] = useState(
+    clients.find((c) => c.name === (initial.name ?? ""))?.id ?? ""
+  );
+
+  function handleClientSelect(opt: { id: string; name: string } | null) {
+    setSelectedClientId(opt?.id ?? "");
+    setName(opt?.name ?? "");
+    setDocument("");
+  }
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
@@ -417,7 +484,7 @@ function PartyPicker({
         <div className="ml-auto flex rounded-lg border border-slate-200 bg-white overflow-hidden text-[11px] font-semibold">
           <button
             type="button"
-            onClick={() => { setMode("CLIENT"); setName(""); setDocument(""); }}
+            onClick={() => { setMode("CLIENT"); setName(""); setDocument(""); setSelectedClientId(""); }}
             className={`px-2.5 py-1 transition ${mode === "CLIENT" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
           >
             Cliente
@@ -433,18 +500,16 @@ function PartyPicker({
       </div>
 
       {mode === "CLIENT" ? (
-        <select
-          className={inputCls}
-          value={clients.find((c) => c.name === name)?.id ?? ""}
-          onChange={(e) => {
-            const client = clients.find((c) => c.id === e.target.value);
-            setName(client?.name ?? "");
-            setDocument("");
-          }}
-        >
-          <option value="">Nenhum</option>
-          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        clients.length === 0 ? (
+          <p className="text-xs text-slate-400 px-1">Nenhum cliente disponível</p>
+        ) : (
+          <SearchableOptionPicker
+            options={clients}
+            selectedId={selectedClientId}
+            onSelect={handleClientSelect}
+            emptyLabel="Nenhum"
+          />
+        )
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <input
@@ -572,6 +637,7 @@ function ProcessForm({
   const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>(
     process?.assignees.map((a) => a.id) ?? []
   );
+  const [selectedClientId, setSelectedClientId] = useState(process?.clientId ?? "");
   const [phase, setPhase] = useState(process?.phase ?? "");
 
   const filteredClients = canSelectCompany && selectedCompanyId
@@ -584,6 +650,7 @@ function ProcessForm({
   function handleCompanyChange(id: string) {
     setSelectedCompanyId(id);
     setSelectedAssigneeIds([]);
+    setSelectedClientId("");
   }
 
   const showJudgment = JUDGMENT_PHASES.includes(phase);
@@ -647,10 +714,13 @@ function ProcessForm({
       <SectionDivider title="Vínculo" />
       <div>
         <label className={labelCls}>Cliente vinculado (opcional)</label>
-        <select name="clientId" defaultValue={process?.clientId ?? ""} className={inputCls}>
-          <option value="">Nenhum</option>
-          {filteredClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        <SearchableOptionPicker
+          options={filteredClients}
+          selectedId={selectedClientId}
+          onSelect={(opt) => setSelectedClientId(opt?.id ?? "")}
+          emptyLabel="Nenhum"
+        />
+        <input type="hidden" name="clientId" value={selectedClientId} />
         {canSelectCompany && !selectedCompanyId && (
           <p className="mt-1 text-[11px] text-slate-400">Selecione um escritório para filtrar</p>
         )}
