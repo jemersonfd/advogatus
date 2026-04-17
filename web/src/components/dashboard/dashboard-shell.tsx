@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ROLES } from "@/lib/roles";
 import { signOutAction } from "@/app/actions/signout";
 
@@ -53,6 +53,12 @@ export function DashboardShell({
 
   const gradient = sidebarGradient ?? DEFAULT_GRADIENT;
 
+  const configGroupActive = CONFIG_ROUTES.some((r) => pathname.startsWith(r));
+
+  useEffect(() => {
+    if (configGroupActive) setConfigOpen(true);
+  }, [configGroupActive]);
+
   const nav = [
     { href: "/dashboard", label: "Visão geral", icon: HomeIcon },
     { href: "/dashboard/agenda", label: "Agenda", icon: CalendarIcon },
@@ -73,7 +79,6 @@ export function DashboardShell({
   ];
 
   const showConfigGroup = configSubItems.length > 0;
-  const configGroupActive = CONFIG_ROUTES.some((r) => pathname.startsWith(r));
 
   const sidebarWidth = collapsed ? "w-[68px]" : "w-60";
   const initials = (user.name ?? "?")
@@ -164,6 +169,7 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={handleConfigClick}
+                aria-expanded={configOpen}
                 title={collapsed ? "Configurações" : undefined}
                 className={`group relative flex w-full items-center rounded-xl py-2.5 text-sm font-medium transition-all ${
                   collapsed ? "justify-center px-2" : "gap-3 px-3"
