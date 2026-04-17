@@ -4,17 +4,13 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
+import type { ColumnSetting } from "@/components/kanban/kanban-types";
+
+export type { ColumnSetting };
 
 type SessionUser = { id: string; role: string; companyId?: string | null };
 
 const ALL_STATUSES = ["PLANNED", "READY", "IN_PROGRESS", "IN_REVIEW", "DONE"] as const;
-type KanbanStatus = (typeof ALL_STATUSES)[number];
-
-export type ColumnSetting = {
-  status: KanbanStatus;
-  label: string;
-  hidden: boolean;
-};
 
 async function getAuthorizedUser(): Promise<SessionUser> {
   const session = await auth();
@@ -40,16 +36,21 @@ export async function saveKanbanColumnsAction(
     return { error: "Sem permissão." };
   }
 
+  if (columns.length !== ALL_STATUSES.length) {
+    return { error: "É necessário enviar configuração para todas as colunas." };
+  }
+
+  const uniqueStatuses = new Set(columns.map((c) => c.status));
+  if (
+    uniqueStatuses.size !== ALL_STATUSES.length ||
+    columns.some((c) => !ALL_STATUSES.includes(c.status as typeof ALL_STATUSES[number]))
+  ) {
+    return { error: "Status de coluna inválido ou duplicado." };
+  }
+
   const visibleCount = columns.filter((c) => !c.hidden).length;
   if (visibleCount < 2) {
     return { error: "É necessário manter pelo menos 2 colunas visíveis." };
-  }
-
-  const invalidStatus = columns.find((c) => !ALL_STATUSES.includes(c.status));
-  if (invalidStatus) return { error: "Status de coluna inválido." };
-
-  if (columns.length !== ALL_STATUSES.length) {
-    return { error: "É necessário enviar configuração para todas as colunas." };
   }
 
   await prisma.$transaction(

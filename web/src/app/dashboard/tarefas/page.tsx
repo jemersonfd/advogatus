@@ -1,7 +1,8 @@
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
-import { KanbanBoard, TaskItem, ColumnSetting } from "@/components/kanban/kanban-board";
+import { KanbanBoard, TaskItem } from "@/components/kanban/kanban-board";
+import type { ColumnSetting } from "@/components/kanban/kanban-types";
 import { AdminCompanySelector } from "@/components/kanban/admin-company-selector";
 import { SharePanel } from "@/components/kanban/share-panel";
 import { redirect } from "next/navigation";

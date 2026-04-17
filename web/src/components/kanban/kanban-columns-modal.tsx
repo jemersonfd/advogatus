@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect } from "react";
 import { saveKanbanColumnsAction } from "@/app/actions/kanban-columns";
-import { DEFAULT_COLUMNS, TaskStatus, ColumnSetting } from "@/components/kanban/kanban-board";
+import { DEFAULT_COLUMNS, TaskStatus, ColumnSetting } from "@/components/kanban/kanban-types";
 
 type LocalCol = {
   status: TaskStatus;
