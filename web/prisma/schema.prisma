@@ -29,6 +29,24 @@ model Company {
   events       CalendarEvent[]
   emailConfig  EmailConfig?
   tasks        Task[]
+  contacts     Contact[]
+}
+
+/// Contato avulso vinculado ao escritório (não é usuário do sistema)
+model Contact {
+  id           String   @id @default(cuid())
+  name         String
+  phone        String
+  /// Parentesco / relação (opcional) ex: Cônjuge, Filho, Sócio...
+  relationship String?
+  /// Função / cargo (obrigatório) ex: Testemunha, Perito, Sócio...
+  role         String
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([companyId])
 }
 
 model User {
@@ -46,6 +64,7 @@ model User {
   company             Company?        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   phone               String?
   address             String?
+  cpfCnpj             String?
   acceptedTermsAt     DateTime?
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt

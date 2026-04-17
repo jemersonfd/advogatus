@@ -13,6 +13,7 @@ type ClientItem = {
   email: string | null;
   phone: string | null;
   address: string | null;
+  cpfCnpj: string | null;
   companyId: string | null;
   companyName: string | null;
 };
@@ -34,7 +35,11 @@ export function ClientsCrud({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return clients;
-    return clients.filter((c) => c.name.toLowerCase().includes(q));
+    return clients.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.cpfCnpj ?? "").toLowerCase().includes(q)
+    );
   }, [clients, search]);
 
   return (
@@ -66,7 +71,7 @@ export function ClientsCrud({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nome…"
+            placeholder="Buscar por nome ou CPF/CNPJ…"
             className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-4 text-sm text-slate-700 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
           />
         </div>
@@ -98,7 +103,11 @@ export function ClientsCrud({
                   <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-0.5">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-slate-900">{c.name}</p>
-                      {c.address && <p className="truncate text-xs text-slate-400">{c.address}</p>}
+                      {c.cpfCnpj ? (
+                        <p className="truncate text-xs text-slate-400">{c.cpfCnpj}</p>
+                      ) : c.address ? (
+                        <p className="truncate text-xs text-slate-400">{c.address}</p>
+                      ) : null}
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-xs text-slate-500">@{c.username}</p>
@@ -212,6 +221,7 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
       {/* ── Aba: Dados pessoais ── */}
       <div className={tab === "pessoal" ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
         <Field label="Nome" name="name" required />
+        <Field label="CPF / CNPJ (opcional)" name="cpfCnpj" placeholder="000.000.000-00 ou 00.000.000/0001-00" />
         <Field label="E-mail (opcional)" name="email" type="email" />
         <Field label="Telefone (opcional)" name="phone" type="tel" placeholder="(11) 99999-9999" />
         <div className="sm:col-span-2">
@@ -277,6 +287,7 @@ function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { 
       {/* ── Aba: Dados pessoais ── */}
       <div className={tab === "pessoal" ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
         <Field label="Nome" name="name" required defaultValue={client.name} />
+        <Field label="CPF / CNPJ (opcional)" name="cpfCnpj" defaultValue={client.cpfCnpj ?? ""} placeholder="000.000.000-00 ou 00.000.000/0001-00" />
         <Field label="E-mail (opcional)" name="email" type="email" defaultValue={client.email ?? ""} />
         <Field label="Telefone (opcional)" name="phone" type="tel" placeholder="(11) 99999-9999" defaultValue={client.phone ?? ""} />
         <div className="sm:col-span-2">

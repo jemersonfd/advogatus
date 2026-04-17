@@ -16,6 +16,7 @@ const clientCreateSchema = z.object({
   companyId: z.string().min(1),
   phone: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   address: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
+  cpfCnpj: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
 });
 
 export async function createClient(formData: FormData) {
@@ -28,12 +29,13 @@ export async function createClient(formData: FormData) {
     companyId: formData.get("companyId"),
     phone: formData.get("phone") || "",
     address: formData.get("address") || "",
+    cpfCnpj: formData.get("cpfCnpj") || "",
   });
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   }
 
-  const { name, email, companyId, phone, address } = parsed.data;
+  const { name, email, companyId, phone, address, cpfCnpj } = parsed.data;
   let { username, password } = parsed.data;
 
   if (session.user.role === ROLES.MANAGER && session.user.companyId !== companyId) {
@@ -49,7 +51,6 @@ export async function createClient(formData: FormData) {
   const company = await prisma.company.findUnique({ where: { id: companyId } });
   if (!company) throw new Error("Escritório não encontrado");
 
-  // If username is provided, validate; otherwise auto-generate an internal one
   let normalizedUsername: string;
   if (username) {
     if (!/^[a-z0-9._-]+$/i.test(username) || username.length < 3) {
@@ -59,11 +60,9 @@ export async function createClient(formData: FormData) {
     const usernameExists = await prisma.user.findUnique({ where: { username: normalizedUsername } });
     if (usernameExists) throw new Error("Username já cadastrado");
   } else {
-    // Generate an internal unique username — client won't use it to login
     normalizedUsername = `cliente.${randomBytes(6).toString("hex")}`;
   }
 
-  // If no password provided, use a random unguessable hash
   const rawPassword = password ?? randomBytes(32).toString("hex");
   const passwordHash = await bcrypt.hash(rawPassword, 10);
 
@@ -77,6 +76,7 @@ export async function createClient(formData: FormData) {
       companyId,
       phone: phone ?? null,
       address: address ?? null,
+      cpfCnpj: cpfCnpj ?? null,
       acceptedTermsAt: new Date(),
     },
   });
@@ -93,6 +93,7 @@ const clientUpdateSchema = z.object({
   companyId: z.string().min(1),
   phone: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   address: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
+  cpfCnpj: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   newPassword: z.string().min(6, "Senha deve ter ao menos 6 caracteres").optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
 });
 
@@ -108,12 +109,13 @@ export async function updateClient(formData: FormData) {
     companyId: formData.get("companyId"),
     phone: formData.get("phone") || "",
     address: formData.get("address") || "",
+    cpfCnpj: formData.get("cpfCnpj") || "",
     newPassword: formData.get("newPassword") || "",
   });
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   }
-  const { name, username, email, companyId, phone, address, newPassword } = parsed.data;
+  const { name, username, email, companyId, phone, address, cpfCnpj, newPassword } = parsed.data;
   const normalizedUsername = username.toLowerCase().trim();
   const normalizedEmail = email ? email.toLowerCase().trim() : undefined;
 
@@ -149,6 +151,7 @@ export async function updateClient(formData: FormData) {
       companyId,
       phone: phone ?? null,
       address: address ?? null,
+      cpfCnpj: cpfCnpj ?? null,
       ...(passwordHash ? { passwordHash } : {}),
     },
   });
