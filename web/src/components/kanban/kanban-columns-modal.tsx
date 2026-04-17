@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { saveKanbanColumnsAction } from "@/app/actions/kanban-columns";
 import { DEFAULT_COLUMNS, TaskStatus, ColumnSetting } from "@/components/kanban/kanban-board";
 
@@ -43,6 +43,13 @@ export function KanbanColumnsModal({
   const [cols, setCols] = useState<LocalCol[]>(() => buildLocal(columnSettings));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (open) {
+      setCols(buildLocal(columnSettings));
+      setError(null);
+    }
+  }, [open, companyId]);
 
   if (!open) return null;
 
@@ -103,7 +110,6 @@ export function KanbanColumnsModal({
         <div className="divide-y divide-slate-100 px-6 py-2">
           {cols.map((col) => {
             const count = taskCounts[col.status] ?? 0;
-            const willHideWithTasks = !col.hidden && count > 0;
             return (
               <div key={col.status} className="flex items-center gap-3 py-3">
                 {/* Visibility toggle */}

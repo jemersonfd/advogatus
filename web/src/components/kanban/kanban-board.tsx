@@ -505,6 +505,7 @@ export function KanbanBoard({
       />
 
       <KanbanColumnsModal
+        key={companyId}
         open={openColSettings}
         onClose={() => setOpenColSettings(false)}
         companyId={companyId}
