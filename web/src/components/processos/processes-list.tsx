@@ -973,6 +973,7 @@ function ProcessForm({
         )}
         {step < 2 ? (
           <button
+            key="btn-next"
             type="button"
             onClick={() => setStep((s) => s + 1)}
             className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
@@ -982,6 +983,7 @@ function ProcessForm({
           </button>
         ) : (
           <button
+            key="btn-submit"
             type="submit"
             className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
           >
