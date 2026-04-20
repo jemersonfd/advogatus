@@ -609,7 +609,48 @@ function SectionDivider({ title }: { title: string }) {
   );
 }
 
-/* ── Process form ── */
+/* ── Wizard step indicator ── */
+
+const WIZARD_STEPS = [
+  { label: "Identificação" },
+  { label: "Partes" },
+  { label: "Jurídico & Financeiro" },
+];
+
+function WizardStepIndicator({ current }: { current: number }) {
+  return (
+    <div className="flex items-center gap-0 mb-6">
+      {WIZARD_STEPS.map((s, i) => {
+        const done = i < current;
+        const active = i === current;
+        return (
+          <div key={i} className="flex items-center flex-1 last:flex-none">
+            <div className="flex flex-col items-center gap-1">
+              <div
+                className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors
+                  ${done ? "bg-brand text-white" : active ? "border-2 border-brand bg-white text-brand" : "border-2 border-slate-200 bg-white text-slate-400"}`}
+              >
+                {done ? (
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
+                ) : (
+                  i + 1
+                )}
+              </div>
+              <span className={`hidden sm:block text-[10px] font-semibold whitespace-nowrap ${active ? "text-brand" : done ? "text-slate-500" : "text-slate-300"}`}>
+                {s.label}
+              </span>
+            </div>
+            {i < WIZARD_STEPS.length - 1 && (
+              <div className={`flex-1 h-0.5 mx-1 mb-4 transition-colors ${done ? "bg-brand" : "bg-slate-200"}`} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Process form (wizard) ── */
 
 function ProcessForm({
   process,
@@ -633,6 +674,7 @@ function ProcessForm({
     : async (fd: FormData) => { await createProcess(fd); onSubmitted(); };
 
   const initialCompanyId = process?.companyId ?? defaultCompanyId ?? "";
+  const [step, setStep] = useState(0);
   const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId);
   const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>(
     process?.assignees.map((a) => a.id) ?? []
@@ -656,178 +698,206 @@ function ProcessForm({
   const showJudgment = JUDGMENT_PHASES.includes(phase);
 
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-2">
+    <form action={action} className="flex flex-col gap-0">
+      {/* Always-present hidden fields */}
       {process && <input type="hidden" name="id" value={process.id} />}
       {!canSelectCompany && <input type="hidden" name="companyId" value={initialCompanyId} />}
+      <input type="hidden" name="clientId" value={selectedClientId} />
 
-      {/* Escritório */}
-      {canSelectCompany && (
+      <WizardStepIndicator current={step} />
+
+      {/* ── Step 0: Identificação ── */}
+      <div className={`grid gap-4 sm:grid-cols-2 ${step === 0 ? "" : "hidden"}`}>
+        {canSelectCompany && (
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Escritório *</label>
+            <select name="companyId" required value={selectedCompanyId} onChange={(e) => handleCompanyChange(e.target.value)} className={inputCls}>
+              <option value="">Selecione...</option>
+              {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+        )}
+
         <div className="sm:col-span-2">
-          <label className={labelCls}>Escritório *</label>
-          <select name="companyId" required value={selectedCompanyId} onChange={(e) => handleCompanyChange(e.target.value)} className={inputCls}>
-            <option value="">Selecione...</option>
-            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          <label className={labelCls}>Cliente vinculado (opcional)</label>
+          <SearchableOptionPicker
+            options={filteredClients}
+            selectedId={selectedClientId}
+            onSelect={(opt) => setSelectedClientId(opt?.id ?? "")}
+            emptyLabel="Nenhum"
+          />
+          {canSelectCompany && !selectedCompanyId && (
+            <p className="mt-1 text-[11px] text-slate-400">Selecione um escritório para filtrar</p>
+          )}
+        </div>
+
+        <div className="sm:col-span-2">
+          <label className={labelCls}>
+            Responsáveis{" "}
+            {selectedAssigneeIds.length > 0 && (
+              <span className="ml-1 rounded-full bg-brand px-1.5 py-0.5 text-[9px] font-bold text-white">
+                {selectedAssigneeIds.length}
+              </span>
+            )}
+          </label>
+          <AssigneePicker lawyers={filteredLawyers} selectedIds={selectedAssigneeIds} onChange={setSelectedAssigneeIds} />
+        </div>
+
+        <SectionDivider title="Identificação" />
+
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Título *</label>
+          <input name="title" required minLength={2} defaultValue={process?.title ?? ""} className={inputCls} placeholder="Ex: Ação de cobrança — João Silva" />
+        </div>
+        <div>
+          <label className={labelCls}>Número (opcional)</label>
+          <input name="number" defaultValue={process?.number ?? ""} className={inputCls} placeholder="0000000-00.0000.0.00.0000" />
+        </div>
+        <div>
+          <label className={labelCls}>Status</label>
+          <select name="status" defaultValue={process?.status ?? "ACTIVE"} className={inputCls}>
+            <option value="ACTIVE">Em andamento</option>
+            <option value="CLOSED">Encerrado</option>
+            <option value="ARCHIVED">Arquivado</option>
           </select>
         </div>
-      )}
-
-      {/* Identificação */}
-      <div className="sm:col-span-2">
-        <label className={labelCls}>Título *</label>
-        <input name="title" required minLength={2} defaultValue={process?.title ?? ""} className={inputCls} placeholder="Ex: Ação de cobrança — João Silva" />
-      </div>
-      <div>
-        <label className={labelCls}>Número (opcional)</label>
-        <input name="number" defaultValue={process?.number ?? ""} className={inputCls} placeholder="0000000-00.0000.0.00.0000" />
-      </div>
-      <div>
-        <label className={labelCls}>Status</label>
-        <select name="status" defaultValue={process?.status ?? "ACTIVE"} className={inputCls}>
-          <option value="ACTIVE">Em andamento</option>
-          <option value="CLOSED">Encerrado</option>
-          <option value="ARCHIVED">Arquivado</option>
-        </select>
       </div>
 
-      {/* Partes */}
-      <SectionDivider title="Partes" />
-      <div className="sm:col-span-2">
-        <PartyPicker
-          label="Autor (polo ativo)"
-          nameField="authorName"
-          documentField="authorDocument"
-          initial={{ name: process?.authorName, document: process?.authorDocument }}
-          clients={filteredClients}
-        />
-      </div>
-      <div className="sm:col-span-2">
-        <PartyPicker
-          label="Réu (polo passivo)"
-          nameField="defendantName"
-          documentField="defendantDocument"
-          initial={{ name: process?.defendantName, document: process?.defendantDocument }}
-          clients={filteredClients}
-        />
-      </div>
-
-      {/* Cliente vinculado + Responsáveis */}
-      <SectionDivider title="Vínculo" />
-      <div>
-        <label className={labelCls}>Cliente vinculado (opcional)</label>
-        <SearchableOptionPicker
-          options={filteredClients}
-          selectedId={selectedClientId}
-          onSelect={(opt) => setSelectedClientId(opt?.id ?? "")}
-          emptyLabel="Nenhum"
-        />
-        <input type="hidden" name="clientId" value={selectedClientId} />
-        {canSelectCompany && !selectedCompanyId && (
-          <p className="mt-1 text-[11px] text-slate-400">Selecione um escritório para filtrar</p>
-        )}
-      </div>
-      <div>
-        <label className={labelCls}>
-          Responsáveis{" "}
-          {selectedAssigneeIds.length > 0 && (
-            <span className="ml-1 rounded-full bg-brand px-1.5 py-0.5 text-[9px] font-bold text-white">
-              {selectedAssigneeIds.length}
-            </span>
-          )}
-        </label>
-        <AssigneePicker lawyers={filteredLawyers} selectedIds={selectedAssigneeIds} onChange={setSelectedAssigneeIds} />
-      </div>
-
-      {/* Jurídico */}
-      <SectionDivider title="Dados jurídicos" />
-      <div>
-        <label className={labelCls}>Área do direito</label>
-        <select name="legalArea" defaultValue={process?.legalArea ?? ""} className={inputCls}>
-          <option value="">Selecione...</option>
-          {LEGAL_AREAS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
-        </select>
-      </div>
-      <div>
-        <label className={labelCls}>Fase processual</label>
-        <select
-          name="phase"
-          value={phase}
-          onChange={(e) => setPhase(e.target.value)}
-          className={inputCls}
-        >
-          <option value="">Selecione...</option>
-          <option value="CONHECIMENTO">Conhecimento</option>
-          <option value="INSTRUCAO">Instrução</option>
-          <option value="CUMPRIMENTO">Cumprimento</option>
-          <option value="EXECUCAO">Execução</option>
-        </select>
-      </div>
-      <div>
-        <label className={labelCls}>Risco</label>
-        <select name="risk" defaultValue={process?.risk ?? ""} className={inputCls}>
-          <option value="">Selecione...</option>
-          <option value="MUITO_BAIXO">Muito Baixo</option>
-          <option value="BAIXO">Baixo</option>
-          <option value="MEDIO">Médio</option>
-          <option value="ALTO">Alto</option>
-          <option value="MUITO_ALTO">Muito Alto</option>
-        </select>
-      </div>
-      <div>
-        <label className={labelCls}>Tribunal (opcional)</label>
-        <input type="text" name="tribunal" defaultValue={process?.tribunal ?? ""} className={inputCls} placeholder="Ex: TJSP" />
-      </div>
-      <div>
-        <label className={labelCls}>Vara (opcional)</label>
-        <input type="text" name="vara" defaultValue={process?.vara ?? ""} className={inputCls} placeholder="Ex: 3ª Vara Cível" />
-      </div>
-
-      {/* Financeiro */}
-      <SectionDivider title="Financeiro" />
-      <div>
-        <label className={labelCls}>Valor da causa (R$)</label>
-        <input
-          type="text"
-          name="caseValue"
-          defaultValue={process?.caseValue != null ? String(process.caseValue) : ""}
-          className={inputCls}
-          placeholder="Ex: 15000,00"
-        />
-      </div>
-      <div className="flex items-end pb-2.5">
-        <label className="flex cursor-pointer items-center gap-2.5">
-          <input
-            type="checkbox"
-            name="caseValueVisible"
-            defaultChecked={process?.caseValueVisible ?? false}
-            className="h-4 w-4 rounded accent-brand"
-          />
-          <span className="text-sm text-slate-700">Exibir valor da causa ao cliente</span>
-        </label>
-      </div>
-
-      {showJudgment && (
+      {/* ── Step 1: Partes ── */}
+      <div className={`grid gap-4 sm:grid-cols-2 ${step === 1 ? "" : "hidden"}`}>
         <div className="sm:col-span-2">
-          <label className={labelCls}>Valor da sentença (R$)</label>
-          <input
-            type="text"
-            name="judgmentValue"
-            defaultValue={process?.judgmentValue != null ? String(process.judgmentValue) : ""}
-            className={inputCls}
-            placeholder="Ex: 12000,00"
+          <PartyPicker
+            label="Autor (polo ativo)"
+            nameField="authorName"
+            documentField="authorDocument"
+            initial={{ name: process?.authorName, document: process?.authorDocument }}
+            clients={filteredClients}
           />
         </div>
-      )}
-
-      {/* Observações */}
-      <SectionDivider title="Observações" />
-      <div className="sm:col-span-2">
-        <textarea name="description" rows={3} defaultValue={process?.description ?? ""} className={`${inputCls} resize-none`} placeholder="Anotações sobre o processo..." />
+        <div className="sm:col-span-2">
+          <PartyPicker
+            label="Réu (polo passivo)"
+            nameField="defendantName"
+            documentField="defendantDocument"
+            initial={{ name: process?.defendantName, document: process?.defendantDocument }}
+            clients={filteredClients}
+          />
+        </div>
       </div>
 
-      <div className="sm:col-span-2 flex justify-end pt-2">
-        <button type="submit" className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600">
-          {process ? "Salvar alterações" : "Criar processo"}
-        </button>
+      {/* ── Step 2: Jurídico & Financeiro ── */}
+      <div className={`grid gap-4 sm:grid-cols-2 ${step === 2 ? "" : "hidden"}`}>
+        <SectionDivider title="Dados jurídicos" />
+        <div>
+          <label className={labelCls}>Área do direito</label>
+          <select name="legalArea" defaultValue={process?.legalArea ?? ""} className={inputCls}>
+            <option value="">Selecione...</option>
+            {LEGAL_AREAS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className={labelCls}>Fase processual</label>
+          <select name="phase" value={phase} onChange={(e) => setPhase(e.target.value)} className={inputCls}>
+            <option value="">Selecione...</option>
+            <option value="CONHECIMENTO">Conhecimento</option>
+            <option value="INSTRUCAO">Instrução</option>
+            <option value="CUMPRIMENTO">Cumprimento</option>
+            <option value="EXECUCAO">Execução</option>
+          </select>
+        </div>
+        <div>
+          <label className={labelCls}>Risco</label>
+          <select name="risk" defaultValue={process?.risk ?? ""} className={inputCls}>
+            <option value="">Selecione...</option>
+            <option value="MUITO_BAIXO">Muito Baixo</option>
+            <option value="BAIXO">Baixo</option>
+            <option value="MEDIO">Médio</option>
+            <option value="ALTO">Alto</option>
+            <option value="MUITO_ALTO">Muito Alto</option>
+          </select>
+        </div>
+        <div>
+          <label className={labelCls}>Tribunal (opcional)</label>
+          <input type="text" name="tribunal" defaultValue={process?.tribunal ?? ""} className={inputCls} placeholder="Ex: TJSP" />
+        </div>
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Vara (opcional)</label>
+          <input type="text" name="vara" defaultValue={process?.vara ?? ""} className={inputCls} placeholder="Ex: 3ª Vara Cível" />
+        </div>
+
+        <SectionDivider title="Financeiro" />
+        <div>
+          <label className={labelCls}>Valor da causa (R$)</label>
+          <input
+            type="text"
+            name="caseValue"
+            defaultValue={process?.caseValue != null ? String(process.caseValue) : ""}
+            className={inputCls}
+            placeholder="Ex: 15000,00"
+          />
+        </div>
+        <div className="flex items-end pb-2.5">
+          <label className="flex cursor-pointer items-center gap-2.5">
+            <input
+              type="checkbox"
+              name="caseValueVisible"
+              defaultChecked={process?.caseValueVisible ?? false}
+              className="h-4 w-4 rounded accent-brand"
+            />
+            <span className="text-sm text-slate-700">Exibir valor ao cliente</span>
+          </label>
+        </div>
+        {showJudgment && (
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Valor da sentença (R$)</label>
+            <input
+              type="text"
+              name="judgmentValue"
+              defaultValue={process?.judgmentValue != null ? String(process.judgmentValue) : ""}
+              className={inputCls}
+              placeholder="Ex: 12000,00"
+            />
+          </div>
+        )}
+
+        <SectionDivider title="Observações" />
+        <div className="sm:col-span-2">
+          <textarea name="description" rows={3} defaultValue={process?.description ?? ""} className={`${inputCls} resize-none`} placeholder="Anotações sobre o processo..." />
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <div className="flex items-center justify-between pt-5">
+        {step > 0 ? (
+          <button
+            type="button"
+            onClick={() => setStep((s) => s - 1)}
+            className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+            Voltar
+          </button>
+        ) : (
+          <div />
+        )}
+        {step < 2 ? (
+          <button
+            type="button"
+            onClick={() => setStep((s) => s + 1)}
+            className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
+          >
+            Próximo
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
+            {process ? "Salvar alterações" : "Criar processo"}
+          </button>
+        )}
       </div>
     </form>
   );
