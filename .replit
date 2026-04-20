@@ -22,19 +22,19 @@ args = "Start application"
 name = "Start application"
 author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd web && npm run dev"
-waitForPort = 5000
-
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev"
+waitForPort = 5000
 
 [[ports]]
 localPort = 5000
 externalPort = 80
 
 [deployment]
-run = ["bash", "-c", "cd web && npm run start"]
+run = ["bash", "-c", "npm run start"]
 deploymentTarget = "autoscale"
-build = ["bash", "-c", "cd web && npm ci && npx prisma migrate deploy && npm run build"]
+build = ["bash", "-c", "npm ci && npx prisma migrate deploy && npm run build"]

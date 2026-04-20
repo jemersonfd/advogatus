@@ -10,13 +10,12 @@ SaaS white-label para escritórios de advocacia brasileiros.
 - **Estilos**: Tailwind CSS v4
 - **Linguagem**: TypeScript
 - **Package manager**: npm
-- **Diretório da app**: `web/`
 - **Porta**: 5000
 
 ## Rodar localmente
 
 ```bash
-cd web && npm run dev
+npm run dev
 ```
 
 ## Regra crítica — quando NÃO reiniciar o servidor
@@ -36,7 +35,7 @@ cd web && npm run dev
 
 ## Paleta de cores da marca
 
-Inspirada no design LegalPoint (teal-navy). Definida em `web/src/app/globals.css` via `@theme inline`.
+Inspirada no design LegalPoint (teal-navy). Definida em `src/app/globals.css` via `@theme inline`.
 
 | Token Tailwind  | Hex       | Uso                                         |
 |-----------------|-----------|---------------------------------------------|
@@ -56,7 +55,7 @@ Inspirada no design LegalPoint (teal-navy). Definida em `web/src/app/globals.css
 
 A sessão usa JWT com **30 dias de validade**. O cookie `next-auth.session-token` é configurado com `maxAge: 30 dias` explícito, para **persistir entre reinicios do servidor de desenvolvimento** sem exigir novo login.
 
-> Regra importante: nunca remover o `maxAge` do cookie em `web/src/auth.ts`, senão a sessão vira cookie de sessão (some ao fechar o browser/reiniciar o servidor).
+> Regra importante: nunca remover o `maxAge` do cookie em `src/auth.ts`, senão a sessão vira cookie de sessão (some ao fechar o browser/reiniciar o servidor).
 
 ## Papéis (Roles)
 
@@ -70,32 +69,31 @@ A sessão usa JWT com **30 dias de validade**. O cookie `next-auth.session-token
 ## Estrutura de pastas relevante
 
 ```
-web/
-  prisma/
-    schema.prisma       # Schema do banco (Task + TaskAssignee adicionados)
-    seed.ts             # Seed com contas demo
-  src/
-    app/
-      actions/          # Server actions (auth, users, clients, agenda, tasks, documents)
-      dashboard/        # Páginas protegidas
-        tarefas/        # Quadro Kanban de tarefas
-        documentos/     # Módulo de documentos (upload, download, rename, delete)
-    components/
-      agenda/           # office-agenda.tsx — componente principal da agenda
-      crud/             # users-crud.tsx, clients-crud.tsx, documents-crud.tsx
-      dashboard/        # dashboard-shell.tsx (sidebar + layout)
-      kanban/           # kanban-board.tsx — quadro Kanban de tarefas
-    auth.ts             # Configuração NextAuth
-    lib/
-      roles.ts          # Enum de roles e helpers
+prisma/
+  schema.prisma       # Schema do banco (Task + TaskAssignee adicionados)
+  seed.ts             # Seed com contas demo
+src/
+  app/
+    actions/          # Server actions (auth, users, clients, agenda, tasks, documents)
+    dashboard/        # Páginas protegidas
+      tarefas/        # Quadro Kanban de tarefas
+      documentos/     # Módulo de documentos (upload, download, rename, delete)
+  components/
+    agenda/           # office-agenda.tsx — componente principal da agenda
+    crud/             # users-crud.tsx, clients-crud.tsx, documents-crud.tsx
+    dashboard/        # dashboard-shell.tsx (sidebar + layout)
+    kanban/           # kanban-board.tsx — quadro Kanban de tarefas
+  auth.ts             # Configuração NextAuth
+  lib/
+    roles.ts          # Enum de roles e helpers
 ```
 
 ## Funcionalidades implementadas
 
 - **Agenda compartilhada** — CalendarEvent model, views Dia/Semana/Mês, drag-and-drop
 - **Quadro Kanban** — Task + TaskAssignee models, 5 colunas fixas (PLANNED→READY→IN_PROGRESS→IN_REVIEW→DONE), drag-and-drop HTML5, filtro por responsável, permissões por role
-- **Página de login por slug** — cada Company pode ter `slug String? @unique`; a rota dinâmica `web/src/app/[slug]/page.tsx` renderiza uma página de login branded
-- **Módulo de Documentos** — model `Document` (id, name, objectKey, mimeType, size, companyId, uploadedById); upload via presigned URL para Replit Object Storage (sidecar GCS); download via URL assinada; renomear (inline); excluir (soft confirm + remoção do bucket). Visível para MANAGER/USER/CLIENT (ADMIN plataforma não tem empresa). `web/src/lib/object-storage.ts` adapta o blueprint Express para Next.js App Router.
+- **Página de login por slug** — cada Company pode ter `slug String? @unique`; a rota dinâmica `src/app/[slug]/page.tsx` renderiza uma página de login branded
+- **Módulo de Documentos** — model `Document` (id, name, objectKey, mimeType, size, companyId, uploadedById); upload via presigned URL para Replit Object Storage (sidecar GCS); download via URL assinada; renomear (inline); excluir (soft confirm + remoção do bucket). Visível para MANAGER/USER/CLIENT (ADMIN plataforma não tem empresa). `src/lib/object-storage.ts` adapta o blueprint Express para Next.js App Router.
 - **Módulo de Salas** — model `Room` (id, name, companyId); CRUD completo (criar/editar/excluir inline); visível para MANAGER/ADMIN/USER; page em `/dashboard/salas`.
 - **Configuração de colunas do Kanban** — model `KanbanColumn` (companyId, status, label, hidden); MANAGER/ADMIN podem renomear e ocultar colunas por empresa via modal de engrenagem no cabeçalho do quadro; mínimo de 2 colunas visíveis; aviso quando há tarefas em colunas ocultas.
 - **E-mail para MANAGER** — configuração de SMTP/Gmail OAuth2 agora acessível para MANAGER (restrita à própria empresa); ADMIN continua vendo seletor de empresa; `EmailConfigForm` aceita prop `canSelectCompany`; acesso movido de `isAdmin` para `canCustomizeTheme`.
@@ -113,13 +111,13 @@ web/
 
 O projeto utiliza `prisma migrate` com provider **postgresql**. Em 10/04/2026, os arquivos de migração sqlite legados foram substituídos por um único baseline postgresql:
 
-- `web/prisma/migrations/20260410000000_baseline_postgresql/migration.sql` — captura o schema completo até kanban
-- `web/prisma/migrations/20260410000001_company_slug/migration.sql` — ADD COLUMN slug + unique index em Company
+- `prisma/migrations/20260410000000_baseline_postgresql/migration.sql` — captura o schema completo até kanban
+- `prisma/migrations/20260410000001_company_slug/migration.sql` — ADD COLUMN slug + unique index em Company
 - O banco é sincronizado via `prisma db push`; migrações registradas com `prisma migrate resolve --applied`
 
 **Para novos ambientes (deploy, CI):** o comando de build do `.replit` já executa automaticamente `npm ci && npx prisma migrate deploy && npm run build`. As migrações são aplicadas ao banco de produção a cada deploy antes do Next.js ser compilado.
 
-**Script `build` do `web/package.json`:** apenas `next build`. O `prisma generate` roda via `postinstall` durante o `npm ci`, e as migrações SQL via `prisma migrate deploy` no comando de build do `.replit`.
+**Script `build` do `package.json`:** apenas `next build`. O `prisma generate` roda via `postinstall` durante o `npm ci`, e as migrações SQL via `prisma migrate deploy` no comando de build do `.replit`.
 
 ## Permissões no Kanban
 
