@@ -46,10 +46,14 @@ model Contact {
   role         String
   companyId    String
   company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Cliente (User com role=CLIENT) ao qual este contato pertence
+  clientId     String?
+  client       User?    @relation("ClientContacts", fields: [clientId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@index([companyId])
+  @@index([clientId])
 }
 
 model User {
@@ -76,6 +80,8 @@ model User {
   processesAsClient   Process[]       @relation("ProcessClient")
   processAssignments  ProcessAssignee[]
   documents           Document[]
+  contacts            Contact[]       @relation("ClientContacts")
+  clientDocuments     Document[]      @relation("ClientDocuments")
 }
 
 model CalendarEvent {
@@ -273,8 +279,12 @@ model Document {
   company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   uploadedById String
   uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  /// Cliente (User com role=CLIENT) ao qual este documento pertence
+  clientId     String?
+  clientOwner  User?    @relation("ClientDocuments", fields: [clientId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@index([companyId, createdAt])
+  @@index([clientId])
 }

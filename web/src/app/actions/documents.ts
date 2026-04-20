@@ -34,6 +34,7 @@ export async function saveDocumentAction(data: {
   fileUrl: string;
   mimeType: string;
   size: number;
+  clientId?: string;
 }) {
   const user = await getSessionUser();
   if (!user.companyId) throw new Error("Sem empresa vinculada.");
@@ -52,6 +53,7 @@ export async function saveDocumentAction(data: {
       size: data.size,
       companyId: user.companyId,
       uploadedById: user.id,
+      clientId: data.clientId ?? null,
     },
     select: {
       id: true,
@@ -63,6 +65,9 @@ export async function saveDocumentAction(data: {
     },
   });
 
+  if (data.clientId) {
+    revalidatePath(`/dashboard/clientes/${data.clientId}`);
+  }
   revalidatePath("/dashboard/documentos");
   return doc;
 }

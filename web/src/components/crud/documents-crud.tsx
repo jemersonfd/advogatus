@@ -15,6 +15,7 @@ type Doc = {
 type Props = {
   initialDocs: Doc[];
   canDelete: boolean;
+  clientId?: string;
 };
 
 function formatBytes(bytes: number): string {
@@ -50,7 +51,7 @@ function mimeLabel(mimeType: string): string {
   return ext.toUpperCase().slice(0, 8);
 }
 
-export function DocumentsCrud({ initialDocs, canDelete }: Props) {
+export function DocumentsCrud({ initialDocs, canDelete, clientId }: Props) {
   const [docs, setDocs] = useState<Doc[]>(initialDocs);
   const [isPending, startTransition] = useTransition();
 
@@ -99,6 +100,7 @@ export function DocumentsCrud({ initialDocs, canDelete }: Props) {
         fileUrl: fileUrl ?? "",
         mimeType: file.type || "application/octet-stream",
         size: file.size,
+        clientId,
       });
 
       setDocs((prev) => [newDoc, ...prev]);

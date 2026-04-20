@@ -1,6 +1,6 @@
 "use client";
 
-import { createContact, deleteContact, updateContact } from "@/app/actions/contacts";
+import { createContact, createClientContact, deleteContact, updateContact } from "@/app/actions/contacts";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { useMemo, useState } from "react";
@@ -20,10 +20,12 @@ export function ContactsCrud({
   contacts,
   companies,
   canSelectCompany,
+  clientId,
 }: {
   contacts: ContactItem[];
   companies: Company[];
   canSelectCompany: boolean;
+  clientId?: string;
 }) {
   const [openCreate, setOpenCreate] = useState(false);
   const [editing, setEditing] = useState<ContactItem | null>(null);
@@ -113,7 +115,7 @@ export function ContactsCrud({
                       <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                         {c.role}
                       </span>
-                      {canSelectCompany && c.companyName && (
+                      {canSelectCompany && !clientId && c.companyName && (
                         <p className="mt-0.5 truncate text-xs text-slate-400">{c.companyName}</p>
                       )}
                     </div>
@@ -147,6 +149,7 @@ export function ContactsCrud({
         <ContactForm
           companies={companies}
           canSelectCompany={canSelectCompany}
+          clientId={clientId}
           onSubmitted={() => setOpenCreate(false)}
         />
       </AppModal>
@@ -157,6 +160,7 @@ export function ContactsCrud({
             contact={editing}
             companies={companies}
             canSelectCompany={canSelectCompany}
+            clientId={clientId}
             onSubmitted={() => setEditing(null)}
           />
         )}
@@ -188,11 +192,13 @@ function ContactForm({
   contact,
   companies,
   canSelectCompany,
+  clientId,
   onSubmitted,
 }: {
   contact?: ContactItem;
   companies: Company[];
   canSelectCompany: boolean;
+  clientId?: string;
   onSubmitted: () => void;
 }) {
   const defaultCompanyId =
@@ -200,12 +206,15 @@ function ContactForm({
 
   const action = contact
     ? async (fd: FormData) => { await updateContact(fd); onSubmitted(); }
+    : clientId
+    ? async (fd: FormData) => { await createClientContact(fd); onSubmitted(); }
     : async (fd: FormData) => { await createContact(fd); onSubmitted(); };
 
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2">
       {contact && <input type="hidden" name="id" value={contact.id} />}
-      {!canSelectCompany && <input type="hidden" name="companyId" value={defaultCompanyId} />}
+      {clientId && !contact && <input type="hidden" name="clientId" value={clientId} />}
+      {!canSelectCompany && !clientId && <input type="hidden" name="companyId" value={defaultCompanyId} />}
 
       <div className="sm:col-span-2">
         <label className={labelCls}>Nome *</label>
@@ -227,7 +236,7 @@ function ContactForm({
         <input name="relationship" defaultValue={contact?.relationship ?? ""} className={inputCls} placeholder="ex: Cônjuge, Filho, Irmão..." />
       </div>
 
-      {canSelectCompany && (
+      {canSelectCompany && !clientId && (
         <div>
           <label className={labelCls}>Escritório *</label>
           <select name="companyId" required defaultValue={defaultCompanyId} className={inputCls}>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { createClient, deleteClient, updateClient } from "@/app/actions/clients";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
@@ -119,6 +120,13 @@ export function ClientsCrud({
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-1">
+                    <Link
+                      href={`/dashboard/clientes/${c.id}`}
+                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                      title="Ver detalhes"
+                    >
+                      <EyeIcon />
+                    </Link>
                     <button
                       type="button"
                       onClick={() => setEditing(c)}
@@ -373,6 +381,10 @@ function SubmitBtn({ children }: { children: React.ReactNode }) {
 
 function PlusIcon() {
   return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
+}
+
+function EyeIcon() {
+  return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>;
 }
 
 function EditIcon() {

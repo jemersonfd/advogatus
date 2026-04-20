@@ -49,7 +49,6 @@ export function DashboardShell({
   const canManageUsers = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
   const canSeeTasks = user.role !== ROLES.CLIENT;
   const canCustomizeTheme = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
-  const canSeeDocuments = true;
 
   const gradient = sidebarGradient ?? DEFAULT_GRADIENT;
 
@@ -68,8 +67,6 @@ export function DashboardShell({
     ...(isAdmin ? [{ href: "/dashboard/empresas", label: "Escritórios", icon: BuildingIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon }] : []),
-    ...(canManageUsers ? [{ href: "/dashboard/contatos", label: "Contatos", icon: ContactsIcon }] : []),
-    ...(canSeeDocuments ? [{ href: "/dashboard/documentos", label: "Documentos", icon: DocumentIcon }] : []),
   ];
 
   const configSubItems = [

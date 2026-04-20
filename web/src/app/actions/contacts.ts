@@ -38,8 +38,53 @@ export async function createContact(formData: FormData) {
   revalidatePath("/dashboard/contatos");
 }
 
-const contactUpdateSchema = contactSchema.extend({
+const clientContactSchema = z.object({
+  clientId: z.string().min(1, "Cliente obrigatório"),
+  name: z.string().min(2, "Nome obrigatório"),
+  phone: z.string().min(1, "Telefone obrigatório"),
+  relationship: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
+  role: z.string().min(1, "Função obrigatória"),
+});
+
+export async function createClientContact(formData: FormData) {
+  const session = await requireManagerOrAdmin();
+
+  const parsed = clientContactSchema.safeParse({
+    clientId: formData.get("clientId"),
+    name: formData.get("name"),
+    phone: formData.get("phone"),
+    relationship: formData.get("relationship") || "",
+    role: formData.get("role"),
+  });
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
+
+  const { clientId, name, phone, relationship, role } = parsed.data;
+
+  const clientUser = await prisma.user.findUnique({
+    where: { id: clientId, role: ROLES.CLIENT },
+    select: { companyId: true },
+  });
+  if (!clientUser) throw new Error("Cliente não encontrado");
+
+  const companyId = clientUser.companyId;
+  if (!companyId) throw new Error("Cliente sem empresa vinculada");
+
+  if (session.user.role === ROLES.MANAGER && session.user.companyId !== companyId) {
+    throw new Error("Acesso não permitido");
+  }
+
+  await prisma.contact.create({
+    data: { name, phone, relationship: relationship ?? null, role, companyId, clientId },
+  });
+  revalidatePath(`/dashboard/clientes/${clientId}`);
+}
+
+const contactUpdateSchema = z.object({
   id: z.string().min(1),
+  name: z.string().min(2, "Nome obrigatório"),
+  phone: z.string().min(1, "Telefone obrigatório"),
+  relationship: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
+  role: z.string().min(1, "Função obrigatória"),
 });
 
 export async function updateContact(formData: FormData) {
@@ -51,11 +96,10 @@ export async function updateContact(formData: FormData) {
     phone: formData.get("phone"),
     relationship: formData.get("relationship") || "",
     role: formData.get("role"),
-    companyId: formData.get("companyId"),
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
 
-  const { id, name, phone, relationship, role, companyId } = parsed.data;
+  const { id, name, phone, relationship, role } = parsed.data;
 
   const target = await prisma.contact.findUnique({ where: { id } });
   if (!target) throw new Error("Contato não encontrado");
@@ -66,9 +110,14 @@ export async function updateContact(formData: FormData) {
 
   await prisma.contact.update({
     where: { id },
-    data: { name, phone, relationship: relationship ?? null, role, companyId },
+    data: { name, phone, relationship: relationship ?? null, role },
   });
-  revalidatePath("/dashboard/contatos");
+
+  if (target.clientId) {
+    revalidatePath(`/dashboard/clientes/${target.clientId}`);
+  } else {
+    revalidatePath("/dashboard/contatos");
+  }
 }
 
 export async function deleteContact(formData: FormData) {
@@ -84,5 +133,10 @@ export async function deleteContact(formData: FormData) {
   }
 
   await prisma.contact.delete({ where: { id } });
-  revalidatePath("/dashboard/contatos");
+
+  if (target.clientId) {
+    revalidatePath(`/dashboard/clientes/${target.clientId}`);
+  } else {
+    revalidatePath("/dashboard/contatos");
+  }
 }
