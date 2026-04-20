@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   fmtBRL,
+  maskCpfCnpj,
   PHASE_LABELS,
   RISK_LABELS,
   RISK_COLORS,
@@ -631,7 +632,7 @@ function PartyPicker({
             type="text"
             placeholder="CPF / CNPJ"
             value={document}
-            onChange={(e) => setDocument(e.target.value)}
+            onChange={(e) => setDocument(maskCpfCnpj(e.target.value))}
             className={inputCls}
           />
         </div>

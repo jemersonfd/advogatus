@@ -562,7 +562,7 @@ function PartyPicker({
             type="text"
             placeholder="CPF / CNPJ"
             value={document}
-            onChange={(e) => setDocument(e.target.value)}
+            onChange={(e) => setDocument(maskCpfCnpj(e.target.value))}
             className={inputCls}
           />
         </div>
@@ -1034,5 +1034,23 @@ function BriefcaseIcon({ className }: { className?: string }) { return <svg clas
 function StepsIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l3-9 4 18 3-9h4" /></svg>; }
 function ScaleIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v18M3 9l9-6 9 6M5 19h14M7 14l-3 5M17 14l3 5M7 14h10" /></svg>; }
 function LayersIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>; }
+
+/* ── CPF / CNPJ mask ── */
+
+export function maskCpfCnpj(value: string): string {
+  const d = value.replace(/\D/g, "").slice(0, 14);
+  const n = d.length;
+  if (n <= 11) {
+    if (n <= 3) return d;
+    if (n <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+    if (n <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+    return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+  }
+  if (n <= 2) return d;
+  if (n <= 5) return `${d.slice(0, 2)}.${d.slice(2)}`;
+  if (n <= 8) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5)}`;
+  if (n <= 12) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8)}`;
+  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
+}
 
 export { fmtBRL, PHASE_LABELS, RISK_LABELS, RISK_COLORS, LEGAL_AREAS, JUDGMENT_PHASES };
