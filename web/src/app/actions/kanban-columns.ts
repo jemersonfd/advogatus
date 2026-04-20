@@ -6,8 +6,6 @@ import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import type { ColumnSetting } from "@/components/kanban/kanban-types";
 
-export type { ColumnSetting };
-
 type SessionUser = { id: string; role: string; companyId?: string | null };
 
 const ALL_STATUSES = ["PLANNED", "READY", "IN_PROGRESS", "IN_REVIEW", "DONE"] as const;
