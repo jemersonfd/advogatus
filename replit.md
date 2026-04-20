@@ -117,7 +117,9 @@ O projeto utiliza `prisma migrate` com provider **postgresql**. Em 10/04/2026, o
 - `web/prisma/migrations/20260410000001_company_slug/migration.sql` — ADD COLUMN slug + unique index em Company
 - O banco é sincronizado via `prisma db push`; migrações registradas com `prisma migrate resolve --applied`
 
-**Para novos ambientes (deploy, CI):** rodar `npx prisma migrate deploy` no diretório `web/` aplica o baseline e sincroniza o banco.
+**Para novos ambientes (deploy, CI):** o comando de build do `.replit` já executa automaticamente `npm ci && npx prisma migrate deploy && npm run build`. As migrações são aplicadas ao banco de produção a cada deploy antes do Next.js ser compilado.
+
+**Script `build` do `web/package.json`:** apenas `next build`. O `prisma generate` roda via `postinstall` durante o `npm ci`, e as migrações SQL via `prisma migrate deploy` no comando de build do `.replit`.
 
 ## Permissões no Kanban
 

@@ -37,4 +37,4 @@ externalPort = 80
 [deployment]
 run = ["bash", "-c", "cd web && npm run start"]
 deploymentTarget = "autoscale"
-build = ["bash", "-c", "cd web && npm run build"]
+build = ["bash", "-c", "cd web && npm ci && npx prisma migrate deploy && npm run build"]
