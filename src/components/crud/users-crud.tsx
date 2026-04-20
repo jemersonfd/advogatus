@@ -3,7 +3,6 @@
 import { createUserByAdmin, deleteUserByAdmin, updateUserByAdmin } from "@/app/actions/users";
 import {
   AGENDA_USER_COLOR_KEYS,
-  AGENDA_USER_COLOR_LABELS,
   AGENDA_USER_COLOR_SWATCH,
   type AgendaUserColorKey,
   isAgendaUserColorKey,
@@ -74,20 +73,27 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
       {/* ── Filter bar ── */}
       <div className="border-b border-slate-100 px-5 py-3">
         <div className="flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
-          {(["profissionais", "todos", "clientes"] as FilterKey[]).map((key) => {
-            const labels: Record<FilterKey, string> = { profissionais: "Profissionais", todos: "Todos", clientes: "Clientes" };
+          {(["profissionais", "clientes", "todos"] as FilterKey[]).map((key) => {
+            const labels: Record<FilterKey, string> = { profissionais: "Profissionais", clientes: "Clientes", todos: "Todos" };
+            const icons: Record<FilterKey, React.ReactNode> = {
+              profissionais: <BriefcaseIcon />,
+              clientes: <ClientIcon />,
+              todos: <UsersIcon />,
+            };
             return (
               <button
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
                   filter === key
                     ? "bg-white text-brand shadow-sm ring-1 ring-slate-200"
                     : "text-slate-500 hover:text-slate-700"
                 }`}
               >
-                {labels[key]}
+                {icons[key]}
+                <span className="hidden sm:inline">{labels[key]}</span>
+                <span className="sm:hidden">{labels[key].slice(0, 4)}</span>
               </button>
             );
           })}
@@ -132,10 +138,7 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
                     </div>
                     <div className="min-w-0 flex items-center gap-2">
                       {u.agendaColor && isAgendaUserColorKey(u.agendaColor) && (
-                        <>
-                          <span className={`inline-block h-3 w-3 shrink-0 rounded-full ring-1 ring-slate-200 ring-offset-1 ${AGENDA_USER_COLOR_SWATCH[u.agendaColor]}`} />
-                          <span className="text-xs text-slate-400">{AGENDA_USER_COLOR_LABELS[u.agendaColor]}</span>
-                        </>
+                        <span className={`inline-block h-3 w-3 shrink-0 rounded-full ring-1 ring-slate-200 ring-offset-1 ${AGENDA_USER_COLOR_SWATCH[u.agendaColor]}`} />
                       )}
                     </div>
                   </div>
@@ -299,3 +302,6 @@ function PlusIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="
 function EditIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/></svg>; }
 function TrashIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>; }
 function UserEmptyIcon() { return <svg className="h-10 w-10 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0115 0"/></svg>; }
+function BriefcaseIcon() { return <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>; }
+function ClientIcon() { return <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>; }
+function UsersIcon() { return <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3z"/><path d="M8 11c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3z"/><path d="M8 13c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/><path d="M16 13c-.29 0-.62.02-.97.05C16.19 13.89 17 15.02 17 17v2h7v-2c0-2.66-5.33-4-8-4z"/></svg>; }
