@@ -10,7 +10,7 @@ import {
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   fmtBRL,
   PHASE_LABELS,
@@ -400,60 +400,98 @@ function AssigneePicker({
   );
 }
 
-/* ── Searchable single-select list ── */
+/* ── Compact combobox dropdown ── */
 
-function SearchableOptionPicker({
+function ComboboxPicker({
   options,
   selectedId,
   onSelect,
   emptyLabel = "Nenhum",
+  placeholder = "Selecionar…",
 }: {
   options: { id: string; name: string }[];
   selectedId: string;
   onSelect: (opt: { id: string; name: string } | null) => void;
   emptyLabel?: string;
+  placeholder?: string;
 }) {
+  const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const ref = useRef<HTMLDivElement>(null);
+
+  const selectedName = options.find((o) => o.id === selectedId)?.name ?? "";
 
   const visible = search.trim()
     ? options.filter((o) => o.name.toLowerCase().includes(search.trim().toLowerCase()))
     : options;
 
+  function handleSelect(opt: { id: string; name: string } | null) {
+    onSelect(opt);
+    setOpen(false);
+    setSearch("");
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    function handle(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+        setSearch("");
+      }
+    }
+    document.addEventListener("mousedown", handle);
+    return () => document.removeEventListener("mousedown", handle);
+  }, [open]);
+
   return (
-    <div className="mt-1 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
-      <div className="relative border-b border-slate-100">
-        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por nome…"
-          className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none"
-        />
-      </div>
-      <div className="max-h-36 overflow-y-auto divide-y divide-slate-100">
-        <button
-          type="button"
-          onClick={() => onSelect(null)}
-          className={`w-full px-3 py-2.5 text-left text-sm transition hover:bg-white ${!selectedId ? "bg-brand-50 font-semibold text-brand" : "text-slate-400"}`}
-        >
-          {emptyLabel}
-        </button>
-        {visible.length === 0 ? (
-          <p className="px-3 py-2.5 text-xs text-slate-400">Nenhum resultado</p>
-        ) : (
-          visible.map((o) => (
+    <div ref={ref} className="relative mt-1">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={`w-full flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-left outline-none transition hover:bg-white focus:border-brand focus:ring-2 focus:ring-brand/10 ${selectedId ? "text-slate-900" : "text-slate-400"}`}
+      >
+        <span className="truncate">{selectedId ? selectedName : placeholder}</span>
+        <svg className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+
+      {open && (
+        <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
+          <div className="relative border-b border-slate-100">
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              autoFocus
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por nome…"
+              className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none"
+            />
+          </div>
+          <div className="max-h-48 overflow-y-auto divide-y divide-slate-50">
             <button
               type="button"
-              key={o.id}
-              onClick={() => onSelect(o)}
-              className={`w-full px-3 py-2.5 text-left text-sm transition hover:bg-white ${selectedId === o.id ? "bg-brand-50 font-semibold text-brand" : "text-slate-800"}`}
+              onClick={() => handleSelect(null)}
+              className={`w-full px-3 py-2 text-left text-sm transition hover:bg-slate-50 ${!selectedId ? "font-semibold text-brand" : "text-slate-400"}`}
             >
-              {o.name}
+              {emptyLabel}
             </button>
-          ))
-        )}
-      </div>
+            {visible.length === 0 ? (
+              <p className="px-3 py-2 text-xs text-slate-400">Nenhum resultado</p>
+            ) : (
+              visible.map((o) => (
+                <button
+                  type="button"
+                  key={o.id}
+                  onClick={() => handleSelect(o)}
+                  className={`w-full px-3 py-2 text-left text-sm transition hover:bg-slate-50 ${selectedId === o.id ? "font-semibold text-brand" : "text-slate-800"}`}
+                >
+                  {o.name}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -514,11 +552,12 @@ function PartyPicker({
         clients.length === 0 ? (
           <p className="text-xs text-slate-400 px-1">Nenhum cliente disponível</p>
         ) : (
-          <SearchableOptionPicker
+          <ComboboxPicker
             options={clients}
             selectedId={selectedClientId}
             onSelect={handleClientSelect}
             emptyLabel="Nenhum"
+            placeholder="Selecionar cliente…"
           />
         )
       ) : (
@@ -624,11 +663,12 @@ function EditProcessForm({
       <SectionDivider title="Vínculo" />
       <div>
         <label className={labelCls}>Cliente vinculado (opcional)</label>
-        <SearchableOptionPicker
+        <ComboboxPicker
           options={clients}
           selectedId={selectedClientId}
           onSelect={(opt) => setSelectedClientId(opt?.id ?? "")}
           emptyLabel="Nenhum"
+          placeholder="Selecionar cliente…"
         />
         <input type="hidden" name="clientId" value={selectedClientId} />
       </div>
