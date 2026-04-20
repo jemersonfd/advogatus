@@ -7,7 +7,7 @@ import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { useMemo, useState } from "react";
 
 type Company = { id: string; name: string };
-type ClientItem = {
+export type ClientItem = {
   id: string;
   name: string;
   username: string;
@@ -29,7 +29,6 @@ export function ClientsCrud({
   canSelectCompany: boolean;
 }) {
   const [openCreate, setOpenCreate] = useState(false);
-  const [editing, setEditing] = useState<ClientItem | null>(null);
   const [deleting, setDeleting] = useState<ClientItem | null>(null);
   const [search, setSearch] = useState("");
 
@@ -98,43 +97,33 @@ export function ClientsCrud({
               const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
                 <div key={c.id} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
-                    {initials}
-                  </div>
-                  <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-0.5">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-900">{c.name}</p>
-                      {c.cpfCnpj ? (
-                        <p className="truncate text-xs text-slate-400">{c.cpfCnpj}</p>
-                      ) : c.address ? (
-                        <p className="truncate text-xs text-slate-400">{c.address}</p>
-                      ) : null}
+                  <Link
+                    href={`/dashboard/clientes/${c.id}`}
+                    className="flex min-w-0 flex-1 items-center gap-3"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
+                      {initials}
                     </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs text-slate-500">@{c.username}</p>
-                      {c.email && <p className="truncate text-xs text-slate-400">{c.email}</p>}
+                    <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-0.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-slate-900">{c.name}</p>
+                        {c.cpfCnpj ? (
+                          <p className="truncate text-xs text-slate-400">{c.cpfCnpj}</p>
+                        ) : c.address ? (
+                          <p className="truncate text-xs text-slate-400">{c.address}</p>
+                        ) : null}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs text-slate-500">@{c.username}</p>
+                        {c.email && <p className="truncate text-xs text-slate-400">{c.email}</p>}
+                      </div>
+                      <div className="min-w-0">
+                        {c.phone && <p className="truncate text-xs text-slate-500">{c.phone}</p>}
+                        {canSelectCompany && c.companyName && <p className="truncate text-xs text-slate-400">{c.companyName}</p>}
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      {c.phone && <p className="truncate text-xs text-slate-500">{c.phone}</p>}
-                      {canSelectCompany && c.companyName && <p className="truncate text-xs text-slate-400">{c.companyName}</p>}
-                    </div>
-                  </div>
+                  </Link>
                   <div className="flex shrink-0 gap-1">
-                    <Link
-                      href={`/dashboard/clientes/${c.id}`}
-                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                      title="Ver detalhes"
-                    >
-                      <EyeIcon />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => setEditing(c)}
-                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand"
-                      title="Editar"
-                    >
-                      <EditIcon />
-                    </button>
                     <button
                       type="button"
                       onClick={() => setDeleting(c)}
@@ -157,17 +146,6 @@ export function ClientsCrud({
           canSelectCompany={canSelectCompany}
           onSubmitted={() => setOpenCreate(false)}
         />
-      </AppModal>
-
-      <AppModal open={!!editing} onClose={() => setEditing(null)} title="Editar cliente">
-        {editing && (
-          <ClientEditForm
-            client={editing}
-            companies={companies}
-            canSelectCompany={canSelectCompany}
-            onSubmitted={() => setEditing(null)}
-          />
-        )}
       </AppModal>
 
       <ConfirmDeleteModal
@@ -284,7 +262,7 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
 
 /* ── Edit form ── */
 
-function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { client: ClientItem; companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
+export function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { client: ClientItem; companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
   const [tab, setTab] = useState<TabId>("pessoal");
 
   return (

@@ -14,16 +14,17 @@ export default async function ClientDetailPage({
   const isAdmin = session.user.role === ROLES.ADMIN;
   const managerCompanyId = session.user.companyId;
 
-  const client = await prisma.user.findUnique({
-    where: { id: clientId, role: ROLES.CLIENT },
-    include: { company: true },
-  });
-
-  if (!client) notFound();
-
-  if (!isAdmin && client.companyId !== managerCompanyId) notFound();
-
-  const [contacts, documents] = await Promise.all([
+  const [client, allCompanies, contacts, documents] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: clientId, role: ROLES.CLIENT },
+      include: { company: true },
+    }),
+    isAdmin
+      ? prisma.company.findMany({ orderBy: { name: "asc" } })
+      : prisma.company.findMany({
+          where: { id: managerCompanyId ?? "__none__" },
+          orderBy: { name: "asc" },
+        }),
     prisma.contact.findMany({
       where: { clientId },
       orderBy: { createdAt: "desc" },
@@ -42,7 +43,8 @@ export default async function ClientDetailPage({
     }),
   ]);
 
-  const companies = client.company ? [{ id: client.company.id, name: client.company.name }] : [];
+  if (!client) notFound();
+  if (!isAdmin && client.companyId !== managerCompanyId) notFound();
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -55,6 +57,7 @@ export default async function ClientDetailPage({
           phone: client.phone ?? null,
           address: client.address ?? null,
           cpfCnpj: client.cpfCnpj ?? null,
+          companyId: client.companyId ?? null,
           companyName: client.company?.name ?? null,
         }}
         contacts={contacts.map((c) => ({
@@ -70,7 +73,8 @@ export default async function ClientDetailPage({
           ...d,
           createdAt: new Date(d.createdAt),
         }))}
-        companies={companies}
+        companies={allCompanies}
+        canSelectCompany={isAdmin}
         clientId={clientId}
       />
     </div>
