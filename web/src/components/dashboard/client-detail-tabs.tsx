@@ -85,11 +85,14 @@ export function ClientDetailTabs({
             <h1 className="text-lg font-semibold text-slate-900">{client.name}</h1>
             <p className="text-sm text-slate-400">@{client.username}</p>
           </div>
-          {client.companyName && (
-            <span className="hidden sm:inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-              {client.companyName}
-            </span>
-          )}
+          <button
+            type="button"
+            onClick={() => setEditOpen(true)}
+            className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-800"
+          >
+            <EditIcon />
+            Editar dados
+          </button>
         </div>
 
         {/* Tab bar */}
@@ -129,17 +132,6 @@ export function ClientDetailTabs({
                   <InfoField label="Endereço" value={client.address} />
                 </div>
               )}
-              {client.companyName && <InfoField label="Escritório" value={client.companyName} />}
-            </div>
-            <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setEditOpen(true)}
-                className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-800"
-              >
-                <EditIcon />
-                Editar dados
-              </button>
             </div>
           </div>
         )}
