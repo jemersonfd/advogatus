@@ -74,7 +74,7 @@ const processSchema = z.object({
   number: z.string().optional(),
   description: z.string().optional(),
   status: z.enum(["ACTIVE", "CLOSED", "ARCHIVED"]).default("ACTIVE"),
-  clientId: z.string().cuid().optional().or(z.literal("").transform(() => undefined)),
+  clientId: z.string().min(1).optional(),
   authorName: z.string().optional(),
   authorDocument: z.string().optional(),
   defendantName: z.string().optional(),
