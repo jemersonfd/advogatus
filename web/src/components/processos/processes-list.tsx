@@ -574,7 +574,7 @@ function PartyPicker({
   );
 }
 
-/* ── Multi-select responsáveis ── */
+/* ── Multi-select responsáveis com chips ── */
 
 function AssigneePicker({
   lawyers,
@@ -585,54 +585,112 @@ function AssigneePicker({
   selectedIds: string[];
   onChange: (ids: string[]) => void;
 }) {
+  const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const ref = useRef<HTMLDivElement>(null);
 
-  function toggle(id: string) {
-    onChange(selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id]);
+  const unselected = lawyers.filter((l) => !selectedIds.includes(l.id));
+  const visible = search.trim()
+    ? unselected.filter((l) => l.name.toLowerCase().includes(search.trim().toLowerCase()))
+    : unselected;
+
+  function add(id: string) {
+    onChange([...selectedIds, id]);
+    setSearch("");
   }
 
-  const visible = search.trim()
-    ? lawyers.filter((l) => l.name.toLowerCase().includes(search.trim().toLowerCase()))
-    : lawyers;
+  function remove(id: string) {
+    onChange(selectedIds.filter((x) => x !== id));
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    function handle(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+        setSearch("");
+      }
+    }
+    document.addEventListener("mousedown", handle);
+    return () => document.removeEventListener("mousedown", handle);
+  }, [open]);
 
   if (lawyers.length === 0) {
     return <p className="mt-1 text-xs text-slate-400">Nenhum profissional disponível</p>;
   }
 
   return (
-    <div className="mt-1 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
-      <div className="relative border-b border-slate-100">
-        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por nome…"
-          className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none"
-        />
-      </div>
-      <div className="max-h-36 overflow-y-auto divide-y divide-slate-100">
-        {visible.length === 0 ? (
-          <p className="px-3 py-2.5 text-xs text-slate-400">Nenhum resultado</p>
+    <div ref={ref} className="relative mt-1">
+      {/* Hidden inputs for form submission */}
+      {selectedIds.map((id) => (
+        <input key={id} type="hidden" name="assigneeIds" value={id} />
+      ))}
+
+      {/* Chips trigger */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => e.key === "Enter" && setOpen((o) => !o)}
+        className="min-h-[42px] flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 cursor-pointer transition hover:bg-white"
+      >
+        {selectedIds.length === 0 ? (
+          <span className="px-1 text-sm text-slate-400">Selecionar responsáveis…</span>
         ) : (
-          visible.map((l) => {
-            const checked = selectedIds.includes(l.id);
+          selectedIds.map((id) => {
+            const lawyer = lawyers.find((l) => l.id === id);
+            if (!lawyer) return null;
             return (
-              <label key={l.id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition hover:bg-white">
-                <input
-                  type="checkbox"
-                  name="assigneeIds"
-                  value={l.id}
-                  checked={checked}
-                  onChange={() => toggle(l.id)}
-                  className="h-4 w-4 rounded accent-brand"
-                />
-                <span className="text-sm text-slate-800">{l.name}</span>
-              </label>
+              <span key={id} className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand">
+                {lawyer.name}
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); remove(id); }}
+                  className="rounded-full text-brand/60 hover:text-brand"
+                >
+                  <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+              </span>
             );
           })
         )}
+        <svg className={`ml-auto h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
       </div>
+
+      {/* Dropdown */}
+      {open && (
+        <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
+          <div className="relative border-b border-slate-100">
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              autoFocus
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por nome…"
+              className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none"
+            />
+          </div>
+          <div className="max-h-48 overflow-y-auto divide-y divide-slate-50">
+            {visible.length === 0 ? (
+              <p className="px-3 py-2 text-xs text-slate-400">
+                {unselected.length === 0 ? "Todos os responsáveis foram selecionados" : "Nenhum resultado"}
+              </p>
+            ) : (
+              visible.map((l) => (
+                <button
+                  type="button"
+                  key={l.id}
+                  onClick={() => add(l.id)}
+                  className="w-full px-3 py-2 text-left text-sm text-slate-800 transition hover:bg-slate-50"
+                >
+                  {l.name}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -772,14 +830,7 @@ function ProcessForm({
         </div>
 
         <div className="sm:col-span-2">
-          <label className={labelCls}>
-            Responsáveis{" "}
-            {selectedAssigneeIds.length > 0 && (
-              <span className="ml-1 rounded-full bg-brand px-1.5 py-0.5 text-[9px] font-bold text-white">
-                {selectedAssigneeIds.length}
-              </span>
-            )}
-          </label>
+          <label className={labelCls}>Responsáveis</label>
           <AssigneePicker lawyers={filteredLawyers} selectedIds={selectedAssigneeIds} onChange={setSelectedAssigneeIds} />
         </div>
 
