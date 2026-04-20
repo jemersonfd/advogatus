@@ -195,7 +195,7 @@ export function KanbanBoard({
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-slate-100 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Tarefas</h2>
           <p className="mt-0.5 text-sm text-slate-400">
@@ -276,7 +276,7 @@ export function KanbanBoard({
       {/* ── Mobile kanban (< md) ── */}
       <div className="md:hidden">
         {/* Column tabs */}
-        <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3 py-3 [-webkit-overflow-scrolling:touch]">
+        <div className="flex flex-wrap gap-1.5 border-b border-slate-100 px-3 py-2">
           {activeColumns.map((col) => {
             const count = tasks.filter((t) => t.status === col.key).length;
             const isActive = effectiveMobileCol === col.key;
@@ -285,7 +285,7 @@ export function KanbanBoard({
                 key={col.key}
                 type="button"
                 onClick={() => setMobileCol(col.key)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold whitespace-nowrap transition ${
+                className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition ${
                   isActive
                     ? "bg-white shadow-sm ring-1 ring-slate-200 text-slate-800"
                     : "text-slate-500 hover:bg-slate-50"

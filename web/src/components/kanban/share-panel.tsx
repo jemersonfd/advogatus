@@ -87,16 +87,16 @@ export function SharePanel({
                 <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
                   Link público
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
                     readOnly
                     value={publicUrl}
-                    className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700 font-mono focus:outline-none"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700 font-mono focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand sm:w-auto"
                   >
                     {copied ? <CheckIcon /> : <CopyIcon />}
                     {copied ? "Copiado!" : "Copiar"}
