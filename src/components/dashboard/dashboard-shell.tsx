@@ -26,7 +26,7 @@ const roleLabels: Record<string, string> = {
 
 const DEFAULT_GRADIENT = "linear-gradient(160deg, #0d1f32 0%, #0a2540 100%)";
 
-const CONFIG_ROUTES = ["/dashboard/salas", "/dashboard/configuracoes/email", "/dashboard/configuracoes/aparencia"];
+const CONFIG_ROUTES = ["/dashboard/salas", "/dashboard/configuracoes/email", "/dashboard/configuracoes/aparencia", "/dashboard/configuracoes/senha"];
 
 export function DashboardShell({
   user,
@@ -73,6 +73,7 @@ export function DashboardShell({
     ...(canSeeTasks ? [{ href: "/dashboard/salas", label: "Salas", icon: RoomIcon }] : []),
     ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/email", label: "E-mail", icon: MailIcon }] : []),
     ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/aparencia", label: "Aparência", icon: PaletteIcon }] : []),
+    { href: "/dashboard/configuracoes/senha", label: "Minha senha", icon: KeyIcon },
   ];
 
   const showConfigGroup = configSubItems.length > 0;
@@ -373,6 +374,17 @@ function MailIcon({ className = "h-4 w-4" }: NavIconProps) {
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <rect x="3.75" y="5.25" width="16.5" height="13.5" rx="2.25" />
       <path d="M4.5 6l7.5 6 7.5-6" />
+    </svg>
+  );
+}
+
+function KeyIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="8" cy="15" r="4" />
+      <path d="M10.85 12.15 19 4" />
+      <path d="m18 5 2 2" />
+      <path d="m15 8 2 2" />
     </svg>
   );
 }

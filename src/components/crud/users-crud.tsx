@@ -1,6 +1,6 @@
 "use client";
 
-import { createUserByAdmin, deleteUserByAdmin, updateUserByAdmin } from "@/app/actions/users";
+import { createUserByAdmin, deleteUserByAdmin, setUserPasswordByAdmin, updateUserByAdmin } from "@/app/actions/users";
 import {
   AGENDA_USER_COLOR_KEYS,
   AGENDA_USER_COLOR_SWATCH,
@@ -228,34 +228,98 @@ function UserEditForm({ user, companies, canSelectCompany, onSubmitted }: { user
   const shouldShowAgendaColor = role === ROLES.USER || role === ROLES.MANAGER;
 
   return (
-    <form action={async (fd) => { await updateUserByAdmin(fd); onSubmitted(); }} className="grid gap-4 sm:grid-cols-2">
-      <input type="hidden" name="id" value={user.id} />
-      <Field label="Nome" name="name" required defaultValue={user.name} />
-      <Field label="Username" name="username" required minLength={3} defaultValue={user.username} />
-      <Field label={isClient ? "E-mail (opcional)" : "E-mail"} name="email" type="email" required={!isClient} defaultValue={user.email ?? ""} />
-      {!isClient && <Field label="OAB (opcional)" name="oab" defaultValue={user.oab ?? ""} />}
-      <div>
-        <label className={labelCls}>Papel</label>
-        <select name="role" required value={role} onChange={(e) => setRole(e.target.value)} className={inputCls}>
-          <option value={ROLES.MANAGER}>Sócio / Gestor</option>
-          <option value={ROLES.USER}>Advogado / Colaborador</option>
-          <option value={ROLES.CLIENT}>Cliente</option>
-        </select>
-      </div>
-      {shouldShowAgendaColor && <AgendaColorField key={`${user.id}-${role}`} defaultKey={agendaDefault} />}
-      <input type="hidden" name="agendaColor" value={agendaDefault} />
-      <div>
-        <label className={labelCls}>Escritório</label>
-        {!canSelectCompany && <input type="hidden" name="companyId" value={user.companyId ?? ""} />}
-        <select name="companyId" required defaultValue={user.companyId ?? ""} disabled={!canSelectCompany} className={`${inputCls} disabled:cursor-not-allowed disabled:opacity-60`}>
-          <option value="">Selecione...</option>
-          {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </div>
-      <div className="sm:col-span-2 flex justify-end pt-2">
-        <SubmitBtn>Salvar alterações</SubmitBtn>
-      </div>
-    </form>
+    <div className="grid gap-6">
+      <form action={async (fd) => { await updateUserByAdmin(fd); onSubmitted(); }} className="grid gap-4 sm:grid-cols-2">
+        <input type="hidden" name="id" value={user.id} />
+        <Field label="Nome" name="name" required defaultValue={user.name} />
+        <Field label="Username" name="username" required minLength={3} defaultValue={user.username} />
+        <Field label={isClient ? "E-mail (opcional)" : "E-mail"} name="email" type="email" required={!isClient} defaultValue={user.email ?? ""} />
+        {!isClient && <Field label="OAB (opcional)" name="oab" defaultValue={user.oab ?? ""} />}
+        <div>
+          <label className={labelCls}>Papel</label>
+          <select name="role" required value={role} onChange={(e) => setRole(e.target.value)} className={inputCls}>
+            <option value={ROLES.MANAGER}>Sócio / Gestor</option>
+            <option value={ROLES.USER}>Advogado / Colaborador</option>
+            <option value={ROLES.CLIENT}>Cliente</option>
+          </select>
+        </div>
+        {shouldShowAgendaColor && <AgendaColorField key={`${user.id}-${role}`} defaultKey={agendaDefault} />}
+        <input type="hidden" name="agendaColor" value={agendaDefault} />
+        <div>
+          <label className={labelCls}>Escritório</label>
+          {!canSelectCompany && <input type="hidden" name="companyId" value={user.companyId ?? ""} />}
+          <select name="companyId" required defaultValue={user.companyId ?? ""} disabled={!canSelectCompany} className={`${inputCls} disabled:cursor-not-allowed disabled:opacity-60`}>
+            <option value="">Selecione...</option>
+            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        <div className="sm:col-span-2 flex justify-end pt-2">
+          <SubmitBtn>Salvar alterações</SubmitBtn>
+        </div>
+      </form>
+      <ResetPasswordSection userId={user.id} userName={user.name} />
+    </div>
+  );
+}
+
+function ResetPasswordSection({ userId, userName }: { userId: string; userName: string }) {
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  async function handleSubmit(formData: FormData) {
+    setError(null);
+    setSuccess(false);
+    setPending(true);
+    try {
+      await setUserPasswordByAdmin(formData);
+      setSuccess(true);
+      const form = document.getElementById(`reset-pw-${userId}`) as HTMLFormElement | null;
+      form?.reset();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erro ao redefinir a senha");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+      <h3 className="text-sm font-semibold text-slate-900">Redefinir senha</h3>
+      <p className="mt-0.5 text-xs text-slate-500">
+        Defina uma nova senha de acesso para <span className="font-medium">{userName}</span>. O usuário não precisa estar online.
+      </p>
+      <form id={`reset-pw-${userId}`} action={handleSubmit} className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <input type="hidden" name="id" value={userId} />
+        <div>
+          <label className={labelCls}>Nova senha</label>
+          <input
+            type="password"
+            name="newPassword"
+            required
+            minLength={6}
+            autoComplete="new-password"
+            placeholder="Mínimo de 6 caracteres"
+            className={inputCls}
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {pending ? "Salvando..." : "Definir senha"}
+        </button>
+      </form>
+      {error && (
+        <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>
+      )}
+      {success && (
+        <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+          Senha redefinida com sucesso.
+        </p>
+      )}
+    </div>
   );
 }
 

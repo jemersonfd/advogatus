@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireManagerOrAdmin } from "@/lib/auth-helpers";
+import { requireManagerOrAdmin, requireSession } from "@/lib/auth-helpers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
@@ -188,4 +188,67 @@ export async function deleteUserByAdmin(formData: FormData) {
   await prisma.user.delete({ where: { id: userId } });
   revalidatePath("/dashboard/usuarios");
   revalidatePath("/dashboard/clientes");
+}
+
+const changeMyPasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Informe a senha atual"),
+  newPassword: z.string().min(6, "A nova senha precisa ter pelo menos 6 caracteres"),
+});
+
+export async function changeMyPassword(formData: FormData) {
+  const session = await requireSession();
+  const parsed = changeMyPasswordSchema.safeParse({
+    currentPassword: formData.get("currentPassword"),
+    newPassword: formData.get("newPassword"),
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  }
+  const { currentPassword, newPassword } = parsed.data;
+
+  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
+  if (!user) throw new Error("Usuário não encontrado");
+
+  const ok = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!ok) throw new Error("Senha atual incorreta");
+
+  if (currentPassword === newPassword) {
+    throw new Error("A nova senha precisa ser diferente da atual");
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+}
+
+const setUserPasswordSchema = z.object({
+  id: z.string().min(1),
+  newPassword: z.string().min(6, "A nova senha precisa ter pelo menos 6 caracteres"),
+});
+
+export async function setUserPasswordByAdmin(formData: FormData) {
+  const session = await requireManagerOrAdmin();
+  const parsed = setUserPasswordSchema.safeParse({
+    id: formData.get("id"),
+    newPassword: formData.get("newPassword"),
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  }
+  const { id, newPassword } = parsed.data;
+
+  const target = await prisma.user.findUnique({ where: { id } });
+  if (!target) throw new Error("Usuário não encontrado");
+
+  if (session.user.role === ROLES.MANAGER) {
+    if (!session.user.companyId || target.companyId !== session.user.companyId) {
+      throw new Error("Você só pode alterar a senha de usuários do seu escritório");
+    }
+    if (target.role === ROLES.ADMIN) {
+      throw new Error("Você não pode alterar a senha de um administrador");
+    }
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await prisma.user.update({ where: { id }, data: { passwordHash } });
+  revalidatePath("/dashboard/usuarios");
 }
