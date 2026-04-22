@@ -266,6 +266,7 @@ function ResetPasswordSection({ userId, userName }: { userId: string; userName: 
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [pending, setPending] = useState(false);
+  const [showPw, setShowPw] = useState(false);
 
   async function handleSubmit(formData: FormData) {
     setError(null);
@@ -293,15 +294,37 @@ function ResetPasswordSection({ userId, userName }: { userId: string; userName: 
         <input type="hidden" name="id" value={userId} />
         <div>
           <label className={labelCls}>Nova senha</label>
-          <input
-            type="password"
-            name="newPassword"
-            required
-            minLength={6}
-            autoComplete="new-password"
-            placeholder="Mínimo de 6 caracteres"
-            className={inputCls}
-          />
+          <div className="relative">
+            <input
+              type={showPw ? "text" : "password"}
+              name="newPassword"
+              required
+              minLength={6}
+              autoComplete="new-password"
+              placeholder="Mínimo de 6 caracteres"
+              className={`${inputCls} pr-11`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPw((s) => !s)}
+              aria-label={showPw ? "Ocultar senha" : "Mostrar senha"}
+              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-400 hover:text-slate-700"
+            >
+              {showPw ? (
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 4.22-5.18" />
+                  <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-3.16 4.19" />
+                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                  <path d="M2 2l20 20" />
+                </svg>
+              ) : (
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              )}
+            </button>
+          </div>
         </div>
         <button
           type="submit"
