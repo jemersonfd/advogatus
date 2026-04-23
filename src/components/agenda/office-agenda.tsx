@@ -386,8 +386,8 @@ export function OfficeAgenda({
                   type="button"
                   onClick={() => {
                     const d = selectedMonthDay!;
-                    const start = new Date(d); start.setHours(9, 0, 0, 0);
-                    const end = new Date(d); end.setHours(10, 0, 0, 0);
+                    const start = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0));
+                    const end = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 10, 0));
                     setSelectedMonthDay(null);
                     setCreateSlot({ startIso: start.toISOString(), endIso: end.toISOString() });
                     setOpenCreate(true);
@@ -637,8 +637,8 @@ function TimeGrid({
                   dragPointerOffsetYRef.current,
                   pixelsPerHour
                 );
-                const dayStart = startOfDay(day);
-                const newStart = new Date(dayStart.getTime() + startMin * 60000);
+                const ds = dayUTCStart(day);
+                const newStart = new Date(ds + startMin * 60000);
                 const durationMs = +new Date(item.endAt) - +new Date(item.startAt);
                 const newEnd = new Date(newStart.getTime() + durationMs);
                 if (newEnd <= newStart) return;
@@ -647,8 +647,8 @@ function TimeGrid({
 
               const openSlotAtClientY = (clientY: number, col: HTMLElement) => {
                 const startMin = startMinutesFromColumnYForHourSlot(clientY, col, pixelsPerHour);
-                const dayStart = startOfDay(day);
-                const newStart = new Date(dayStart.getTime() + startMin * 60000);
+                const ds = dayUTCStart(day);
+                const newStart = new Date(ds + startMin * 60000);
                 const newEnd = new Date(newStart.getTime() + SLOT_CLICK_DURATION_MIN * 60000);
                 onSlotClick(newStart.toISOString(), newEnd.toISOString());
               };
@@ -924,18 +924,17 @@ function minutesSinceDayStart(dayAnchor: Date, instant: Date) {
 }
 
 function eventLayoutInDay(day: Date, e: EventItem, pixelsPerHour = PIXELS_PER_HOUR) {
-  const dayStart = startOfDay(day);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayEnd.getDate() + 1);
+  const ds = dayUTCStart(day);
+  const de = ds + 86400000;
 
-  const start = new Date(e.startAt);
-  const end = new Date(e.endAt);
-  const clipStart = start < dayStart ? dayStart : start;
-  const clipEnd = end > dayEnd ? dayEnd : end;
+  const startMs = new Date(e.startAt).getTime();
+  const endMs = new Date(e.endAt).getTime();
+  const clipStart = Math.max(startMs, ds);
+  const clipEnd = Math.min(endMs, de);
   if (!(clipEnd > clipStart)) return null;
 
-  const startMin = minutesSinceDayStart(day, clipStart);
-  const endMin = minutesSinceDayStart(day, clipEnd);
+  const startMin = (clipStart - ds) / 60000;
+  const endMin = (clipEnd - ds) / 60000;
   if (endMin <= startMin) return null;
 
   const topPx = (startMin / 60) * pixelsPerHour;
@@ -944,17 +943,12 @@ function eventLayoutInDay(day: Date, e: EventItem, pixelsPerHour = PIXELS_PER_HO
 }
 
 function eventsOverlapInDay(a: EventItem, b: EventItem, day: Date): boolean {
-  const dayStart = startOfDay(day);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayEnd.getDate() + 1);
-  const aStart = new Date(a.startAt);
-  const aEnd = new Date(a.endAt);
-  const bStart = new Date(b.startAt);
-  const bEnd = new Date(b.endAt);
-  const aLo = Math.max(aStart.getTime(), dayStart.getTime());
-  const aHi = Math.min(aEnd.getTime(), dayEnd.getTime());
-  const bLo = Math.max(bStart.getTime(), dayStart.getTime());
-  const bHi = Math.min(bEnd.getTime(), dayEnd.getTime());
+  const ds = dayUTCStart(day);
+  const de = ds + 86400000;
+  const aLo = Math.max(new Date(a.startAt).getTime(), ds);
+  const aHi = Math.min(new Date(a.endAt).getTime(), de);
+  const bLo = Math.max(new Date(b.startAt).getTime(), ds);
+  const bHi = Math.min(new Date(b.endAt).getTime(), de);
   if (aHi <= aLo || bHi <= bLo) return false;
   return aLo < bHi && bLo < aHi;
 }
@@ -1034,12 +1028,11 @@ function EventForm({
     const endDate = endDateInput.value;
     const endTime = endTimeInput.value;
 
-    const start = new Date(`${startDate}T${startTime}`);
-    const end = new Date(`${endDate}T${endTime}`);
+    const start = new Date(`${startDate}T${startTime}:00Z`);
+    const end = new Date(`${endDate}T${endTime}:00Z`);
     if (!Number.isFinite(+start)) return;
     if (!Number.isFinite(+end) || end <= start) {
-      const fixedEnd = new Date(start);
-      fixedEnd.setHours(fixedEnd.getHours() + 1);
+      const fixedEnd = new Date(start.getTime() + 3600000);
       endDateInput.value = toDatePart(fixedEnd.toISOString());
       endTimeInput.value = toTimePart(fixedEnd.toISOString());
     }
@@ -1256,11 +1249,11 @@ function startOfDay(d: Date) {
   return date;
 }
 
-/** Botão "Novo compromisso": data de hoje para início e fim, 9h–10h (local). */
+/** Botão "Novo compromisso": data de hoje para início e fim, 9h–10h (naïve UTC). */
 function defaultNewEventRangeForToday() {
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9, 0, 0, 0);
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0, 0, 0);
+  const start = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 9, 0));
+  const end = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0));
   return { startIso: start.toISOString(), endIso: end.toISOString() };
 }
 
@@ -1300,20 +1293,20 @@ function weekdayPt(d: Date) {
   return d.toLocaleDateString("pt-BR", { weekday: "short" });
 }
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+  return iso.slice(11, 16);
 }
 function toDateTimeLocal(iso: string) {
   const d = new Date(iso);
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mi = String(d.getMinutes()).padStart(2, "0");
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(d.getUTCDate()).padStart(2, "0");
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mi = String(d.getUTCMinutes()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+}
+/** Milissegundos UTC da meia-noite naïve do dia local representado por `d`. */
+function dayUTCStart(d: Date): number {
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
 function toDatePart(iso: string) {
