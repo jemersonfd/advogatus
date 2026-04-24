@@ -82,6 +82,7 @@ model User {
   documents           Document[]
   contacts            Contact[]       @relation("ClientContacts")
   clientDocuments     Document[]      @relation("ClientDocuments")
+  pushSubscriptions   PushSubscription[]
 }
 
 model CalendarEvent {
@@ -260,6 +261,20 @@ model KanbanColumn {
 
   @@unique([companyId, status])
   @@index([companyId])
+}
+
+/// Assinatura de notificação push Web de um usuário (Web Push API).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// JSON serializado do objeto PushSubscription (endpoint + keys)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 /// Documento armazenado no object storage, vinculado a um escritório.

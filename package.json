@@ -17,12 +17,14 @@
   "dependencies": {
     "@google-cloud/storage": "^7.19.0",
     "@prisma/client": "^5.22.0",
+    "@types/web-push": "^3.6.4",
     "bcryptjs": "^3.0.3",
     "estados-cidades": "^4.1.0",
     "next": "16.2.2",
     "next-auth": "^5.0.0-beta.30",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "web-push": "^3.6.7",
     "zod": "^4.3.6"
   },
   "devDependencies": {

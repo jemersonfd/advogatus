@@ -42,3 +42,10 @@ build = ["bash", "deploy-build.sh"]
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 120000
+
+[userenv]
+
+[userenv.shared]
+VAPID_PUBLIC_KEY = "BIx5tKelK45AGVvXuoWouKABobfsKPOS-cqXEtZwy_ANn2zGe1ewAukjrafaPSN-bGuDGH9Ms2S_RZ4rDS450bk"
+VAPID_PRIVATE_KEY = "TiOmx6ClnajsOACsuilBLBPR0KGW9RLh12PU8bmExrQ"
+VAPID_SUBJECT = "mailto:admin@juridicoonline.com.br"
