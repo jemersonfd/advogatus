@@ -114,6 +114,20 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
             <p className="text-sm font-medium text-slate-500">Nenhum usuário nesta categoria</p>
           </div>
         ) : (
+          <>
+            {/* Header de colunas — visível só em sm+ */}
+            <div className="hidden sm:flex items-center gap-3 border-b border-slate-100 px-5 pb-2 pt-1">
+              <div className="h-9 w-9 shrink-0" />
+              <div className="min-w-0 flex-1 grid grid-cols-3 gap-x-6">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Usuário</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Contato</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cor na agenda</span>
+              </div>
+              <div className="w-[60px] shrink-0 text-right">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ações</span>
+              </div>
+            </div>
+
           <div className="divide-y divide-slate-100">
             {filtered.map((u) => {
               const initials = u.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -156,6 +170,7 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
               );
             })}
           </div>
+          </>
         )}
       </div>
 
