@@ -146,7 +146,7 @@ async function main() {
             startAt: start1,
             endAt: end1,
             companyId: company.id,
-            userId: manager.id,
+            createdById: manager.id,
           },
           {
             title: "Atendimento cliente Alpha",
@@ -154,7 +154,7 @@ async function main() {
             startAt: start2,
             endAt: end2,
             companyId: company.id,
-            userId: lawyer.id,
+            createdById: lawyer.id,
           },
         ],
       });

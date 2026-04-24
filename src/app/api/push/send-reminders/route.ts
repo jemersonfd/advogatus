@@ -17,7 +17,7 @@ export async function GET() {
       },
     },
     include: {
-      user: {
+      createdBy: {
         include: {
           pushSubscriptions: true,
         },
@@ -30,7 +30,7 @@ export async function GET() {
   const staleEndpoints: string[] = [];
 
   for (const event of upcomingEvents) {
-    const subscriptions = event.user.pushSubscriptions;
+    const subscriptions = event.createdBy.pushSubscriptions;
     if (subscriptions.length === 0) continue;
 
     const startTime = event.startAt.toLocaleTimeString("pt-BR", {

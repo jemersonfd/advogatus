@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 
-export type NotificationType = "AGENDA" | "TASK";
+export type NotificationType = "AGENDA" | "TASK" | "EVENT_INVITE";
 
 interface CreateNotificationInput {
   userId: string;
@@ -8,6 +8,7 @@ interface CreateNotificationInput {
   title: string;
   message: string;
   link?: string | null;
+  inviteId?: string | null;
 }
 
 /**
@@ -24,6 +25,7 @@ export async function createNotification(input: CreateNotificationInput): Promis
         title: input.title,
         message: input.message,
         link: input.link ?? null,
+        inviteId: input.inviteId ?? null,
       },
     });
   } catch (err) {
@@ -43,6 +45,7 @@ export async function createNotificationsForUsers(params: {
   title: string;
   message: string;
   link?: string | null;
+  inviteId?: string | null;
 }): Promise<void> {
   const targets = params.userIds.filter((uid) => uid && uid !== params.excludeUserId);
   if (targets.length === 0) return;
@@ -54,6 +57,7 @@ export async function createNotificationsForUsers(params: {
         title: params.title,
         message: params.message,
         link: params.link,
+        inviteId: params.inviteId,
       })
     )
   );

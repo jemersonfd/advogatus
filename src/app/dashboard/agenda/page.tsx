@@ -31,7 +31,12 @@ export default async function AgendaPage() {
     }),
     prisma.calendarEvent.findMany({
       where: { companyId },
-      include: { user: { select: { id: true, name: true, agendaColor: true } } },
+      include: {
+        createdBy: { select: { id: true, name: true, agendaColor: true } },
+        invites: {
+          select: { id: true, userId: true, email: true, name: true, status: true },
+        },
+      },
       orderBy: { startAt: "asc" },
     }),
   ]);
@@ -48,9 +53,16 @@ export default async function AgendaPage() {
           description: e.description,
           startAt: e.startAt.toISOString(),
           endAt: e.endAt.toISOString(),
-          userId: e.userId,
-          userName: e.user.name,
-          userColorKey: e.user.agendaColor,
+          createdById: e.createdById,
+          userName: e.createdBy.name,
+          userColorKey: e.createdBy.agendaColor,
+          invites: e.invites.map((inv) => ({
+            id: inv.id,
+            userId: inv.userId,
+            email: inv.email,
+            name: inv.name,
+            status: inv.status,
+          })),
         }))}
       />
     </div>

@@ -3,7 +3,7 @@
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 
-export type NotificationType = "AGENDA" | "TASK";
+export type NotificationType = "AGENDA" | "TASK" | "EVENT_INVITE";
 
 export interface NotificationItem {
   id: string;
@@ -11,6 +11,7 @@ export interface NotificationItem {
   title: string;
   message: string;
   link: string | null;
+  inviteId: string | null;
   read: boolean;
   createdAt: Date;
 }
@@ -28,6 +29,7 @@ export async function listNotifications(): Promise<NotificationItem[]> {
     title: r.title,
     message: r.message,
     link: r.link,
+    inviteId: r.inviteId,
     read: r.read,
     createdAt: r.createdAt,
   }));

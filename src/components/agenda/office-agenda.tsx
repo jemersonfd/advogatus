@@ -22,16 +22,26 @@ type DragPreview = {
 };
 
 type Member = { id: string; name: string };
+
+type InviteEntry = {
+  id: string;
+  userId: string | null;
+  email: string | null;
+  name: string | null;
+  status: string;
+};
+
 type EventItem = {
   id: string;
   title: string;
   description: string | null;
   startAt: string;
   endAt: string;
-  userId: string;
+  createdById: string;
   userName: string;
   /** Tom do advogado na agenda (`User.agendaColor`). */
   userColorKey: string | null;
+  invites: InviteEntry[];
 };
 
 export function OfficeAgenda({
@@ -1127,21 +1137,7 @@ function EventForm({
           }
         />
       </div>
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Colaborador</label>
-        <select
-          name="userId"
-          defaultValue={initial?.userId ?? currentUserId ?? members[0]?.id}
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
-          required
-        >
-          {members.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <GuestPicker members={members} currentUserId={currentUserId} initialInvites={initial?.invites ?? []} />
       <div className="flex justify-between">
         <div>
           {onDelete && (
@@ -1221,6 +1217,162 @@ function TimeSelect({
           </option>
         ))}
       </select>
+    </div>
+  );
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  PENDING: "Pendente",
+  ACCEPTED: "Confirmado",
+  REJECTED: "Recusado",
+};
+const STATUS_COLOR: Record<string, string> = {
+  PENDING: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
+  ACCEPTED: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
+  REJECTED: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
+};
+
+type GuestEntry =
+  | { type: "user"; userId: string; name: string; existingStatus: string | null }
+  | { type: "email"; email: string; name: string; existingStatus: string | null };
+
+function GuestPicker({
+  members,
+  currentUserId,
+  initialInvites,
+}: {
+  members: Member[];
+  currentUserId?: string;
+  initialInvites: InviteEntry[];
+}) {
+  const [guests, setGuests] = useState<GuestEntry[]>(() =>
+    initialInvites.map((inv): GuestEntry =>
+      inv.userId
+        ? {
+            type: "user",
+            userId: inv.userId,
+            name: inv.name ?? members.find((m) => m.id === inv.userId)?.name ?? inv.userId,
+            existingStatus: inv.status,
+          }
+        : {
+            type: "email",
+            email: inv.email ?? "",
+            name: inv.name ?? inv.email ?? "",
+            existingStatus: inv.status,
+          }
+    )
+  );
+  const [emailInput, setEmailInput] = useState("");
+
+  const addedUserIds = new Set(guests.filter((g) => g.type === "user").map((g) => (g as { userId: string }).userId));
+  const availableMembers = members.filter((m) => m.id !== currentUserId && !addedUserIds.has(m.id));
+
+  function addUser(memberId: string) {
+    const member = members.find((m) => m.id === memberId);
+    if (!member) return;
+    setGuests((prev) => [...prev, { type: "user", userId: member.id, name: member.name, existingStatus: null }]);
+  }
+
+  function addEmail() {
+    const email = emailInput.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    if (guests.some((g) => g.type === "email" && (g as { email: string }).email === email)) return;
+    setGuests((prev) => [...prev, { type: "email", email, name: email, existingStatus: null }]);
+    setEmailInput("");
+  }
+
+  function removeGuest(idx: number) {
+    setGuests((prev) => prev.filter((_, i) => i !== idx));
+  }
+
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Convidados</label>
+
+      {guests.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {guests.map((g, idx) => (
+            <span
+              key={idx}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+            >
+              {g.type === "user" ? (
+                <svg className="h-3 w-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                </svg>
+              ) : (
+                <svg className="h-3 w-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+                </svg>
+              )}
+              <span className="max-w-[120px] truncate text-slate-800 dark:text-slate-200">{g.name}</span>
+              {g.existingStatus && (
+                <span className={`rounded px-1 py-0.5 text-[9px] font-semibold uppercase ${STATUS_COLOR[g.existingStatus] ?? ""}`}>
+                  {STATUS_LABEL[g.existingStatus] ?? g.existingStatus}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => removeGuest(idx)}
+                aria-label="Remover convidado"
+                className="ml-0.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
+                ×
+              </button>
+
+              {/* Hidden form inputs */}
+              {g.type === "user" ? (
+                <input type="hidden" name="guestUserIds" value={g.userId} />
+              ) : (
+                <input type="hidden" name="guestEmails" value={g.email} />
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        {availableMembers.length > 0 && (
+          <select
+            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+            value=""
+            onChange={(e) => {
+              if (e.target.value) addUser(e.target.value);
+              e.target.value = "";
+            }}
+          >
+            <option value="">+ Adicionar colaborador…</option>
+            {availableMembers.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      <div className="flex gap-2">
+        <input
+          type="text"
+          placeholder="E-mail externo…"
+          value={emailInput}
+          onChange={(e) => setEmailInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              addEmail();
+            }
+          }}
+          className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+        />
+        <button
+          type="button"
+          onClick={addEmail}
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:border-zinc-600 dark:text-slate-200 dark:hover:bg-zinc-800"
+        >
+          Adicionar
+        </button>
+      </div>
     </div>
   );
 }

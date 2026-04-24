@@ -9,6 +9,7 @@ import {
   markAllNotificationsRead,
   type NotificationItem,
 } from "@/app/actions/notifications";
+import { respondEventInvite } from "@/app/actions/event-invite";
 
 const POLL_INTERVAL_MS = 60_000;
 
@@ -53,12 +54,21 @@ function TaskIcon({ className }: { className?: string }) {
   );
 }
 
+function InviteIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z" />
+    </svg>
+  );
+}
+
 export function NotificationBell() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [respondingId, setRespondingId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const refreshUnread = useCallback(async () => {
@@ -115,12 +125,11 @@ export function NotificationBell() {
   }, [open]);
 
   async function handleItemClick(item: NotificationItem, e: React.MouseEvent) {
-    // Intercepta para garantir que a marcação como lida persista antes da navegação
+    if (item.type === "EVENT_INVITE") return; // handled by buttons
     if (item.link) e.preventDefault();
     setOpen(false);
 
     if (!item.read) {
-      // Atualização otimista do estado local
       setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, read: true } : i)));
       setUnread((prev) => Math.max(0, prev - 1));
       try {
@@ -131,6 +140,25 @@ export function NotificationBell() {
     }
 
     if (item.link) router.push(item.link);
+  }
+
+  async function handleInviteRespond(item: NotificationItem, status: "ACCEPTED" | "REJECTED") {
+    if (!item.inviteId || respondingId) return;
+    setRespondingId(item.id);
+    try {
+      await respondEventInvite(item.inviteId, status);
+      setItems((prev) =>
+        prev.map((i) =>
+          i.id === item.id ? { ...i, read: true } : i
+        )
+      );
+      setUnread((prev) => Math.max(0, prev - 1));
+      await refreshList();
+    } catch {
+      // se falhar, o usuário pode tentar novamente
+    } finally {
+      setRespondingId(null);
+    }
   }
 
   async function handleMarkAll() {
@@ -165,7 +193,7 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notificações"
-          className="absolute right-0 top-full z-50 mt-2 w-[20rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl bg-white text-slate-800 shadow-2xl ring-1 ring-slate-200"
+          className="absolute right-0 top-full z-50 mt-2 w-[22rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl bg-white text-slate-800 shadow-2xl ring-1 ring-slate-200"
         >
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
             <p className="text-sm font-semibold text-slate-900">Notificações</p>
@@ -190,42 +218,83 @@ export function NotificationBell() {
               <p className="text-xs text-slate-400">Você verá novidades de agenda e tarefas aqui.</p>
             </div>
           ) : (
-            <ul className="max-h-[24rem] divide-y divide-slate-100 overflow-y-auto">
+            <ul className="max-h-[28rem] divide-y divide-slate-100 overflow-y-auto">
               {items.map((item) => {
-                const Icon = item.type === "AGENDA" ? AgendaIcon : TaskIcon;
-                const inner = (
-                  <div className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-slate-50">
-                    <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                        item.type === "AGENDA"
-                          ? "bg-amber-50 text-amber-600"
-                          : "bg-emerald-50 text-emerald-600"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-900">{item.title}</p>
-                      <p className="truncate text-xs text-slate-500">{item.message}</p>
-                      <p className="mt-0.5 text-[10px] uppercase tracking-wide text-slate-400">
-                        {timeAgo(item.createdAt)}
-                      </p>
-                    </div>
-                    {!item.read && (
-                      <span className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Não lida" />
-                    )}
-                  </div>
-                );
-                const className = !item.read ? "bg-brand-50/40" : "";
+                const isInvite = item.type === "EVENT_INVITE";
+                const isPendingInvite = isInvite && !item.read;
+                const Icon = isInvite ? InviteIcon : item.type === "AGENDA" ? AgendaIcon : TaskIcon;
+                const iconBg = isInvite
+                  ? "bg-blue-50 text-blue-600"
+                  : item.type === "AGENDA"
+                  ? "bg-amber-50 text-amber-600"
+                  : "bg-emerald-50 text-emerald-600";
+
                 return (
-                  <li key={item.id} className={className}>
-                    <button
-                      type="button"
-                      onClick={(e) => handleItemClick(item, e)}
-                      className="block w-full text-left"
-                    >
-                      {inner}
-                    </button>
+                  <li key={item.id} className={!item.read ? "bg-brand-50/40" : ""}>
+                    {isInvite ? (
+                      <div className="px-4 py-3">
+                        <div className="flex items-start gap-3">
+                          <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${iconBg}`}>
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-slate-900">{item.title}</p>
+                            <p className="truncate text-xs text-slate-500">{item.message}</p>
+                            <p className="mt-0.5 text-[10px] uppercase tracking-wide text-slate-400">
+                              {timeAgo(item.createdAt)}
+                            </p>
+                          </div>
+                          {!item.read && (
+                            <span className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Não lida" />
+                          )}
+                        </div>
+                        {isPendingInvite && item.inviteId && (
+                          <div className="mt-2.5 flex gap-2 pl-11">
+                            <button
+                              type="button"
+                              disabled={respondingId === item.id}
+                              onClick={() => handleInviteRespond(item, "ACCEPTED")}
+                              className="flex-1 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-60"
+                            >
+                              ✓ Confirmar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={respondingId === item.id}
+                              onClick={() => handleInviteRespond(item, "REJECTED")}
+                              className="flex-1 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-60"
+                            >
+                              ✕ Recusar
+                            </button>
+                          </div>
+                        )}
+                        {isInvite && item.read && (
+                          <p className="mt-1.5 pl-11 text-[11px] text-slate-400">Respondido</p>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => handleItemClick(item, e)}
+                        className="block w-full text-left"
+                      >
+                        <div className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-slate-50">
+                          <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${iconBg}`}>
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-slate-900">{item.title}</p>
+                            <p className="truncate text-xs text-slate-500">{item.message}</p>
+                            <p className="mt-0.5 text-[10px] uppercase tracking-wide text-slate-400">
+                              {timeAgo(item.createdAt)}
+                            </p>
+                          </div>
+                          {!item.read && (
+                            <span className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Não lida" />
+                          )}
+                        </div>
+                      </button>
+                    )}
                   </li>
                 );
               })}

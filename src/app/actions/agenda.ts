@@ -4,6 +4,7 @@ import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import { createNotification } from "@/lib/notifications";
+import { sendCompanyEmail } from "@/lib/email";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -16,13 +17,18 @@ function formatEventWhen(date: Date): string {
   });
 }
 
+function siteBaseUrl(): string {
+  if (process.env.NEXTAUTH_URL) return process.env.NEXTAUTH_URL.replace(/\/$/, "");
+  if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
+  return "http://localhost:5000";
+}
+
 const eventSchema = z
   .object({
     title: z.string().min(2),
     description: z.string().optional(),
     startAt: z.string().min(1),
     endAt: z.string().min(1),
-    userId: z.string().min(1),
     companyId: z.string().min(1),
   })
   .refine((d) => new Date(d.endAt) > new Date(d.startAt), {
@@ -44,45 +50,154 @@ async function ensureAgendaPermission(companyId: string) {
   return session;
 }
 
+function parseGuests(formData: FormData) {
+  const userIds = formData.getAll("guestUserIds").map(String).filter(Boolean);
+  const emails = formData.getAll("guestEmails").map(String).filter(Boolean);
+  return { guestUserIds: userIds, guestEmails: emails };
+}
+
+async function validateGuestUsers(userIds: string[], companyId: string) {
+  if (userIds.length === 0) return;
+  const valid = await prisma.user.findMany({
+    where: { id: { in: userIds }, companyId },
+    select: { id: true },
+  });
+  if (valid.length !== userIds.length) {
+    throw new Error("Um ou mais convidados são inválidos para este escritório");
+  }
+}
+
+async function sendInviteEmail(opts: {
+  companyId: string;
+  toEmail: string;
+  toName: string | null;
+  organizerName: string;
+  eventTitle: string;
+  startAt: Date;
+  endAt: Date;
+  token: string;
+}) {
+  const base = siteBaseUrl();
+  const acceptUrl = `${base}/convite/${opts.token}?action=accept`;
+  const rejectUrl = `${base}/convite/${opts.token}?action=reject`;
+  const when = formatEventWhen(opts.startAt);
+  const whenEnd = opts.endAt.toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+  const greeting = opts.toName ? `Olá, ${opts.toName}!` : "Olá!";
+
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
+<body style="font-family:Arial,sans-serif;background:#f8fafc;margin:0;padding:24px">
+<div style="max-width:540px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)">
+  <div style="background:#1a4f7e;padding:24px 28px">
+    <h1 style="color:#fff;margin:0;font-size:20px">📅 Convite para compromisso</h1>
+  </div>
+  <div style="padding:28px">
+    <p style="margin-top:0;color:#334155">${greeting}</p>
+    <p style="color:#334155"><strong>${opts.organizerName}</strong> convidou você para o seguinte compromisso:</p>
+    <div style="background:#f1f5f9;border-radius:8px;padding:16px;margin:20px 0">
+      <p style="margin:0;font-size:18px;font-weight:700;color:#0f172a">${opts.eventTitle}</p>
+      <p style="margin:8px 0 0;color:#475569;font-size:14px">📆 ${when} – ${whenEnd}</p>
+    </div>
+    <p style="color:#334155;margin-bottom:24px">Confirme sua presença clicando em um dos botões abaixo:</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <a href="${acceptUrl}" style="display:inline-block;background:#16a34a;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px">✅ Confirmar presença</a>
+      <a href="${rejectUrl}" style="display:inline-block;background:#dc2626;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px">❌ Não vou poder ir</a>
+    </div>
+    <p style="color:#94a3b8;font-size:12px;margin-top:32px">Ou acesse o link: ${base}/convite/${opts.token}</p>
+  </div>
+</div>
+</body>
+</html>`;
+
+  const text = `${greeting}\n\n${opts.organizerName} convidou você para:\n\n${opts.eventTitle}\n${when} – ${whenEnd}\n\nConfirmar presença: ${acceptUrl}\nNão vou poder ir: ${rejectUrl}`;
+
+  try {
+    await sendCompanyEmail({
+      companyId: opts.companyId,
+      to: opts.toEmail,
+      subject: `Convite: ${opts.eventTitle}`,
+      html,
+      text,
+    });
+  } catch (err) {
+    console.error("[agenda] failed to send invite email", err);
+  }
+}
+
 export async function createAgendaEvent(formData: FormData) {
   const parsed = eventSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description") || undefined,
     startAt: formData.get("startAt"),
     endAt: formData.get("endAt"),
-    userId: formData.get("userId"),
     companyId: formData.get("companyId"),
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
   const session = await ensureAgendaPermission(data.companyId);
+  const { guestUserIds, guestEmails } = parseGuests(formData);
 
-  const member = await prisma.user.findFirst({
-    where: { id: data.userId, companyId: data.companyId },
-  });
-  if (!member) throw new Error("Colaborador inválido para este escritório");
+  await validateGuestUsers(guestUserIds, data.companyId);
 
-  await prisma.calendarEvent.create({
+  const event = await prisma.calendarEvent.create({
     data: {
       title: data.title,
       description: data.description ?? null,
       startAt: new Date(data.startAt),
       endAt: new Date(data.endAt),
       companyId: data.companyId,
-      userId: data.userId,
+      createdById: session.user.id,
+      invites: {
+        create: [
+          ...guestUserIds.map((uid) => ({
+            userId: uid,
+            status: "PENDING" as const,
+          })),
+          ...guestEmails.map((email) => ({
+            email,
+            status: "PENDING" as const,
+          })),
+        ],
+      },
+    },
+    include: {
+      invites: { select: { id: true, userId: true, email: true, name: true, token: true } },
     },
   });
 
-  if (data.userId !== session.user.id) {
-    await createNotification({
-      userId: data.userId,
-      type: "AGENDA",
-      title: "Novo compromisso na sua agenda",
-      message: `${data.title} — ${formatEventWhen(new Date(data.startAt))}`,
-      link: "/dashboard/agenda",
-    });
-  }
+  await Promise.all([
+    // In-app notifications for internal guests
+    ...event.invites
+      .filter((inv) => inv.userId && inv.userId !== session.user.id)
+      .map((inv) =>
+        createNotification({
+          userId: inv.userId!,
+          type: "EVENT_INVITE",
+          title: "Você foi convidado para um compromisso",
+          message: `${data.title} — ${formatEventWhen(new Date(data.startAt))}`,
+          link: "/dashboard/agenda",
+          inviteId: inv.id,
+        })
+      ),
+    // Email invites for external guests
+    ...event.invites
+      .filter((inv) => inv.email)
+      .map((inv) =>
+        sendInviteEmail({
+          companyId: data.companyId,
+          toEmail: inv.email!,
+          toName: inv.name,
+          organizerName: session.user.name ?? "Organizador",
+          eventTitle: data.title,
+          startAt: new Date(data.startAt),
+          endAt: new Date(data.endAt),
+          token: inv.token,
+        })
+      ),
+  ]);
 
   revalidatePath("/dashboard/agenda");
 }
@@ -95,27 +210,37 @@ export async function updateAgendaEvent(formData: FormData) {
     description: formData.get("description") || undefined,
     startAt: formData.get("startAt"),
     endAt: formData.get("endAt"),
-    userId: formData.get("userId"),
     companyId: formData.get("companyId"),
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
-  // Deriva companyId do evento existente — não confia no input do formulário
   const existing = await prisma.calendarEvent.findUnique({
     where: { id },
-    select: { companyId: true },
+    select: {
+      companyId: true,
+      invites: { select: { id: true, userId: true, email: true, name: true, token: true, status: true } },
+    },
   });
   if (!existing) throw new Error("Evento não encontrado");
 
   const session = await ensureAgendaPermission(existing.companyId);
+  const { guestUserIds, guestEmails } = parseGuests(formData);
 
-  // Valida que o responsável pertence ao mesmo escritório do evento
-  const member = await prisma.user.findFirst({
-    where: { id: data.userId, companyId: existing.companyId },
-    select: { id: true },
-  });
-  if (!member) throw new Error("Colaborador inválido para este escritório");
+  await validateGuestUsers(guestUserIds, existing.companyId);
+
+  const prevUserIds = new Set(existing.invites.filter((i) => i.userId).map((i) => i.userId!));
+  const prevEmails = new Set(existing.invites.filter((i) => i.email).map((i) => i.email!));
+
+  const newUserIds = guestUserIds.filter((uid) => !prevUserIds.has(uid));
+  const newEmails = guestEmails.filter((em) => !prevEmails.has(em));
+  const removedInviteIds = existing.invites
+    .filter(
+      (inv) =>
+        (inv.userId && !guestUserIds.includes(inv.userId)) ||
+        (inv.email && !guestEmails.includes(inv.email))
+    )
+    .map((inv) => inv.id);
 
   await prisma.calendarEvent.update({
     where: { id },
@@ -125,20 +250,61 @@ export async function updateAgendaEvent(formData: FormData) {
       startAt: new Date(data.startAt),
       endAt: new Date(data.endAt),
       companyId: existing.companyId,
-      userId: data.userId,
+      invites: {
+        deleteMany: removedInviteIds.length > 0 ? { id: { in: removedInviteIds } } : undefined,
+        create: [
+          ...newUserIds.map((uid) => ({ userId: uid, status: "PENDING" as const })),
+          ...newEmails.map((email) => ({ email, status: "PENDING" as const })),
+        ],
+      },
+    },
+    include: {
+      invites: {
+        where: { id: { notIn: removedInviteIds } },
+        select: { id: true, userId: true, email: true, name: true, token: true },
+      },
     },
   });
 
-  // Notifica o responsável quando ele não é a mesma pessoa que está editando
-  if (data.userId !== session.user.id) {
-    await createNotification({
-      userId: data.userId,
-      type: "AGENDA",
-      title: "Compromisso atualizado",
-      message: `${data.title} — ${formatEventWhen(new Date(data.startAt))}`,
-      link: "/dashboard/agenda",
-    });
-  }
+  const createdInvites = await prisma.eventInvite.findMany({
+    where: {
+      eventId: id,
+      OR: [
+        { userId: { in: newUserIds } },
+        { email: { in: newEmails } },
+      ],
+    },
+    select: { id: true, userId: true, email: true, name: true, token: true },
+  });
+
+  await Promise.all([
+    ...createdInvites
+      .filter((inv) => inv.userId && inv.userId !== session.user.id)
+      .map((inv) =>
+        createNotification({
+          userId: inv.userId!,
+          type: "EVENT_INVITE",
+          title: "Você foi convidado para um compromisso",
+          message: `${data.title} — ${formatEventWhen(new Date(data.startAt))}`,
+          link: "/dashboard/agenda",
+          inviteId: inv.id,
+        })
+      ),
+    ...createdInvites
+      .filter((inv) => inv.email)
+      .map((inv) =>
+        sendInviteEmail({
+          companyId: existing.companyId,
+          toEmail: inv.email!,
+          toName: inv.name,
+          organizerName: session.user.name ?? "Organizador",
+          eventTitle: data.title,
+          startAt: new Date(data.startAt),
+          endAt: new Date(data.endAt),
+          token: inv.token,
+        })
+      ),
+  ]);
 
   revalidatePath("/dashboard/agenda");
 }

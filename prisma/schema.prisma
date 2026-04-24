@@ -75,13 +75,14 @@ model User {
   acceptedTermsAt     DateTime?
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
-  calendarEvents      CalendarEvent[]
+  organizedEvents     CalendarEvent[]   @relation("EventOrganizer")
+  eventInvites        EventInvite[]     @relation("EventInvitee")
   taskAssignments     TaskAssignee[]
-  processesAsClient   Process[]       @relation("ProcessClient")
+  processesAsClient   Process[]         @relation("ProcessClient")
   processAssignments  ProcessAssignee[]
   documents           Document[]
-  contacts            Contact[]       @relation("ClientContacts")
-  clientDocuments     Document[]      @relation("ClientDocuments")
+  contacts            Contact[]         @relation("ClientContacts")
+  clientDocuments     Document[]        @relation("ClientDocuments")
   pushSubscriptions   PushSubscription[]
   notifications       Notification[]
 }
@@ -94,12 +95,40 @@ model CalendarEvent {
   endAt       DateTime
   companyId   String
   company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Organizador do compromisso — coluna DB mantida como "userId" para compatibilidade
+  createdById String   @map("userId")
+  createdBy   User     @relation("EventOrganizer", fields: [createdById], references: [id], onDelete: Cascade)
+  invites     EventInvite[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([companyId, startAt, endAt])
+}
+
+/// Convite para um compromisso — usuário interno (userId) ou externo (email).
+/// status: PENDING | ACCEPTED | REJECTED
+model EventInvite {
+  id          String        @id @default(cuid())
+  eventId     String
+  event       CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Usuário interno (null se externo)
+  userId      String?
+  user        User?         @relation("EventInvitee", fields: [userId], references: [id], onDelete: SetNull)
+  /// E-mail do convidado externo (null se interno)
+  email       String?
+  /// Nome de exibição (para externos; para internos usa user.name)
+  name        String?
+  /// PENDING | ACCEPTED | REJECTED
+  status      String        @default("PENDING")
+  /// Token único para links de aceite/recusa por e-mail (sem login)
+  token       String        @unique @default(cuid())
+  respondedAt DateTime?
+  notifications Notification[]
+  createdAt   DateTime      @default(now())
+
+  @@index([eventId])
+  @@index([userId])
+  @@index([token])
 }
 
 /// Processo jurídico vinculado a um escritório, cliente e advogado responsável.
@@ -278,20 +307,23 @@ model PushSubscription {
   @@index([userId])
 }
 
-/// Notificação in-app entregue a um usuário (ex: agenda atribuída, tarefa atribuída).
-/// type: AGENDA | TASK
+/// Notificação in-app entregue a um usuário (ex: agenda atribuída, tarefa atribuída, convite).
+/// type: AGENDA | TASK | EVENT_INVITE
 model Notification {
-  id        String   @id @default(cuid())
+  id        String      @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// AGENDA | TASK
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// AGENDA | TASK | EVENT_INVITE
   type      String
   title     String
   message   String
   /// URL para onde levar o usuário ao clicar (ex: /dashboard/agenda)
   link      String?
-  read      Boolean  @default(false)
-  createdAt DateTime @default(now())
+  /// Para type=EVENT_INVITE: referência ao EventInvite correspondente
+  inviteId  String?
+  invite    EventInvite? @relation(fields: [inviteId], references: [id], onDelete: SetNull)
+  read      Boolean     @default(false)
+  createdAt DateTime    @default(now())
 
   @@index([userId, read, createdAt])
 }
