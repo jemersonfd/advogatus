@@ -36,10 +36,12 @@ type EventItem = {
 
 export function OfficeAgenda({
   companyId,
+  currentUserId,
   members,
   events,
 }: {
   companyId: string;
+  currentUserId: string;
   members: Member[];
   events: EventItem[];
 }) {
@@ -329,6 +331,7 @@ export function OfficeAgenda({
         <EventForm
           key={createSlot ? `${createSlot.startIso}-${createSlot.endIso}` : "create-new"}
           companyId={companyId}
+          currentUserId={currentUserId}
           members={members}
           submitLabel="Criar"
           action={createAgendaEvent}
@@ -992,6 +995,7 @@ function clusterDeckKey(dayKey: string, cluster: EventItem[]) {
 
 function EventForm({
   companyId,
+  currentUserId,
   members,
   submitLabel,
   action,
@@ -1001,6 +1005,7 @@ function EventForm({
   onDelete,
 }: {
   companyId: string;
+  currentUserId?: string;
   members: Member[];
   submitLabel: string;
   action: (formData: FormData) => Promise<void>;
@@ -1126,7 +1131,7 @@ function EventForm({
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Colaborador</label>
         <select
           name="userId"
-          defaultValue={initial?.userId ?? members[0]?.id}
+          defaultValue={initial?.userId ?? currentUserId ?? members[0]?.id}
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
           required
         >

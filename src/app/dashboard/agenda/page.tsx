@@ -40,6 +40,7 @@ export default async function AgendaPage() {
     <div className="mx-auto max-w-7xl">
       <OfficeAgenda
         companyId={companyId}
+        currentUserId={session.user.id}
         members={members}
         events={events.map((e) => ({
           id: e.id,
