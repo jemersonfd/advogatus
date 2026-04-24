@@ -1,7 +1,9 @@
 "use server";
 
-import { signOut } from "@/auth";
+import { auth, signOut } from "@/auth";
 
 export async function signOutAction() {
-  await signOut({ redirectTo: "/" });
+  const session = await auth();
+  const slug = session?.user?.companySlug;
+  await signOut({ redirectTo: slug ? `/${slug}` : "/" });
 }

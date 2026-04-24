@@ -66,11 +66,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (companyId) {
           const company = await prisma.company.findUnique({
             where: { id: companyId },
-            select: { name: true },
+            select: { name: true, slug: true },
           });
           token.companyName = company?.name ?? null;
+          token.companySlug = company?.slug ?? null;
         } else {
           token.companyName = null;
+          token.companySlug = null;
         }
       }
       return token;
@@ -81,6 +83,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.role = token.role as string;
         session.user.companyId = (token.companyId as string | null) ?? null;
         session.user.companyName = (token.companyName as string | null) ?? null;
+        session.user.companySlug = (token.companySlug as string | null) ?? null;
       }
       return session;
     },

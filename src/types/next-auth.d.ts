@@ -7,6 +7,7 @@ declare module "next-auth" {
       role: string;
       companyId: string | null;
       companyName: string | null;
+      companySlug: string | null;
     };
   }
 }
@@ -17,5 +18,6 @@ declare module "next-auth/jwt" {
     role: string;
     companyId: string | null;
     companyName: string | null;
+    companySlug: string | null;
   }
 }
