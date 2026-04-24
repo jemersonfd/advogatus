@@ -99,10 +99,16 @@ model CalendarEvent {
   createdById String   @map("userId")
   createdBy   User     @relation("EventOrganizer", fields: [createdById], references: [id], onDelete: Cascade)
   invites     EventInvite[]
+  /// Link de reunião online (Meet, Zoom, Teams…)
+  meetingLink String?
+  /// Sala física vinculada ao compromisso (opcional)
+  roomId      String?
+  room        Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([companyId, startAt, endAt])
+  @@index([roomId])
 }
 
 /// Convite para um compromisso — usuário interno (userId) ou externo (email).
@@ -264,12 +270,13 @@ model TaskAssignee {
 
 /// Sala de reunião/audiência vinculada a um escritório.
 model Room {
-  id        String   @id @default(cuid())
-  name      String
-  companyId String
-  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String          @id @default(cuid())
+  name           String
+  companyId      String
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  calendarEvents CalendarEvent[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   @@index([companyId])
 }

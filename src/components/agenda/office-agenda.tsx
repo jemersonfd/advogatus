@@ -23,6 +23,7 @@ type DragPreview = {
 };
 
 type Member = { id: string; name: string };
+type Room = { id: string; name: string };
 
 type InviteEntry = {
   id: string;
@@ -42,6 +43,9 @@ type EventItem = {
   userName: string;
   /** Tom do advogado na agenda (`User.agendaColor`). */
   userColorKey: string | null;
+  meetingLink: string | null;
+  roomId: string | null;
+  roomName: string | null;
   invites: InviteEntry[];
 };
 
@@ -49,11 +53,13 @@ export function OfficeAgenda({
   companyId,
   currentUserId,
   members,
+  rooms,
   events,
 }: {
   companyId: string;
   currentUserId: string;
   members: Member[];
+  rooms: Room[];
   events: EventItem[];
 }) {
   const [view, setView] = useState<"day" | "week" | "month">("week");
@@ -344,6 +350,7 @@ export function OfficeAgenda({
           companyId={companyId}
           currentUserId={currentUserId}
           members={members}
+          rooms={rooms}
           submitLabel="Criar"
           action={createAgendaEvent}
           slotDefaults={createSlot ?? undefined}
@@ -358,7 +365,9 @@ export function OfficeAgenda({
         {editing && (
           <EventForm
             companyId={companyId}
+            currentUserId={currentUserId}
             members={members}
+            rooms={rooms}
             submitLabel="Salvar"
             action={updateAgendaEvent}
             initial={editing}
@@ -1008,6 +1017,7 @@ function EventForm({
   companyId,
   currentUserId,
   members,
+  rooms,
   submitLabel,
   action,
   initial,
@@ -1018,6 +1028,7 @@ function EventForm({
   companyId: string;
   currentUserId?: string;
   members: Member[];
+  rooms: Room[];
   submitLabel: string;
   action: (formData: FormData) => Promise<void>;
   initial?: EventItem;
@@ -1026,6 +1037,7 @@ function EventForm({
   onSubmitted: () => void;
   onDelete?: () => void;
 }) {
+  const [activeTab, setActiveTab] = useState<0 | 1>(0);
   const [error, setError] = useState<string | null>(null);
   const [rsvpStatus, setRsvpStatus] = useState<"ACCEPTED" | "REJECTED" | "PENDING" | null>(null);
   const [rsvpLoading, setRsvpLoading] = useState(false);
@@ -1083,6 +1095,8 @@ function EventForm({
     }
   }
 
+  const tabs = ["Dados do Compromisso", "Participantes e Local"] as const;
+
   return (
     <form
       action={async (formData) => {
@@ -1100,120 +1114,209 @@ function EventForm({
           setError(e instanceof Error ? e.message : "Não foi possível salvar o compromisso");
         }
       }}
-      className="space-y-4"
+      className="flex flex-col gap-0"
     >
+      {/* Hidden inputs — always in DOM regardless of active tab */}
+      {initial && <input type="hidden" name="id" value={initial.id} />}
+      <input type="hidden" name="companyId" value={companyId} />
+
+      {/* Error banner */}
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">
+        <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">
           {error}
         </p>
       )}
-      {initial && <input type="hidden" name="id" value={initial.id} />}
-      <input type="hidden" name="companyId" value={companyId} />
-      <Field label="Título" name="title" defaultValue={initial?.title} required />
-      <div>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Descrição</label>
-        <textarea
-          name="description"
-          defaultValue={initial?.description ?? ""}
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
-          rows={3}
-        />
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field
-          label="Data início"
-          name="startDate"
-          type="date"
-          defaultValue={
-            initial ? toDatePart(initial.startAt) : slotDefaults ? toDatePart(slotDefaults.startIso) : ""
-          }
-          required
-          inputRef={startRef}
-          onChange={syncEndAfterStart}
-        />
-        <TimeSelect
-          label="Hora início (24h)"
-          name="startTime"
-          value={
-            initial
-              ? toTimePart(initial.startAt)
-              : slotDefaults
-                ? toTimePart(slotDefaults.startIso)
-                : "09:00"
-          }
-          onChange={syncEndAfterStart}
-        />
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field
-          label="Data fim"
-          name="endDate"
-          type="date"
-          defaultValue={
-            initial ? toDatePart(initial.endAt) : slotDefaults ? toDatePart(slotDefaults.endIso) : ""
-          }
-          required
-          inputRef={endRef}
-        />
-        <TimeSelect
-          label="Hora fim (24h)"
-          name="endTime"
-          value={
-            initial
-              ? toTimePart(initial.endAt)
-              : slotDefaults
-                ? toTimePart(slotDefaults.endIso)
-                : "10:00"
-          }
-        />
-      </div>
-      <GuestPicker
-        members={members}
-        currentUserId={currentUserId}
-        organizerName={organizerName}
-        organizerUserId={organizerUserId}
-        initialInvites={initial?.invites ?? []}
-      />
 
-      {/* RSVP section — shown when the current user is an invitee on this event */}
-      {myInvite && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/50">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            Sua presença
-          </p>
-          {displayRsvpStatus === "PENDING" && (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={rsvpLoading}
-                onClick={() => handleRsvp("ACCEPTED")}
-                className="flex-1 rounded-lg bg-green-600 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
-              >
-                ✓ Confirmar
-              </button>
-              <button
-                type="button"
-                disabled={rsvpLoading}
-                onClick={() => handleRsvp("REJECTED")}
-                className="flex-1 rounded-lg bg-red-100 py-2 text-sm font-semibold text-red-700 hover:bg-red-200 disabled:opacity-60 dark:bg-red-900/30 dark:text-red-300"
-              >
-                ✕ Recusar
-              </button>
+      {/* Tab switcher */}
+      <div className="mb-4 flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-zinc-700 dark:bg-zinc-800/60">
+        {tabs.map((label, idx) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => setActiveTab(idx as 0 | 1)}
+            className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+              activeTab === idx
+                ? "bg-white text-slate-900 shadow-sm dark:bg-zinc-900 dark:text-white"
+                : "text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* ─── Tab 0: Dados do Compromisso ─── */}
+      <div className={`space-y-4 ${activeTab === 0 ? "block" : "hidden"}`}>
+        <Field label="Título" name="title" defaultValue={initial?.title} required />
+        <div>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Descrição</label>
+          <textarea
+            name="description"
+            defaultValue={initial?.description ?? ""}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+            rows={3}
+          />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field
+            label="Data início"
+            name="startDate"
+            type="date"
+            defaultValue={
+              initial ? toDatePart(initial.startAt) : slotDefaults ? toDatePart(slotDefaults.startIso) : ""
+            }
+            required
+            inputRef={startRef}
+            onChange={syncEndAfterStart}
+          />
+          <TimeSelect
+            label="Hora início (24h)"
+            name="startTime"
+            value={
+              initial
+                ? toTimePart(initial.startAt)
+                : slotDefaults
+                  ? toTimePart(slotDefaults.startIso)
+                  : "09:00"
+            }
+            onChange={syncEndAfterStart}
+          />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field
+            label="Data fim"
+            name="endDate"
+            type="date"
+            defaultValue={
+              initial ? toDatePart(initial.endAt) : slotDefaults ? toDatePart(slotDefaults.endIso) : ""
+            }
+            required
+            inputRef={endRef}
+          />
+          <TimeSelect
+            label="Hora fim (24h)"
+            name="endTime"
+            value={
+              initial
+                ? toTimePart(initial.endAt)
+                : slotDefaults
+                  ? toTimePart(slotDefaults.endIso)
+                  : "10:00"
+            }
+          />
+        </div>
+      </div>
+
+      {/* ─── Tab 1: Participantes e Local ─── */}
+      <div className={`space-y-4 ${activeTab === 1 ? "block" : "hidden"}`}>
+        <GuestPicker
+          members={members}
+          currentUserId={currentUserId}
+          organizerName={organizerName}
+          organizerUserId={organizerUserId}
+          initialInvites={initial?.invites ?? []}
+        />
+
+        {/* RSVP section — shown when the current user is an invitee */}
+        {myInvite && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/50">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Sua presença
+            </p>
+            {displayRsvpStatus === "PENDING" && (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={rsvpLoading}
+                  onClick={() => handleRsvp("ACCEPTED")}
+                  className="flex-1 rounded-lg bg-green-600 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
+                >
+                  ✓ Confirmar
+                </button>
+                <button
+                  type="button"
+                  disabled={rsvpLoading}
+                  onClick={() => handleRsvp("REJECTED")}
+                  className="flex-1 rounded-lg bg-red-100 py-2 text-sm font-semibold text-red-700 hover:bg-red-200 disabled:opacity-60 dark:bg-red-900/30 dark:text-red-300"
+                >
+                  ✕ Recusar
+                </button>
+              </div>
+            )}
+            {displayRsvpStatus === "ACCEPTED" && (
+              <p className="text-sm font-medium text-green-700 dark:text-green-400">✅ Presença confirmada</p>
+            )}
+            {displayRsvpStatus === "REJECTED" && (
+              <p className="text-sm font-medium text-red-600 dark:text-red-400">❌ Presença recusada</p>
+            )}
+          </div>
+        )}
+
+        {/* Meeting link */}
+        <div>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+            Link da Reunião
+          </label>
+          <div className="relative mt-1">
+            <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
+              <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
+              </svg>
             </div>
-          )}
-          {displayRsvpStatus === "ACCEPTED" && (
-            <p className="text-sm font-medium text-green-700 dark:text-green-400">✅ Presença confirmada</p>
-          )}
-          {displayRsvpStatus === "REJECTED" && (
-            <p className="text-sm font-medium text-red-600 dark:text-red-400">❌ Presença recusada</p>
+            <input
+              type="url"
+              name="meetingLink"
+              defaultValue={initial?.meetingLink ?? ""}
+              placeholder="https://meet.google.com/…"
+              className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+            />
+          </div>
+          {initial?.meetingLink && (
+            <a
+              href={initial.meetingLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-flex items-center gap-1 text-xs text-brand hover:underline"
+            >
+              Abrir link ↗
+            </a>
           )}
         </div>
-      )}
 
-      <div className="flex justify-between">
+        {/* Room selector */}
+        <div>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+            Sala
+          </label>
+          {rooms.length === 0 ? (
+            <p className="mt-1 text-xs text-slate-400 dark:text-zinc-500">
+              Nenhuma sala cadastrada.{" "}
+              <a href="/dashboard/salas" className="text-brand hover:underline">
+                Cadastrar salas ↗
+              </a>
+            </p>
+          ) : (
+            <select
+              name="roomId"
+              defaultValue={initial?.roomId ?? ""}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+            >
+              <option value="">— Sem sala —</option>
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      </div>
+
+      {/* Footer: always visible */}
+      <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-zinc-800">
         <div>
           {onDelete && (
-            <button type="button" onClick={onDelete} className="rounded-lg px-3 py-2 text-sm text-red-600">
+            <button type="button" onClick={onDelete} className="rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">
               Excluir
             </button>
           )}

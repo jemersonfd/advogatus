@@ -30,6 +30,8 @@ const eventSchema = z
     startAt: z.string().min(1),
     endAt: z.string().min(1),
     companyId: z.string().min(1),
+    meetingLink: z.string().url("Link inválido").optional().or(z.literal("")),
+    roomId: z.string().optional(),
   })
   .refine((d) => new Date(d.endAt) > new Date(d.startAt), {
     message: "Horário final deve ser maior que o inicial",
@@ -141,6 +143,8 @@ export async function createAgendaEvent(formData: FormData) {
     startAt: formData.get("startAt"),
     endAt: formData.get("endAt"),
     companyId: formData.get("companyId"),
+    meetingLink: formData.get("meetingLink") || undefined,
+    roomId: formData.get("roomId") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -158,6 +162,8 @@ export async function createAgendaEvent(formData: FormData) {
       endAt: new Date(data.endAt),
       companyId: data.companyId,
       createdById: session.user.id,
+      meetingLink: data.meetingLink || null,
+      roomId: data.roomId || null,
       invites: {
         create: [
           ...guestUserIds.map((uid) => ({
@@ -219,6 +225,8 @@ export async function updateAgendaEvent(formData: FormData) {
     startAt: formData.get("startAt"),
     endAt: formData.get("endAt"),
     companyId: formData.get("companyId"),
+    meetingLink: formData.get("meetingLink") || undefined,
+    roomId: formData.get("roomId") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -258,6 +266,8 @@ export async function updateAgendaEvent(formData: FormData) {
       startAt: new Date(data.startAt),
       endAt: new Date(data.endAt),
       companyId: existing.companyId,
+      meetingLink: data.meetingLink || null,
+      roomId: data.roomId || null,
       invites: {
         deleteMany: removedInviteIds.length > 0 ? { id: { in: removedInviteIds } } : undefined,
         create: [

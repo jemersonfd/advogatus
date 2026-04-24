@@ -23,7 +23,7 @@ export default async function AgendaPage() {
     );
   }
 
-  const [members, events] = await Promise.all([
+  const [members, events, rooms] = await Promise.all([
     prisma.user.findMany({
       where: { companyId },
       select: { id: true, name: true },
@@ -36,8 +36,14 @@ export default async function AgendaPage() {
         invites: {
           select: { id: true, userId: true, email: true, name: true, status: true },
         },
+        room: { select: { id: true, name: true } },
       },
       orderBy: { startAt: "asc" },
+    }),
+    prisma.room.findMany({
+      where: { companyId },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
     }),
   ]);
 
@@ -47,6 +53,7 @@ export default async function AgendaPage() {
         companyId={companyId}
         currentUserId={session.user.id}
         members={members}
+        rooms={rooms}
         events={events.map((e) => ({
           id: e.id,
           title: e.title,
@@ -56,6 +63,9 @@ export default async function AgendaPage() {
           createdById: e.createdById,
           userName: e.createdBy.name,
           userColorKey: e.createdBy.agendaColor,
+          meetingLink: e.meetingLink,
+          roomId: e.roomId,
+          roomName: e.room?.name ?? null,
           invites: e.invites.map((inv) => ({
             id: inv.id,
             userId: inv.userId,
