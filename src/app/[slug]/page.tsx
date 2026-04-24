@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/auth/login-form";
 import Link from "next/link";
+import { buildPalette } from "@/lib/theme";
 
 export const dynamic = "force-dynamic";
 
@@ -26,15 +27,16 @@ export default async function SlugLoginPage({ params }: Props) {
     .map((w) => w[0])
     .join("")
     .toUpperCase();
+  const theme = buildPalette(company.primaryColor ?? "#1d4ed8");
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-[#0d1f32] to-[#0a2540] flex items-center justify-center p-4">
+    <main
+      className="flex min-h-screen items-center justify-center p-4"
+      style={{ background: theme.sidebarGradient }}
+    >
       <div className="w-full max-w-md">
-        {/* Card */}
         <div className="overflow-hidden rounded-3xl bg-white shadow-2xl">
-          {/* Top band */}
           <div className="flex flex-col items-center gap-4 bg-gradient-to-br from-[#0d1f32] to-[#0a2540] px-8 pb-8 pt-10">
-            {/* Logo / initials */}
             <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white/10 text-2xl font-bold tracking-tight text-white ring-4 ring-white/20 backdrop-blur-sm">
               {initials}
             </div>
@@ -46,9 +48,8 @@ export default async function SlugLoginPage({ params }: Props) {
             </div>
           </div>
 
-          {/* Form area */}
           <div className="px-8 py-8">
-            <h2 className="mb-6 text-center text-base font-semibold text-slate-700">
+            <h2 className="mb-6 text-center text-base font-semibold text-slate-700 dark:text-slate-200">
               Acesse sua conta
             </h2>
             <Suspense fallback={<div className="h-44 animate-pulse rounded-xl bg-slate-100" />}>
@@ -57,7 +58,6 @@ export default async function SlugLoginPage({ params }: Props) {
           </div>
         </div>
 
-        {/* Footer */}
         <p className="mt-6 text-center text-xs text-white/30">
           Powered by{" "}
           <Link href="/" className="font-semibold text-white/50 underline-offset-2 hover:underline">
