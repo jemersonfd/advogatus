@@ -64,7 +64,7 @@ export async function createTask(formData: FormData) {
   const companyId = String(formData.get("companyId") ?? "");
   if (!companyId) throw new Error("Escritório inválido");
 
-  await requireManagerOrAdmin(companyId);
+  const session = await requireManagerOrAdmin(companyId);
 
   const assigneeIds = formData.getAll("assigneeIds").map(String);
   const parsed = taskPayloadSchema.safeParse({
@@ -137,14 +137,6 @@ export async function updateTask(formData: FormData) {
 
   await validateAssignees(data.assigneeIds, existing.companyId);
 
-  // Captura responsáveis anteriores antes da regravação para identificar quem é novo
-  const previousAssignees = await prisma.taskAssignee.findMany({
-    where: { taskId },
-    select: { userId: true },
-  });
-  const previousIds = new Set(previousAssignees.map((a) => a.userId));
-  const newlyAddedIds = data.assigneeIds.filter((uid) => !previousIds.has(uid));
-
   await prisma.$transaction([
     prisma.taskAssignee.deleteMany({ where: { taskId } }),
     prisma.task.update({
@@ -161,11 +153,12 @@ export async function updateTask(formData: FormData) {
     }),
   ]);
 
+  // Notifica todos os responsáveis (exceto quem está editando)
   await createNotificationsForUsers({
-    userIds: newlyAddedIds,
+    userIds: data.assigneeIds,
     excludeUserId: session.user.id,
     type: "TASK",
-    title: "Tarefa atribuída a você",
+    title: "Tarefa atualizada",
     message: data.title,
     link: "/dashboard/tarefas",
   });

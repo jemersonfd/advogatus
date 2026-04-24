@@ -103,8 +103,6 @@ export async function updateAgendaEvent(formData: FormData) {
 
   const session = await ensureAgendaPermission(data.companyId);
 
-  const previous = await prisma.calendarEvent.findUnique({ where: { id }, select: { userId: true } });
-
   await prisma.calendarEvent.update({
     where: { id },
     data: {
@@ -117,13 +115,12 @@ export async function updateAgendaEvent(formData: FormData) {
     },
   });
 
-  // Notifica o responsável apenas quando ele mudou (ou foi atribuído agora) e não é a mesma pessoa que está editando
-  const assigneeChanged = previous?.userId !== data.userId;
-  if (assigneeChanged && data.userId !== session.user.id) {
+  // Notifica o responsável quando ele não é a mesma pessoa que está editando
+  if (data.userId !== session.user.id) {
     await createNotification({
       userId: data.userId,
       type: "AGENDA",
-      title: "Compromisso atribuído a você",
+      title: "Compromisso atualizado",
       message: `${data.title} — ${formatEventWhen(new Date(data.startAt))}`,
       link: "/dashboard/agenda",
     });
