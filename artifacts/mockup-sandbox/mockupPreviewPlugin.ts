@@ -64,10 +64,14 @@ export function mockupPreviewPlugin(): Plugin {
       ignore: ["**/_*/**", "**/_*.tsx"],
     });
 
-    return files.map((f) => ({
-      globKey: "./" + f.slice("src/".length),
-      importPath: path.posix.relative("src/.generated", f),
-    }));
+    return files.map((f) => {
+      const rel = path.posix.relative("src/.generated", f);
+      const importPath = rel.replace(/\.tsx$/, "");
+      return {
+        globKey: "./" + f.slice("src/".length),
+        importPath,
+      };
+    });
   }
 
   function generateSource(components: Array<DiscoveredComponent>): string {
