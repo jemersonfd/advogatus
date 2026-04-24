@@ -35,8 +35,7 @@ export async function GET(req: NextRequest) {
     .join("")
     .toUpperCase();
 
-  const logoSize = Math.round(size * 0.65);
-  const fontSize = Math.round(size * 0.3);
+  const fontSize = Math.round(size * 0.4);
 
   return new ImageResponse(
     (
@@ -48,6 +47,7 @@ export async function GET(req: NextRequest) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          overflow: "hidden",
         }}
       >
         {company.logoUrl ? (
@@ -55,9 +55,9 @@ export async function GET(req: NextRequest) {
           <img
             src={company.logoUrl}
             alt={company.name}
-            width={logoSize}
-            height={logoSize}
-            style={{ objectFit: "contain" }}
+            width={size}
+            height={size}
+            style={{ objectFit: "cover", width: size, height: size }}
           />
         ) : (
           <span
