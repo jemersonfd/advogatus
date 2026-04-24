@@ -101,7 +101,21 @@ export async function updateAgendaEvent(formData: FormData) {
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
-  const session = await ensureAgendaPermission(data.companyId);
+  // Deriva companyId do evento existente — não confia no input do formulário
+  const existing = await prisma.calendarEvent.findUnique({
+    where: { id },
+    select: { companyId: true },
+  });
+  if (!existing) throw new Error("Evento não encontrado");
+
+  const session = await ensureAgendaPermission(existing.companyId);
+
+  // Valida que o responsável pertence ao mesmo escritório do evento
+  const member = await prisma.user.findFirst({
+    where: { id: data.userId, companyId: existing.companyId },
+    select: { id: true },
+  });
+  if (!member) throw new Error("Colaborador inválido para este escritório");
 
   await prisma.calendarEvent.update({
     where: { id },
@@ -110,7 +124,7 @@ export async function updateAgendaEvent(formData: FormData) {
       description: data.description ?? null,
       startAt: new Date(data.startAt),
       endAt: new Date(data.endAt),
-      companyId: data.companyId,
+      companyId: existing.companyId,
       userId: data.userId,
     },
   });
