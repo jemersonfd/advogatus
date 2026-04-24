@@ -7,9 +7,17 @@ interface BeforeInstallPromptEvent extends Event {
   readonly userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+function isIOSDevice() {
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    // iPad OS 13+ reports itself as MacOS with touch
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
 export function InstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [mode, setMode] = useState<"android" | "ios" | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [appName, setAppName] = useState("Jurídico Online");
   const [iconSrc, setIconSrc] = useState<string | null>(null);
@@ -25,7 +33,7 @@ export function InstallPrompt() {
 
     if (sessionStorage.getItem("pwa-prompt-dismissed")) return;
 
-    // Lê o manifest da página para pegar o nome e ícone do escritório
+    // Lê manifest para pegar nome e ícone do escritório
     async function loadManifestInfo() {
       const link = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
       if (!link) return;
@@ -42,23 +50,29 @@ export function InstallPrompt() {
     }
     loadManifestInfo();
 
+    if (isIOSDevice()) {
+      // iOS não dispara beforeinstallprompt — mostra instrução manual após 2s
+      const timer = setTimeout(() => setMode("ios"), 2000);
+      return () => clearTimeout(timer);
+    }
+
+    // Android / Chrome Desktop
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
-      setVisible(true);
+      setMode("android");
     };
-
     window.addEventListener("beforeinstallprompt", handler);
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
-  if (!visible || dismissed) return null;
+  if (!mode || dismissed) return null;
 
   async function handleInstall() {
     if (!deferredPrompt) return;
     await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === "accepted") setVisible(false);
+    if (outcome === "accepted") setMode(null);
     setDeferredPrompt(null);
   }
 
@@ -69,44 +83,67 @@ export function InstallPrompt() {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 p-4" role="dialog" aria-label="Instalar aplicativo">
-      <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-2xl ring-1 ring-slate-200">
-        {/* Ícone do app */}
-        <div className="flex h-12 w-12 shrink-0 overflow-hidden rounded-xl">
-          {iconSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={iconSrc} alt={appName} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-brand text-white">
-              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-                <path d="M2 17l10 5 10-5"/>
-                <path d="M2 12l10 5 10-5"/>
+      <div className="flex flex-col gap-3 rounded-2xl bg-white px-4 py-4 shadow-2xl ring-1 ring-slate-200">
+
+        {/* Linha superior: ícone + nome + botões */}
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 shrink-0 overflow-hidden rounded-xl">
+            {iconSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={iconSrc} alt={appName} className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-brand text-white">
+                <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                  <path d="M2 17l10 5 10-5" />
+                  <path d="M2 12l10 5 10-5" />
+                </svg>
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-slate-900">Instalar {appName}</p>
+            <p className="text-xs text-slate-500">Acesso rápido direto do celular</p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              onClick={handleDismiss}
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100"
+            >
+              Agora não
+            </button>
+            {mode === "android" && (
+              <button
+                onClick={handleInstall}
+                className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                Instalar
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Instruções iOS */}
+        {mode === "ios" && (
+          <div className="flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
+            <span className="mt-0.5 text-lg leading-none" aria-hidden>
+              {/* Ícone de compartilhamento do Safari */}
+              <svg viewBox="0 0 24 24" className="h-5 w-5 text-brand" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
               </svg>
-            </div>
-          )}
-        </div>
-
-        {/* Texto */}
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-900">Instalar {appName}</p>
-          <p className="text-xs text-slate-500">Acesso rápido direto do celular</p>
-        </div>
-
-        {/* Ações */}
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            onClick={handleDismiss}
-            className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100"
-          >
-            Agora não
-          </button>
-          <button
-            onClick={handleInstall}
-            className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800"
-          >
-            Instalar
-          </button>
-        </div>
+            </span>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Toque em{" "}
+              <strong className="font-semibold text-slate-800">Compartilhar</strong>{" "}
+              no Safari e depois em{" "}
+              <strong className="font-semibold text-slate-800">«Adicionar à Tela de Início»</strong>
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
