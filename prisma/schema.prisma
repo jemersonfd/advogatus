@@ -83,6 +83,7 @@ model User {
   contacts            Contact[]       @relation("ClientContacts")
   clientDocuments     Document[]      @relation("ClientDocuments")
   pushSubscriptions   PushSubscription[]
+  notifications       Notification[]
 }
 
 model CalendarEvent {
@@ -275,6 +276,24 @@ model PushSubscription {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+/// Notificação in-app entregue a um usuário (ex: agenda atribuída, tarefa atribuída).
+/// type: AGENDA | TASK
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// AGENDA | TASK
+  type      String
+  title     String
+  message   String
+  /// URL para onde levar o usuário ao clicar (ex: /dashboard/agenda)
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read, createdAt])
 }
 
 /// Documento armazenado no object storage, vinculado a um escritório.

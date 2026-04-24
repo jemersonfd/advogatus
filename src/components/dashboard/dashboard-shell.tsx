@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ROLES } from "@/lib/roles";
 import { signOutAction } from "@/app/actions/signout";
+import { NotificationBell } from "@/components/dashboard/notification-bell";
 
 type UserNav = {
   name: string | null | undefined;
@@ -293,6 +294,7 @@ export function DashboardShell({
             </button>
           </div>
           <div className="flex items-center gap-3">
+            {!isClient && <NotificationBell />}
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold text-white">{user.name}</p>
               <p className="text-[11px] text-white/40">{roleLabels[user.role] ?? user.role}</p>

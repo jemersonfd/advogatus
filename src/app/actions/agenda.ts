@@ -3,8 +3,18 @@
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
+import { createNotification } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+
+function formatEventWhen(date: Date): string {
+  return date.toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 const eventSchema = z
   .object({
@@ -31,6 +41,7 @@ async function ensureAgendaPermission(companyId: string) {
   if (isManager && session.user.companyId !== companyId) {
     throw new Error("Sem permissão para este escritório");
   }
+  return session;
 }
 
 export async function createAgendaEvent(formData: FormData) {
@@ -45,7 +56,7 @@ export async function createAgendaEvent(formData: FormData) {
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
-  await ensureAgendaPermission(data.companyId);
+  const session = await ensureAgendaPermission(data.companyId);
 
   const member = await prisma.user.findFirst({
     where: { id: data.userId, companyId: data.companyId },
@@ -62,6 +73,17 @@ export async function createAgendaEvent(formData: FormData) {
       userId: data.userId,
     },
   });
+
+  if (data.userId !== session.user.id) {
+    await createNotification({
+      userId: data.userId,
+      type: "AGENDA",
+      title: "Novo compromisso na sua agenda",
+      message: `${data.title} — ${formatEventWhen(new Date(data.startAt))}`,
+      link: "/dashboard/agenda",
+    });
+  }
+
   revalidatePath("/dashboard/agenda");
 }
 
@@ -79,7 +101,9 @@ export async function updateAgendaEvent(formData: FormData) {
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
 
-  await ensureAgendaPermission(data.companyId);
+  const session = await ensureAgendaPermission(data.companyId);
+
+  const previous = await prisma.calendarEvent.findUnique({ where: { id }, select: { userId: true } });
 
   await prisma.calendarEvent.update({
     where: { id },
@@ -92,6 +116,19 @@ export async function updateAgendaEvent(formData: FormData) {
       userId: data.userId,
     },
   });
+
+  // Notifica o responsável apenas quando ele mudou (ou foi atribuído agora) e não é a mesma pessoa que está editando
+  const assigneeChanged = previous?.userId !== data.userId;
+  if (assigneeChanged && data.userId !== session.user.id) {
+    await createNotification({
+      userId: data.userId,
+      type: "AGENDA",
+      title: "Compromisso atribuído a você",
+      message: `${data.title} — ${formatEventWhen(new Date(data.startAt))}`,
+      link: "/dashboard/agenda",
+    });
+  }
+
   revalidatePath("/dashboard/agenda");
 }
 

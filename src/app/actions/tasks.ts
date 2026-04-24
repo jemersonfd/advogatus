@@ -3,6 +3,7 @@
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
+import { createNotificationsForUsers } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -100,6 +101,16 @@ export async function createTask(formData: FormData) {
       },
     },
   });
+
+  await createNotificationsForUsers({
+    userIds: data.assigneeIds,
+    excludeUserId: session.user.id,
+    type: "TASK",
+    title: "Nova tarefa atribuída a você",
+    message: data.title,
+    link: "/dashboard/tarefas",
+  });
+
   revalidatePath(REVALIDATE);
 }
 
@@ -111,7 +122,7 @@ export async function updateTask(formData: FormData) {
   const existing = await prisma.task.findUnique({ where: { id: taskId } });
   if (!existing) throw new Error("Tarefa não encontrada");
 
-  await requireManagerOrAdmin(existing.companyId);
+  const session = await requireManagerOrAdmin(existing.companyId);
 
   const assigneeIds = formData.getAll("assigneeIds").map(String);
   const parsed = taskPayloadSchema.safeParse({
@@ -125,6 +136,14 @@ export async function updateTask(formData: FormData) {
   const data = parsed.data;
 
   await validateAssignees(data.assigneeIds, existing.companyId);
+
+  // Captura responsáveis anteriores antes da regravação para identificar quem é novo
+  const previousAssignees = await prisma.taskAssignee.findMany({
+    where: { taskId },
+    select: { userId: true },
+  });
+  const previousIds = new Set(previousAssignees.map((a) => a.userId));
+  const newlyAddedIds = data.assigneeIds.filter((uid) => !previousIds.has(uid));
 
   await prisma.$transaction([
     prisma.taskAssignee.deleteMany({ where: { taskId } }),
@@ -141,6 +160,16 @@ export async function updateTask(formData: FormData) {
       },
     }),
   ]);
+
+  await createNotificationsForUsers({
+    userIds: newlyAddedIds,
+    excludeUserId: session.user.id,
+    type: "TASK",
+    title: "Tarefa atribuída a você",
+    message: data.title,
+    link: "/dashboard/tarefas",
+  });
+
   revalidatePath(REVALIDATE);
 }
 
