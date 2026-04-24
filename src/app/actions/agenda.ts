@@ -51,8 +51,16 @@ async function ensureAgendaPermission(companyId: string) {
 }
 
 function parseGuests(formData: FormData) {
-  const userIds = formData.getAll("guestUserIds").map(String).filter(Boolean);
-  const emails = formData.getAll("guestEmails").map(String).filter(Boolean);
+  const userIds = [...new Set(formData.getAll("guestUserIds").map(String).filter(Boolean))];
+  const emails = [
+    ...new Set(
+      formData
+        .getAll("guestEmails")
+        .map(String)
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+    ),
+  ];
   return { guestUserIds: userIds, guestEmails: emails };
 }
 

@@ -76,6 +76,15 @@ export async function respondEventInviteByToken(
   });
   if (!invite) return null;
 
+  // Idempotent: if already responded, return current state without re-processing
+  if (invite.status !== "PENDING") {
+    return {
+      eventTitle: invite.event.title,
+      startAt: invite.event.startAt,
+      status: invite.status as InviteStatus,
+    };
+  }
+
   await prisma.eventInvite.update({
     where: { token },
     data: { status, respondedAt: new Date() },
