@@ -32,12 +32,12 @@ export default async function SlugLoginPage({ params }: Props) {
   return (
     <main
       className="flex min-h-screen items-center justify-center p-4"
-      style={{ background: theme.sidebarGradient }}
+      style={{ background: theme.sidebarGradientLight }}
     >
       <div className="w-full max-w-md">
         <div className="overflow-hidden rounded-3xl bg-white shadow-2xl">
-          <div className="flex flex-col items-center gap-4 px-8 pb-8 pt-10" style={{ background: theme.sidebarGradient }}>
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-white/10 ring-4 ring-white/20 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-4 px-8 pb-8 pt-10" style={{ background: theme.sidebarGradientLight }}>
+            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg ring-4 ring-white/30">
               {company.logoUrl ? (
                 <img src={company.logoUrl} alt={company.name} className="h-full w-full object-contain p-1.5" />
               ) : (
@@ -57,7 +57,7 @@ export default async function SlugLoginPage({ params }: Props) {
               Acesse sua conta
             </h2>
             <Suspense fallback={<div className="h-44 animate-pulse rounded-xl bg-slate-100" />}>
-              <LoginForm />
+              <LoginForm brandColor={theme.brand} />
             </Suspense>
           </div>
         </div>

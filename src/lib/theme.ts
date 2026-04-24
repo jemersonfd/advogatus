@@ -41,6 +41,7 @@ export interface ThemePalette {
   brand700: string;
   brand800: string;
   brand900: string;
+  sidebarGradientLight: string;
   sidebarGradient: string;
 }
 
@@ -88,6 +89,7 @@ export function buildPalette(primaryColor: string | null): ThemePalette {
     brand700: hsl(h, s,                        36),
     brand800: hsl(h, Math.min(s * 0.9, 100),  26),
     brand900: hsl(h, Math.min(s * 0.8, 100),  16),
+    sidebarGradientLight: `linear-gradient(180deg, ${hsl(sh, ss, Math.min(sl + 28, 42))} 0%, ${hsl(sh, ss, Math.min(sl + 18, 30))} 100%)`,
     sidebarGradient: `linear-gradient(160deg, ${hsl(sh, ss, sidebarL1)} 0%, ${hsl(sh, ss, sidebarL2)} 100%)`,
   };
 }

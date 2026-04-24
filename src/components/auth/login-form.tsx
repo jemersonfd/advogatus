@@ -4,7 +4,11 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-export function LoginForm() {
+type LoginFormProps = {
+  brandColor?: string;
+};
+
+export function LoginForm({ brandColor }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
@@ -100,7 +104,15 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 rounded-lg bg-brand py-2.5 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-60 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+        className="mt-2 rounded-lg py-2.5 text-sm font-medium text-white disabled:opacity-60 dark:text-zinc-900"
+        style={
+          brandColor
+            ? {
+                backgroundColor: brandColor,
+                color: "#fff",
+              }
+            : undefined
+        }
       >
         {pending ? "Entrando…" : "Entrar"}
       </button>
