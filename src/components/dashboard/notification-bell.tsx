@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useCallback } from "react";
 import {
   listNotifications,
@@ -54,6 +54,7 @@ function TaskIcon({ className }: { className?: string }) {
 }
 
 export function NotificationBell() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
@@ -113,9 +114,13 @@ export function NotificationBell() {
     };
   }, [open]);
 
-  async function handleItemClick(item: NotificationItem) {
+  async function handleItemClick(item: NotificationItem, e: React.MouseEvent) {
+    // Intercepta para garantir que a marcação como lida persista antes da navegação
+    if (item.link) e.preventDefault();
+    setOpen(false);
+
     if (!item.read) {
-      // Atualização otimista
+      // Atualização otimista do estado local
       setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, read: true } : i)));
       setUnread((prev) => Math.max(0, prev - 1));
       try {
@@ -124,7 +129,8 @@ export function NotificationBell() {
         // se falhar, o próximo polling reconcilia
       }
     }
-    setOpen(false);
+
+    if (item.link) router.push(item.link);
   }
 
   async function handleMarkAll() {
@@ -213,19 +219,13 @@ export function NotificationBell() {
                 const className = !item.read ? "bg-brand-50/40" : "";
                 return (
                   <li key={item.id} className={className}>
-                    {item.link ? (
-                      <Link href={item.link} onClick={() => handleItemClick(item)} className="block">
-                        {inner}
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleItemClick(item)}
-                        className="block w-full text-left"
-                      >
-                        {inner}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => handleItemClick(item, e)}
+                      className="block w-full text-left"
+                    >
+                      {inner}
+                    </button>
                   </li>
                 );
               })}
