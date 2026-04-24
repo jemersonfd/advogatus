@@ -54,7 +54,7 @@ export default async function SlugLoginPage({ params }: Props) {
           </div>
 
           <div className="px-8 py-8">
-            <h2 className="mb-6 text-center text-base font-semibold text-slate-700 dark:text-slate-200">
+            <h2 className="mb-6 text-center text-base font-semibold text-slate-700">
               Acesse sua conta
             </h2>
             <Suspense fallback={<div className="h-44 animate-pulse rounded-xl bg-slate-100" />}>

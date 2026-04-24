@@ -47,12 +47,12 @@ export function LoginForm({ brandColor }: LoginFormProps) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       )}
       <div>
-        <label htmlFor="login" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+        <label htmlFor="login" className="block text-sm font-medium text-slate-700">
           Login ou e-mail
         </label>
         <input
@@ -61,11 +61,11 @@ export function LoginForm({ brandColor }: LoginFormProps) {
           type="text"
           required
           autoComplete="username"
-          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600"
         />
       </div>
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+        <label htmlFor="password" className="block text-sm font-medium text-slate-700">
           Senha
         </label>
         <div className="relative mt-1">
@@ -76,12 +76,12 @@ export function LoginForm({ brandColor }: LoginFormProps) {
             required
             minLength={6}
             autoComplete="current-password"
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-10 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-10 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600"
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            className="absolute inset-y-0 right-0 inline-flex items-center px-3 text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200"
+            className="absolute inset-y-0 right-0 inline-flex items-center px-3 text-slate-500 hover:text-slate-700"
             aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
             title={showPassword ? "Ocultar senha" : "Mostrar senha"}
           >
@@ -104,7 +104,7 @@ export function LoginForm({ brandColor }: LoginFormProps) {
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 rounded-lg py-2.5 text-sm font-medium text-white disabled:opacity-60 dark:text-zinc-900"
+        className="mt-2 rounded-lg py-2.5 text-sm font-medium text-white disabled:opacity-60"
         style={
           brandColor
             ? {
