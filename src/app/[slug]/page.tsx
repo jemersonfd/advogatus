@@ -16,7 +16,7 @@ export default async function SlugLoginPage({ params }: Props) {
 
   const company = await prisma.company.findUnique({
     where: { slug },
-    select: { id: true, name: true, slug: true, city: true, state: true },
+    select: { id: true, name: true, slug: true, city: true, state: true, logoUrl: true, primaryColor: true },
   });
 
   if (!company) notFound();
@@ -36,9 +36,13 @@ export default async function SlugLoginPage({ params }: Props) {
     >
       <div className="w-full max-w-md">
         <div className="overflow-hidden rounded-3xl bg-white shadow-2xl">
-          <div className="flex flex-col items-center gap-4 bg-gradient-to-br from-[#0d1f32] to-[#0a2540] px-8 pb-8 pt-10">
-            <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white/10 text-2xl font-bold tracking-tight text-white ring-4 ring-white/20 backdrop-blur-sm">
-              {initials}
+          <div className="flex flex-col items-center gap-4 px-8 pb-8 pt-10" style={{ background: theme.sidebarGradient }}>
+            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-white/10 ring-4 ring-white/20 backdrop-blur-sm">
+              {company.logoUrl ? (
+                <img src={company.logoUrl} alt={company.name} className="h-full w-full object-contain p-1.5" />
+              ) : (
+                <span className="text-2xl font-bold tracking-tight text-white">{initials}</span>
+              )}
             </div>
             <div className="text-center">
               <h1 className="text-xl font-bold text-white">{company.name}</h1>
