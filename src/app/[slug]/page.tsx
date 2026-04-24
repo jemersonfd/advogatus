@@ -32,14 +32,14 @@ export default async function SlugLoginPage({ params }: Props) {
   return (
     <main
       className="flex min-h-screen items-center justify-center p-4"
-      style={{ background: theme.sidebarGradientLight }}
+      style={{ background: "#d1d5db" }}
     >
       <div className="w-full max-w-md">
         <div className="overflow-hidden rounded-3xl bg-white shadow-2xl">
-          <div className="flex flex-col items-center gap-4 px-8 pb-8 pt-10" style={{ background: theme.sidebarGradientLight }}>
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg ring-4 ring-white/30">
+          <div className="flex flex-col items-center gap-4 px-8 pb-8 pt-10" style={{ background: "#0f172a" }}>
+            <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-white shadow-lg ring-4 ring-white/30">
               {company.logoUrl ? (
-                <img src={company.logoUrl} alt={company.name} className="h-full w-full object-contain p-1.5" />
+                <img src={company.logoUrl} alt={company.name} className="h-full w-full object-cover" />
               ) : (
                 <span className="text-2xl font-bold tracking-tight text-white">{initials}</span>
               )}
