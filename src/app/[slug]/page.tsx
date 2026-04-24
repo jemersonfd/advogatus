@@ -30,9 +30,9 @@ export default async function SlugLoginPage({ params }: Props) {
   const theme = buildPalette(company.primaryColor ?? "#1d4ed8");
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4" style={{ background: "#374151" }}>
+    <main className="flex min-h-screen items-center justify-center p-4" style={{ background: "#2f3742" }}>
       <div className="w-full max-w-md">
-        <div className="overflow-hidden rounded-3xl bg-[#374151] shadow-2xl">
+        <div className="overflow-hidden rounded-3xl bg-white shadow-2xl">
           <div className="flex flex-col items-center gap-4 px-8 pb-8 pt-10" style={{ background: "#000000" }}>
             <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-white shadow-lg ring-4 ring-white/30">
               {company.logoUrl ? (
