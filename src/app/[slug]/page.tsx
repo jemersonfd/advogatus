@@ -4,11 +4,19 @@ import { Suspense } from "react";
 import { LoginForm } from "@/components/auth/login-form";
 import Link from "next/link";
 import { buildPalette } from "@/lib/theme";
+import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  return {
+    manifest: `/${slug}/manifest.json`,
+  };
 }
 
 export default async function SlugLoginPage({ params }: Props) {
