@@ -1,8 +1,21 @@
 import React from "react";
+import type { Metadata } from "next";
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { buildPalette } from "@/lib/theme";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const session = await requireSession().catch(() => null);
+  const slug = session?.user?.companySlug;
+  if (!slug) return {};
+  return {
+    manifest: `/${slug}/manifest.json`,
+    icons: {
+      apple: `/api/pwa/icon?slug=${encodeURIComponent(slug)}&size=192`,
+    },
+  };
+}
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();

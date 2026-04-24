@@ -33,17 +33,21 @@ export function InstallPrompt() {
 
     if (sessionStorage.getItem("pwa-prompt-dismissed")) return;
 
-    // Lê manifest para pegar nome e ícone do escritório
+    // Lê manifest para pegar nome; extrai slug para montar URL do ícone correto
     async function loadManifestInfo() {
       const link = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
       if (!link) return;
       try {
+        // Extrai slug da URL do manifest: /SLUG/manifest.json
+        const match = link.href.match(/\/([^/]+)\/manifest\.json/);
+        const slug = match?.[1];
+        if (slug) {
+          setIconSrc(`/api/pwa/icon?slug=${encodeURIComponent(slug)}&size=192`);
+        }
         const res = await fetch(link.href);
         if (!res.ok) return;
         const json = await res.json();
         if (json.name) setAppName(json.name);
-        const firstIcon = json.icons?.[0]?.src as string | undefined;
-        if (firstIcon) setIconSrc(firstIcon);
       } catch {
         // mantém fallback
       }
@@ -137,10 +141,12 @@ export function InstallPrompt() {
               </svg>
             </span>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Toque em{" "}
-              <strong className="font-semibold text-slate-800">Compartilhar</strong>{" "}
-              no Safari e depois em{" "}
-              <strong className="font-semibold text-slate-800">«Adicionar à Tela de Início»</strong>
+              No Safari, toque em{" "}
+              <strong className="font-semibold text-slate-800">Compartilhar</strong>
+              {" → "}
+              <strong className="font-semibold text-slate-800">Ver Mais</strong>
+              {" → "}
+              <strong className="font-semibold text-slate-800">Adicionar à Tela Inicial</strong>
             </p>
           </div>
         )}

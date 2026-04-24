@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   title: "Jurídico Online · Gestão para escritórios",
   description: "Produtividade jurídica, segurança de dados e LGPD.",
   manifest: "/manifest.json",
+  icons: {
+    apple: "/icons/icon-192.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -49,11 +52,6 @@ export default function RootLayout({
       lang="pt-BR"
       className={`${montserrat.className} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-        <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png" />
-        <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512.png" />
-      </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
         <SwRegister />
