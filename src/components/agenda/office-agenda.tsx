@@ -1,6 +1,7 @@
 "use client";
 
 import { createAgendaEvent, deleteAgendaEvent, moveAgendaEvent, updateAgendaEvent } from "@/app/actions/agenda";
+import { respondEventInvite } from "@/app/actions/event-invite";
 import {
   agendaEventCardClasses,
   agendaEventMetaClasses,
@@ -1026,8 +1027,37 @@ function EventForm({
   onDelete?: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [rsvpStatus, setRsvpStatus] = useState<"ACCEPTED" | "REJECTED" | "PENDING" | null>(null);
+  const [rsvpLoading, setRsvpLoading] = useState(false);
   const startRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLInputElement>(null);
+
+  // Detect if logged-in user is an invitee on this event
+  const myInvite = initial && currentUserId
+    ? initial.invites.find((inv) => inv.userId === currentUserId) ?? null
+    : null;
+  const displayRsvpStatus = rsvpStatus ?? (myInvite?.status as "ACCEPTED" | "REJECTED" | "PENDING" | null);
+
+  // Organizer name for GuestPicker header chip
+  const organizerName = initial
+    ? members.find((m) => m.id === initial.createdById)?.name ?? "Organizador"
+    : currentUserId
+    ? members.find((m) => m.id === currentUserId)?.name ?? "Organizador"
+    : "Organizador";
+  const organizerUserId = initial?.createdById ?? currentUserId ?? null;
+
+  async function handleRsvp(status: "ACCEPTED" | "REJECTED") {
+    if (!myInvite) return;
+    setRsvpLoading(true);
+    try {
+      await respondEventInvite(myInvite.id, status);
+      setRsvpStatus(status);
+    } catch {
+      // silencioso — status permanece inalterado
+    } finally {
+      setRsvpLoading(false);
+    }
+  }
 
   function syncEndAfterStart() {
     const startInput = startRef.current;
@@ -1137,7 +1167,49 @@ function EventForm({
           }
         />
       </div>
-      <GuestPicker members={members} currentUserId={currentUserId} initialInvites={initial?.invites ?? []} />
+      <GuestPicker
+        members={members}
+        currentUserId={currentUserId}
+        organizerName={organizerName}
+        organizerUserId={organizerUserId}
+        initialInvites={initial?.invites ?? []}
+      />
+
+      {/* RSVP section — shown when the current user is an invitee on this event */}
+      {myInvite && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/50">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            Sua presença
+          </p>
+          {displayRsvpStatus === "PENDING" && (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={rsvpLoading}
+                onClick={() => handleRsvp("ACCEPTED")}
+                className="flex-1 rounded-lg bg-green-600 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
+              >
+                ✓ Confirmar
+              </button>
+              <button
+                type="button"
+                disabled={rsvpLoading}
+                onClick={() => handleRsvp("REJECTED")}
+                className="flex-1 rounded-lg bg-red-100 py-2 text-sm font-semibold text-red-700 hover:bg-red-200 disabled:opacity-60 dark:bg-red-900/30 dark:text-red-300"
+              >
+                ✕ Recusar
+              </button>
+            </div>
+          )}
+          {displayRsvpStatus === "ACCEPTED" && (
+            <p className="text-sm font-medium text-green-700 dark:text-green-400">✅ Presença confirmada</p>
+          )}
+          {displayRsvpStatus === "REJECTED" && (
+            <p className="text-sm font-medium text-red-600 dark:text-red-400">❌ Presença recusada</p>
+          )}
+        </div>
+      )}
+
       <div className="flex justify-between">
         <div>
           {onDelete && (
@@ -1239,10 +1311,14 @@ type GuestEntry =
 function GuestPicker({
   members,
   currentUserId,
+  organizerName,
+  organizerUserId,
   initialInvites,
 }: {
   members: Member[];
   currentUserId?: string;
+  organizerName: string;
+  organizerUserId: string | null;
   initialInvites: InviteEntry[];
 }) {
   const [guests, setGuests] = useState<GuestEntry[]>(() =>
@@ -1262,15 +1338,37 @@ function GuestPicker({
           }
     )
   );
+
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberDropdownOpen, setMemberDropdownOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
+  const memberSearchRef = useRef<HTMLDivElement>(null);
+
+  // Close member dropdown on outside click
+  useEffect(() => {
+    if (!memberDropdownOpen) return;
+    function handler(e: MouseEvent) {
+      if (memberSearchRef.current && !memberSearchRef.current.contains(e.target as Node)) {
+        setMemberDropdownOpen(false);
+        setMemberSearch("");
+      }
+    }
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [memberDropdownOpen]);
 
   const addedUserIds = new Set(guests.filter((g) => g.type === "user").map((g) => (g as { userId: string }).userId));
-  const availableMembers = members.filter((m) => m.id !== currentUserId && !addedUserIds.has(m.id));
 
-  function addUser(memberId: string) {
-    const member = members.find((m) => m.id === memberId);
-    if (!member) return;
+  // Exclude: already-added users, the organizer, and the current user
+  const exclusions = new Set([...addedUserIds, organizerUserId, currentUserId].filter(Boolean) as string[]);
+  const filteredMembers = members.filter(
+    (m) => !exclusions.has(m.id) && m.name.toLowerCase().includes(memberSearch.toLowerCase())
+  );
+
+  function addUser(member: Member) {
     setGuests((prev) => [...prev, { type: "user", userId: member.id, name: member.name, existingStatus: null }]);
+    setMemberSearch("");
+    setMemberDropdownOpen(false);
   }
 
   function addEmail() {
@@ -1285,76 +1383,126 @@ function GuestPicker({
     setGuests((prev) => prev.filter((_, i) => i !== idx));
   }
 
+  function GuestChip({
+    label,
+    statusKey,
+    removable,
+    onRemove,
+    isEmail,
+    hiddenName,
+    hiddenValue,
+  }: {
+    label: string;
+    statusKey?: string | null;
+    removable?: boolean;
+    onRemove?: () => void;
+    isEmail?: boolean;
+    hiddenName?: string;
+    hiddenValue?: string;
+  }) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+        {isEmail ? (
+          <svg className="h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+          </svg>
+        ) : (
+          <svg className="h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+          </svg>
+        )}
+        <span className="max-w-[130px] truncate text-slate-800 dark:text-slate-200">{label}</span>
+        {statusKey && (
+          <span className={`rounded px-1 py-0.5 text-[9px] font-semibold uppercase ${STATUS_COLOR[statusKey] ?? ""}`}>
+            {STATUS_LABEL[statusKey] ?? statusKey}
+          </span>
+        )}
+        {removable && onRemove && (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label="Remover convidado"
+            className="ml-0.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+          >
+            ×
+          </button>
+        )}
+        {hiddenName && hiddenValue && <input type="hidden" name={hiddenName} value={hiddenValue} />}
+      </span>
+    );
+  }
+
+  const allMembers = members.filter((m) => !exclusions.has(m.id));
+
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Convidados</label>
+      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Participantes</label>
 
-      {guests.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {guests.map((g, idx) => (
-            <span
-              key={idx}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-800"
-            >
-              {g.type === "user" ? (
-                <svg className="h-3 w-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-                </svg>
-              ) : (
-                <svg className="h-3 w-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-                </svg>
-              )}
-              <span className="max-w-[120px] truncate text-slate-800 dark:text-slate-200">{g.name}</span>
-              {g.existingStatus && (
-                <span className={`rounded px-1 py-0.5 text-[9px] font-semibold uppercase ${STATUS_COLOR[g.existingStatus] ?? ""}`}>
-                  {STATUS_LABEL[g.existingStatus] ?? g.existingStatus}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => removeGuest(idx)}
-                aria-label="Remover convidado"
-                className="ml-0.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-              >
-                ×
-              </button>
+      <div className="flex flex-wrap gap-2">
+        {/* Organizer chip — always shown, non-removable, ACCEPTED */}
+        <GuestChip label={organizerName} statusKey="ACCEPTED" removable={false} />
 
-              {/* Hidden form inputs */}
-              {g.type === "user" ? (
-                <input type="hidden" name="guestUserIds" value={g.userId} />
-              ) : (
-                <input type="hidden" name="guestEmails" value={g.email} />
-              )}
-            </span>
-          ))}
+        {/* Guest chips */}
+        {guests.map((g, idx) => (
+          <GuestChip
+            key={idx}
+            label={g.name}
+            statusKey={g.existingStatus}
+            removable
+            onRemove={() => removeGuest(idx)}
+            isEmail={g.type === "email"}
+            hiddenName={g.type === "user" ? "guestUserIds" : "guestEmails"}
+            hiddenValue={g.type === "user" ? (g as { userId: string }).userId : (g as { email: string }).email}
+          />
+        ))}
+      </div>
+
+      {/* Internal member search */}
+      {allMembers.length > 0 && (
+        <div ref={memberSearchRef} className="relative">
+          <input
+            type="text"
+            placeholder="Buscar colaborador para convidar…"
+            value={memberSearch}
+            onChange={(e) => {
+              setMemberSearch(e.target.value);
+              setMemberDropdownOpen(true);
+            }}
+            onFocus={() => setMemberDropdownOpen(true)}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+          />
+          {memberDropdownOpen && filteredMembers.length > 0 && (
+            <ul className="absolute z-20 mt-1 max-h-40 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+              {filteredMembers.map((m) => (
+                <li key={m.id}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => addUser(m)}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-zinc-800"
+                  >
+                    <svg className="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                    </svg>
+                    {m.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {memberDropdownOpen && filteredMembers.length === 0 && memberSearch && (
+            <div className="absolute z-20 mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-400">
+              Nenhum colaborador encontrado
+            </div>
+          )}
         </div>
       )}
 
-      <div className="flex gap-2">
-        {availableMembers.length > 0 && (
-          <select
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
-            value=""
-            onChange={(e) => {
-              if (e.target.value) addUser(e.target.value);
-              e.target.value = "";
-            }}
-          >
-            <option value="">+ Adicionar colaborador…</option>
-            {availableMembers.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-
+      {/* External email add */}
       <div className="flex gap-2">
         <input
           type="text"
-          placeholder="E-mail externo…"
+          placeholder="Convidar por e-mail externo…"
           value={emailInput}
           onChange={(e) => setEmailInput(e.target.value)}
           onKeyDown={(e) => {
