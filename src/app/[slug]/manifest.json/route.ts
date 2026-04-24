@@ -32,6 +32,7 @@ export async function GET(
     short_name: shortName,
     description: `${company.name} — Gestão jurídica`,
     start_url: `/${slug}`,
+    scope: "/",
     display: "standalone",
     background_color: "#ffffff",
     theme_color: brandHex,
