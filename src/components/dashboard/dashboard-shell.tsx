@@ -109,7 +109,7 @@ export function DashboardShell({
 
       {/* ── Sidebar ── */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-200 md:static md:z-0 ${sidebarWidth} ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-200 md:sticky md:top-0 md:z-0 md:h-screen md:shrink-0 ${sidebarWidth} ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
         style={{ background: gradient }}
