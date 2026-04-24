@@ -6,6 +6,26 @@ import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { useMemo, useState } from "react";
 
+function maskCpfCnpj(value: string): string {
+  const d = value.replace(/\D/g, "").slice(0, 14);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return `${d.slice(0,3)}.${d.slice(3)}`;
+  if (d.length <= 9) return `${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6)}`;
+  if (d.length <= 11) return `${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6,9)}-${d.slice(9)}`;
+  if (d.length <= 12) return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8)}`;
+  if (d.length <= 13) return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8,12)}-${d.slice(12)}`;
+  return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8,12)}-${d.slice(12)}`;
+}
+
+function maskPhone(value: string): string {
+  const d = value.replace(/\D/g, "").slice(0, 11);
+  if (d.length === 0) return "";
+  if (d.length <= 2) return `(${d}`;
+  if (d.length <= 6) return `(${d.slice(0,2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
+  return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+}
+
 type Company = { id: string; name: string };
 export type ClientItem = {
   id: string;
@@ -198,6 +218,8 @@ function FormTabs({ active, onChange }: { active: TabId; onChange: (t: TabId) =>
 
 function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
   const [tab, setTab] = useState<TabId>("pessoal");
+  const [cpfCnpj, setCpfCnpj] = useState("");
+  const [phone, setPhone] = useState("");
   const defaultCompanyId = !canSelectCompany && companies.length === 1 ? companies[0].id : "";
 
   return (
@@ -207,9 +229,15 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
       {/* ── Aba: Dados pessoais ── */}
       <div className={tab === "pessoal" ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
         <Field label="Nome" name="name" required />
-        <Field label="CPF / CNPJ (opcional)" name="cpfCnpj" placeholder="000.000.000-00 ou 00.000.000/0001-00" />
+        <div>
+          <label className={labelCls}>CPF / CNPJ (opcional)</label>
+          <input name="cpfCnpj" value={cpfCnpj} onChange={(e) => setCpfCnpj(maskCpfCnpj(e.target.value))} inputMode="numeric" placeholder="000.000.000-00 ou 00.000.000/0001-00" className={inputCls} />
+        </div>
         <Field label="E-mail (opcional)" name="email" type="email" />
-        <Field label="Telefone (opcional)" name="phone" type="tel" placeholder="(11) 99999-9999" />
+        <div>
+          <label className={labelCls}>Telefone (opcional)</label>
+          <input name="phone" type="tel" value={phone} onChange={(e) => setPhone(maskPhone(e.target.value))} inputMode="numeric" placeholder="(11) 99999-9999" className={inputCls} />
+        </div>
         <div className="sm:col-span-2">
           <label className={labelCls}>Endereço (opcional)</label>
           <input name="address" className={inputCls} placeholder="Rua, número, bairro, cidade" />
@@ -264,6 +292,8 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
 
 export function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { client: ClientItem; companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
   const [tab, setTab] = useState<TabId>("pessoal");
+  const [cpfCnpj, setCpfCnpj] = useState(maskCpfCnpj(client.cpfCnpj ?? ""));
+  const [phone, setPhone] = useState(maskPhone(client.phone ?? ""));
 
   return (
     <form action={async (fd) => { await updateClient(fd); onSubmitted(); }}>
@@ -273,9 +303,15 @@ export function ClientEditForm({ client, companies, canSelectCompany, onSubmitte
       {/* ── Aba: Dados pessoais ── */}
       <div className={tab === "pessoal" ? "grid gap-4 sm:grid-cols-2" : "hidden"}>
         <Field label="Nome" name="name" required defaultValue={client.name} />
-        <Field label="CPF / CNPJ (opcional)" name="cpfCnpj" defaultValue={client.cpfCnpj ?? ""} placeholder="000.000.000-00 ou 00.000.000/0001-00" />
+        <div>
+          <label className={labelCls}>CPF / CNPJ (opcional)</label>
+          <input name="cpfCnpj" value={cpfCnpj} onChange={(e) => setCpfCnpj(maskCpfCnpj(e.target.value))} inputMode="numeric" placeholder="000.000.000-00 ou 00.000.000/0001-00" className={inputCls} />
+        </div>
         <Field label="E-mail (opcional)" name="email" type="email" defaultValue={client.email ?? ""} />
-        <Field label="Telefone (opcional)" name="phone" type="tel" placeholder="(11) 99999-9999" defaultValue={client.phone ?? ""} />
+        <div>
+          <label className={labelCls}>Telefone (opcional)</label>
+          <input name="phone" type="tel" value={phone} onChange={(e) => setPhone(maskPhone(e.target.value))} inputMode="numeric" placeholder="(11) 99999-9999" className={inputCls} />
+        </div>
         <div className="sm:col-span-2">
           <label className={labelCls}>Endereço (opcional)</label>
           <input name="address" defaultValue={client.address ?? ""} className={inputCls} placeholder="Rua, número, bairro, cidade" />
