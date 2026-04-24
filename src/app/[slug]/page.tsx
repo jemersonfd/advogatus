@@ -30,7 +30,7 @@ export default async function SlugLoginPage({ params }: Props) {
   const theme = buildPalette(company.primaryColor ?? "#1d4ed8");
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4" style={{ background: "#d1d5db" }}>
+    <main className="flex min-h-screen items-center justify-center p-4" style={{ background: "#1f2937" }}>
       <div className="w-full max-w-md">
         <div className="overflow-hidden rounded-3xl bg-white shadow-2xl">
           <div className="flex flex-col items-center gap-4 px-8 pb-8 pt-10" style={{ background: "#000000" }}>
