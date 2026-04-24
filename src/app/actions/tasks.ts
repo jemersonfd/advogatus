@@ -237,10 +237,20 @@ export async function deleteTask(formData: FormData) {
   const taskId = String(formData.get("id") ?? "");
   if (!taskId) throw new Error("Tarefa inválida");
 
-  const task = await prisma.task.findUnique({ where: { id: taskId } });
+  const task = await prisma.task.findUnique({
+    where: { id: taskId },
+    include: { assignees: { select: { userId: true } } },
+  });
   if (!task) return;
 
-  await requireManagerOrAdmin(task.companyId);
+  const session = await requireManagerOrAdmin(task.companyId);
+
+  const isAdmin = session.user.role === ROLES.ADMIN;
+  const isAssignee = task.assignees.some((a) => a.userId === session.user.id);
+
+  if (!isAdmin && !isAssignee) {
+    throw new Error("Sem permissão: você só pode excluir tarefas às quais está vinculado");
+  }
 
   await prisma.task.delete({ where: { id: taskId } });
   revalidatePath(REVALIDATE);

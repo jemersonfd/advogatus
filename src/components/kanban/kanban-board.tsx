@@ -77,6 +77,7 @@ export function KanbanBoard({
   members,
   tasks: initialTasks,
   canEdit,
+  canDeleteAny = false,
   currentUserId,
   readOnly = false,
   columnSettings,
@@ -85,6 +86,7 @@ export function KanbanBoard({
   members: Member[];
   tasks: TaskItem[];
   canEdit: boolean;
+  canDeleteAny?: boolean;
   currentUserId: string;
   readOnly?: boolean;
   columnSettings?: ColumnSetting[];
@@ -306,21 +308,25 @@ export function KanbanBoard({
               <p className="text-xs text-slate-400">Nenhuma atividade nesta coluna</p>
             </div>
           )}
-          {mobileColTasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              canEdit={isAdmin}
-              isOwnCard={!readOnly && task.assignees.some((a) => a.userId === currentUserId)}
-              onEdit={() => setEditing(task)}
-              onDelete={() => setDeleting(task)}
-              onDragStart={() => {}}
-              onDragEnd={() => {}}
-              onStatusChange={(newStatus) => handleStatusChange(task.id, newStatus)}
-              columns={activeColumns}
-              mobileView
-            />
-          ))}
+          {mobileColTasks.map((task) => {
+            const isOwnCard = !readOnly && task.assignees.some((a) => a.userId === currentUserId);
+            return (
+              <TaskCard
+                key={task.id}
+                task={task}
+                canEdit={isAdmin}
+                canDelete={canDeleteAny || (!readOnly && isAdmin && isOwnCard)}
+                isOwnCard={isOwnCard}
+                onEdit={() => setEditing(task)}
+                onDelete={() => setDeleting(task)}
+                onDragStart={() => {}}
+                onDragEnd={() => {}}
+                onStatusChange={(newStatus) => handleStatusChange(task.id, newStatus)}
+                columns={activeColumns}
+                mobileView
+              />
+            );
+          })}
           {isAdmin && (
             <button
               type="button"
@@ -427,6 +433,7 @@ export function KanbanBoard({
                           <TaskCard
                             task={task}
                             canEdit={isAdmin}
+                            canDelete={canDeleteAny || (!readOnly && isAdmin && task.assignees.some((a) => a.userId === currentUserId))}
                             isOwnCard={!readOnly && task.assignees.some((a) => a.userId === currentUserId)}
                             onEdit={() => setEditing(task)}
                             onDelete={() => setDeleting(task)}
@@ -513,6 +520,7 @@ export function KanbanBoard({
 function TaskCard({
   task,
   canEdit,
+  canDelete,
   isOwnCard,
   onEdit,
   onDelete,
@@ -524,6 +532,7 @@ function TaskCard({
 }: {
   task: TaskItem;
   canEdit: boolean;
+  canDelete: boolean;
   isOwnCard: boolean;
   onEdit: () => void;
   onDelete: () => void;
@@ -584,24 +593,24 @@ function TaskCard({
               </div>
             )}
             {canEdit && (
-              <>
-                <button
-                  type="button"
-                  onClick={onEdit}
-                  title="Editar"
-                  className="rounded-md p-1 text-slate-400 transition hover:bg-brand-50 hover:text-brand"
-                >
-                  <EditIcon />
-                </button>
-                <button
-                  type="button"
-                  onClick={onDelete}
-                  title="Excluir"
-                  className="rounded-md p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
-                >
-                  <TrashIcon />
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={onEdit}
+                title="Editar"
+                className="rounded-md p-1 text-slate-400 transition hover:bg-brand-50 hover:text-brand"
+              >
+                <EditIcon />
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                title="Excluir"
+                className="rounded-md p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
+              >
+                <TrashIcon />
+              </button>
             )}
           </div>
         )}

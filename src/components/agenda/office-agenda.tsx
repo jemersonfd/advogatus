@@ -52,12 +52,14 @@ type EventItem = {
 export function OfficeAgenda({
   companyId,
   currentUserId,
+  canDeleteAny = false,
   members,
   rooms,
   events,
 }: {
   companyId: string;
   currentUserId: string;
+  canDeleteAny?: boolean;
   members: Member[];
   rooms: Room[];
   events: EventItem[];
@@ -372,10 +374,14 @@ export function OfficeAgenda({
             action={updateAgendaEvent}
             initial={editing}
             onSubmitted={() => setEditing(null)}
-            onDelete={() => {
-              setDeleting(editing);
-              setEditing(null);
-            }}
+            onDelete={
+              canDeleteAny || editing.createdById === currentUserId
+                ? () => {
+                    setDeleting(editing);
+                    setEditing(null);
+                  }
+                : undefined
+            }
           />
         )}
       </AppModal>

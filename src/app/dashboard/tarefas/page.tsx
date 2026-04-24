@@ -82,6 +82,7 @@ export default async function TarefasPage({
           members={members}
           tasks={tasks}
           canEdit={canEdit}
+          canDeleteAny={isAdmin}
           currentUserId={userId}
           columnSettings={columnSettings}
         />
@@ -134,6 +135,7 @@ export default async function TarefasPage({
         members={members}
         tasks={tasks}
         canEdit={canEdit}
+        canDeleteAny={isAdmin}
         currentUserId={userId}
         columnSettings={columnSettings}
       />

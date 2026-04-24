@@ -6,6 +6,8 @@ import { OfficeAgenda } from "@/components/agenda/office-agenda";
 export default async function AgendaPage() {
   const session = await requireSession();
   const isAdmin = session.user.role === ROLES.ADMIN;
+  const isManager = session.user.role === ROLES.MANAGER;
+  const canDeleteAny = isAdmin || isManager;
 
   let companyId = session.user.companyId;
   if (isAdmin && !companyId) {
@@ -52,6 +54,7 @@ export default async function AgendaPage() {
       <OfficeAgenda
         companyId={companyId}
         currentUserId={session.user.id}
+        canDeleteAny={canDeleteAny}
         members={members}
         rooms={rooms}
         events={events.map((e) => ({

@@ -355,7 +355,14 @@ export async function deleteAgendaEvent(formData: FormData) {
   if (!id) throw new Error("Evento inválido");
   const event = await prisma.calendarEvent.findUnique({ where: { id } });
   if (!event) return;
-  await ensureAgendaPermission(event.companyId);
+  const session = await ensureAgendaPermission(event.companyId);
+
+  const isAdminOrManager =
+    session.user.role === ROLES.ADMIN || session.user.role === ROLES.MANAGER;
+  if (!isAdminOrManager && event.createdById !== session.user.id) {
+    throw new Error("Sem permissão: você só pode excluir seus próprios compromissos");
+  }
+
   await prisma.calendarEvent.delete({ where: { id } });
   revalidatePath("/dashboard/agenda");
 }
