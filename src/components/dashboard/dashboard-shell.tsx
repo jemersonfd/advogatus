@@ -49,6 +49,7 @@ export function DashboardShell({
   const isClient = user.role === ROLES.CLIENT;
   const canManageUsers = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
   const canSeeTasks = user.role !== ROLES.CLIENT;
+  const canSeeClients = user.role !== ROLES.CLIENT;
   const canCustomizeTheme = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
 
   const gradient = sidebarGradient ?? DEFAULT_GRADIENT;
@@ -67,7 +68,7 @@ export function DashboardShell({
     ...(isClient ? [{ href: "/dashboard/processos/cliente", label: "Meu Processo", icon: ProcessIcon }] : []),
     ...(isAdmin ? [{ href: "/dashboard/empresas", label: "Escritórios", icon: BuildingIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon }] : []),
-    ...(canManageUsers ? [{ href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon }] : []),
+    ...(canSeeClients ? [{ href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon }] : []),
   ];
 
   const configSubItems = [

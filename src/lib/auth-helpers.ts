@@ -21,3 +21,15 @@ export async function requireManagerOrAdmin() {
   }
   return session;
 }
+
+export async function requireManagerAdminOrUser() {
+  const session = await requireSession();
+  if (
+    session.user.role !== ROLES.ADMIN &&
+    session.user.role !== ROLES.MANAGER &&
+    session.user.role !== ROLES.USER
+  ) {
+    redirect("/dashboard");
+  }
+  return session;
+}

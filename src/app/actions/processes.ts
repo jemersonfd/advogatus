@@ -13,10 +13,10 @@ const REVALIDATE_LIST = "/dashboard/processos";
 async function requireMgr(companyId: string) {
   const session = await requireSession();
   const { role, companyId: userCompanyId } = session.user;
-  if (role !== ROLES.ADMIN && role !== ROLES.MANAGER) {
-    throw new Error("Sem permissão: operação restrita a Admin e Gestor");
+  if (role !== ROLES.ADMIN && role !== ROLES.MANAGER && role !== ROLES.USER) {
+    throw new Error("Sem permissão");
   }
-  if (role === ROLES.MANAGER && userCompanyId !== companyId) {
+  if ((role === ROLES.MANAGER || role === ROLES.USER) && userCompanyId !== companyId) {
     throw new Error("Sem permissão para este escritório");
   }
   return session;

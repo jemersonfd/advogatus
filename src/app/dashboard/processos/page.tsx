@@ -11,7 +11,7 @@ export default async function ProcessosPage() {
   if (role === ROLES.CLIENT) redirect("/dashboard/processos/cliente");
 
   const isAdmin = role === ROLES.ADMIN;
-  const canEdit = isAdmin || role === ROLES.MANAGER;
+  const canEdit = isAdmin || role === ROLES.MANAGER || role === ROLES.USER;
   const companyFilter = isAdmin ? {} : { companyId: userCompanyId ?? "__none__" };
 
   const [rawProcesses, companies] = await Promise.all([

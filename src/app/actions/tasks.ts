@@ -27,17 +27,17 @@ const taskPayloadSchema = z.object({
 const statusSchema = z.enum(["PLANNED", "READY", "IN_PROGRESS", "IN_REVIEW", "DONE"]);
 
 /**
- * Returns session and validates the caller is ADMIN or MANAGER.
- * For MANAGER, also checks the given companyId matches their own.
+ * Returns session and validates the caller is ADMIN, MANAGER, or USER.
+ * For MANAGER and USER, also checks the given companyId matches their own.
  */
 async function requireManagerOrAdmin(companyId: string) {
   const session = await requireSession();
   const { role, companyId: userCompanyId } = session.user;
 
-  if (role !== ROLES.ADMIN && role !== ROLES.MANAGER) {
-    throw new Error("Sem permissão: operação restrita a Admin e Gestor");
+  if (role !== ROLES.ADMIN && role !== ROLES.MANAGER && role !== ROLES.USER) {
+    throw new Error("Sem permissão");
   }
-  if (role === ROLES.MANAGER && userCompanyId !== companyId) {
+  if ((role === ROLES.MANAGER || role === ROLES.USER) && userCompanyId !== companyId) {
     throw new Error("Sem permissão para este escritório");
   }
   return session;
@@ -66,7 +66,11 @@ export async function createTask(formData: FormData) {
 
   const session = await requireManagerOrAdmin(companyId);
 
-  const assigneeIds = formData.getAll("assigneeIds").map(String);
+  // USER (Advogado) pode criar tarefas apenas para si mesmo
+  let assigneeIds = formData.getAll("assigneeIds").map(String);
+  if (session.user.role === ROLES.USER) {
+    assigneeIds = [session.user.id];
+  }
   const parsed = taskPayloadSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description") || undefined,
@@ -124,7 +128,19 @@ export async function updateTask(formData: FormData) {
 
   const session = await requireManagerOrAdmin(existing.companyId);
 
-  const assigneeIds = formData.getAll("assigneeIds").map(String);
+  // USER (Advogado) pode editar apenas suas próprias tarefas e só se atribuir a si mesmo
+  if (session.user.role === ROLES.USER) {
+    const isAssignee = await prisma.taskAssignee.findFirst({
+      where: { taskId, userId: session.user.id },
+      select: { taskId: true },
+    });
+    if (!isAssignee) throw new Error("Sem permissão para editar esta tarefa");
+  }
+
+  let assigneeIds = formData.getAll("assigneeIds").map(String);
+  if (session.user.role === ROLES.USER) {
+    assigneeIds = [session.user.id];
+  }
   const parsed = taskPayloadSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description") || undefined,

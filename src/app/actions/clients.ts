@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireManagerOrAdmin } from "@/lib/auth-helpers";
+import { requireManagerAdminOrUser } from "@/lib/auth-helpers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
@@ -20,7 +20,7 @@ const clientCreateSchema = z.object({
 });
 
 export async function createClient(formData: FormData) {
-  const session = await requireManagerOrAdmin();
+  const session = await requireManagerAdminOrUser();
   const parsed = clientCreateSchema.safeParse({
     name: formData.get("name"),
     username: formData.get("username") || "",
@@ -38,7 +38,10 @@ export async function createClient(formData: FormData) {
   const { name, email, companyId, phone, address, cpfCnpj } = parsed.data;
   let { username, password } = parsed.data;
 
-  if (session.user.role === ROLES.MANAGER && session.user.companyId !== companyId) {
+  if (
+    (session.user.role === ROLES.MANAGER || session.user.role === ROLES.USER) &&
+    session.user.companyId !== companyId
+  ) {
     throw new Error("Você só pode criar clientes do seu escritório");
   }
 
@@ -98,7 +101,7 @@ const clientUpdateSchema = z.object({
 });
 
 export async function updateClient(formData: FormData) {
-  const session = await requireManagerOrAdmin();
+  const session = await requireManagerAdminOrUser();
   const clientId = String(formData.get("id") ?? "");
   if (!clientId) throw new Error("Cliente inválido");
 
@@ -121,7 +124,7 @@ export async function updateClient(formData: FormData) {
 
   const target = await prisma.user.findUnique({ where: { id: clientId } });
   if (!target || target.role !== ROLES.CLIENT) throw new Error("Cliente não encontrado");
-  if (session.user.role === ROLES.MANAGER) {
+  if (session.user.role === ROLES.MANAGER || session.user.role === ROLES.USER) {
     if (!session.user.companyId) throw new Error("Sua conta não está vinculada a escritório");
     if (target.companyId !== session.user.companyId || companyId !== session.user.companyId) {
       throw new Error("Você só pode editar clientes do seu escritório");
@@ -159,13 +162,13 @@ export async function updateClient(formData: FormData) {
 }
 
 export async function deleteClient(formData: FormData) {
-  const session = await requireManagerOrAdmin();
+  const session = await requireManagerAdminOrUser();
   const clientId = String(formData.get("id") ?? "");
   if (!clientId) throw new Error("Cliente inválido");
 
   const target = await prisma.user.findUnique({ where: { id: clientId } });
   if (!target || target.role !== ROLES.CLIENT) throw new Error("Cliente não encontrado");
-  if (session.user.role === ROLES.MANAGER) {
+  if (session.user.role === ROLES.MANAGER || session.user.role === ROLES.USER) {
     if (!session.user.companyId || target.companyId !== session.user.companyId) {
       throw new Error("Você só pode excluir clientes do seu escritório");
     }

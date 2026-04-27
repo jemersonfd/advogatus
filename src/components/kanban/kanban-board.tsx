@@ -80,6 +80,7 @@ export function KanbanBoard({
   canEdit,
   canDeleteAny = false,
   currentUserId,
+  selfOnly = false,
   readOnly = false,
   columnSettings,
 }: {
@@ -89,6 +90,7 @@ export function KanbanBoard({
   canEdit: boolean;
   canDeleteAny?: boolean;
   currentUserId: string;
+  selfOnly?: boolean;
   readOnly?: boolean;
   columnSettings?: ColumnSetting[];
 }) {
@@ -311,12 +313,14 @@ export function KanbanBoard({
           )}
           {mobileColTasks.map((task) => {
             const isOwnCard = !readOnly && task.assignees.some((a) => a.userId === currentUserId);
+            const cardCanEdit = selfOnly ? isOwnCard : isAdmin;
+            const cardCanDelete = selfOnly ? isOwnCard : (canDeleteAny || (!readOnly && isAdmin && isOwnCard));
             return (
               <TaskCard
                 key={task.id}
                 task={task}
-                canEdit={isAdmin}
-                canDelete={canDeleteAny || (!readOnly && isAdmin && isOwnCard)}
+                canEdit={cardCanEdit}
+                canDelete={cardCanDelete}
                 isOwnCard={isOwnCard}
                 onEdit={() => setEditing(task)}
                 onDelete={() => setDeleting(task)}
@@ -433,8 +437,8 @@ export function KanbanBoard({
                         >
                           <TaskCard
                             task={task}
-                            canEdit={isAdmin}
-                            canDelete={canDeleteAny || (!readOnly && isAdmin && task.assignees.some((a) => a.userId === currentUserId))}
+                            canEdit={selfOnly ? !readOnly && task.assignees.some((a) => a.userId === currentUserId) : isAdmin}
+                            canDelete={selfOnly ? !readOnly && task.assignees.some((a) => a.userId === currentUserId) : (canDeleteAny || (!readOnly && isAdmin && task.assignees.some((a) => a.userId === currentUserId)))}
                             isOwnCard={!readOnly && task.assignees.some((a) => a.userId === currentUserId)}
                             onEdit={() => setEditing(task)}
                             onDelete={() => setDeleting(task)}
@@ -469,6 +473,8 @@ export function KanbanBoard({
           submitLabel="Criar"
           action={createTask}
           initialStatus={createInColumn ?? undefined}
+          selfOnly={selfOnly}
+          currentUserId={currentUserId}
           onSubmitted={() => { closeCreateModal(); router.refresh(); }}
         />
       </AppModal>
@@ -481,6 +487,8 @@ export function KanbanBoard({
             submitLabel="Salvar"
             action={updateTask}
             initial={editing}
+            selfOnly={selfOnly}
+            currentUserId={currentUserId}
             onSubmitted={() => { setEditing(null); router.refresh(); }}
           />
         )}
@@ -665,6 +673,8 @@ function TaskForm({
   action,
   initial,
   initialStatus,
+  selfOnly = false,
+  currentUserId,
   onSubmitted,
 }: {
   companyId: string;
@@ -673,9 +683,13 @@ function TaskForm({
   action: (fd: FormData) => Promise<void>;
   initial?: TaskItem;
   initialStatus?: TaskStatus;
+  selfOnly?: boolean;
+  currentUserId?: string;
   onSubmitted: () => void;
 }) {
-  const defaultAssignees = initial ? initial.assignees.map((a) => a.userId) : [];
+  const defaultAssignees = selfOnly && currentUserId
+    ? [currentUserId]
+    : (initial ? initial.assignees.map((a) => a.userId) : []);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>(defaultAssignees);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -742,36 +756,38 @@ function TaskForm({
         </div>
       </div>
 
-      {/* Assignees */}
-      <div>
-        <label className={labelCls}>Responsáveis</label>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {members.map((m) => {
-            const selected = selectedAssignees.includes(m.id);
-            const cls = agendaChipClasses(m.agendaColor, selected);
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => toggleAssignee(m.id)}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                  selected
-                    ? `border-transparent ${cls.chip}`
-                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                }`}
-              >
-                <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${cls.dot}`}>
-                  {initials(m.name).charAt(0)}
-                </span>
-                {m.name.split(" ")[0]}
-              </button>
-            );
-          })}
+      {/* Assignees — hidden when selfOnly (Advogado creates tasks only for themselves) */}
+      {!selfOnly && (
+        <div>
+          <label className={labelCls}>Responsáveis</label>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            {members.map((m) => {
+              const selected = selectedAssignees.includes(m.id);
+              const cls = agendaChipClasses(m.agendaColor, selected);
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => toggleAssignee(m.id)}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    selected
+                      ? `border-transparent ${cls.chip}`
+                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                  }`}
+                >
+                  <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${cls.dot}`}>
+                    {initials(m.name).charAt(0)}
+                  </span>
+                  {m.name.split(" ")[0]}
+                </button>
+              );
+            })}
+          </div>
+          {selectedAssignees.length === 0 && (
+            <p className="mt-1 text-xs text-red-500">Selecione ao menos um responsável</p>
+          )}
         </div>
-        {selectedAssignees.length === 0 && (
-          <p className="mt-1 text-xs text-red-500">Selecione ao menos um responsável</p>
-        )}
-      </div>
+      )}
 
       {formError && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>

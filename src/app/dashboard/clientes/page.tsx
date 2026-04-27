@@ -1,24 +1,25 @@
-import { requireManagerOrAdmin } from "@/lib/auth-helpers";
+import { requireManagerAdminOrUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ClientsCrud } from "@/components/crud/clients-crud";
 import { ROLES } from "@/lib/roles";
 
 export default async function ClientesPage() {
-  const session = await requireManagerOrAdmin();
-  const isAdmin = session.user.role === ROLES.ADMIN;
-  const managerCompanyId = session.user.companyId;
+  const session = await requireManagerAdminOrUser();
+  const { role, companyId: userCompanyId } = session.user;
+  const isAdmin = role === ROLES.ADMIN;
+  const scopedCompanyId = isAdmin ? null : (userCompanyId ?? "__none__");
 
   const [clients, companies] = await Promise.all([
     prisma.user.findMany({
       where: {
         role: ROLES.CLIENT,
-        ...(isAdmin ? {} : { companyId: managerCompanyId ?? "__none__" }),
+        ...(isAdmin ? {} : { companyId: scopedCompanyId ?? "__none__" }),
       },
       orderBy: { createdAt: "desc" },
       include: { company: true },
     }),
     prisma.company.findMany({
-      where: isAdmin ? {} : { id: managerCompanyId ?? "__none__" },
+      where: isAdmin ? {} : { id: scopedCompanyId ?? "__none__" },
       orderBy: { name: "asc" },
     }),
   ]);

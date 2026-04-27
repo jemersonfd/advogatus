@@ -28,7 +28,9 @@ export default async function TarefasPage({
 
   const isAdmin = role === ROLES.ADMIN;
   const isManagerOrAdmin = role === ROLES.ADMIN || role === ROLES.MANAGER;
-  const canEdit = isManagerOrAdmin;
+  const isUser = role === ROLES.USER;
+  const canEdit = isManagerOrAdmin || isUser;
+  const selfOnly = isUser;
 
   const { company: companyParam } = await searchParams;
 
@@ -84,6 +86,7 @@ export default async function TarefasPage({
           canEdit={canEdit}
           canDeleteAny={isAdmin}
           currentUserId={userId}
+          selfOnly={selfOnly}
           columnSettings={columnSettings}
         />
       </div>
@@ -137,6 +140,7 @@ export default async function TarefasPage({
         canEdit={canEdit}
         canDeleteAny={isAdmin}
         currentUserId={userId}
+        selfOnly={selfOnly}
         columnSettings={columnSettings}
       />
     </div>
