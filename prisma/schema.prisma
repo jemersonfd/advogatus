@@ -79,6 +79,7 @@ model User {
   organizedEvents     CalendarEvent[]   @relation("EventOrganizer")
   eventInvites        EventInvite[]     @relation("EventInvitee")
   taskAssignments     TaskAssignee[]
+  createdTasks        Task[]            @relation("TaskCreatedBy")
   processesAsClient   Process[]         @relation("ProcessClient")
   processAssignments  ProcessAssignee[]
   documents           Document[]
@@ -244,18 +245,20 @@ model EmailConfig {
 /// status: PLANNED | READY | IN_PROGRESS | IN_REVIEW | DONE
 /// priority: LOW | MEDIUM | HIGH
 model Task {
-  id          String         @id @default(cuid())
-  title       String
-  description String?
-  status      String         @default("PLANNED")
-  priority    String         @default("MEDIUM")
-  sortOrder   Int            @default(0)
-  dueDate     DateTime?
-  companyId   String
-  company     Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  assignees   TaskAssignee[]
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  id            String         @id @default(cuid())
+  title         String
+  description   String?
+  status        String         @default("PLANNED")
+  priority      String         @default("MEDIUM")
+  sortOrder     Int            @default(0)
+  dueDate       DateTime?
+  companyId     String
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  assignees     TaskAssignee[]
+  createdById   String?
+  createdBy     User?          @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([companyId, status])
   @@index([companyId, status, sortOrder])

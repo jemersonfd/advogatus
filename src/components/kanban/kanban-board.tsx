@@ -22,6 +22,7 @@ export type TaskItem = {
   dueDate: string | null;
   companyId: string;
   assignees: { userId: string; userName: string; agendaColor?: string | null }[];
+  createdBy?: { userId: string; userName: string; agendaColor?: string | null } | null;
 };
 
 export type Member = { id: string; name: string; agendaColor?: string | null };
@@ -528,21 +529,27 @@ export function KanbanBoard({
                   </div>
                 )}
               </div>
-              {viewing.assignees.length > 0 && (
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-2">Responsáveis</p>
-                  <div className="flex flex-wrap gap-2">
-                    {viewing.assignees.map((a) => (
-                      <div key={a.userId} className="flex items-center gap-1.5">
-                        <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold ring-2 ring-white ${agendaChipClasses(a.agendaColor, false).dot}`}>
-                          {initials(a.userName)}
+              {(() => {
+                const people = viewing.assignees.length > 0
+                  ? viewing.assignees
+                  : viewing.createdBy ? [viewing.createdBy] : [];
+                if (people.length === 0) return null;
+                return (
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-2">Responsáveis</p>
+                    <div className="flex flex-wrap gap-2">
+                      {people.map((a) => (
+                        <div key={a.userId} className="flex items-center gap-1.5">
+                          <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold ring-2 ring-white ${agendaChipClasses(a.agendaColor, false).dot}`}>
+                            {initials(a.userName)}
+                          </div>
+                          <span className="text-xs text-slate-600">{a.userName}</span>
                         </div>
-                        <span className="text-xs text-slate-600">{a.userName}</span>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
           );
         })()}
@@ -706,25 +713,31 @@ function TaskCard({
         </div>
       )}
 
-      {/* Assignees */}
-      {task.assignees.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap gap-1">
-          {task.assignees.map((a) => {
-            const dotCls = agendaChipClasses(a.agendaColor, false).dot;
-            return (
-              <div
-                key={a.userId}
-                className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${dotCls}`}
-              >
-                <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-white/50 text-[7px] font-bold">
-                  {initials(a.userName).charAt(0)}
-                </span>
-                {a.userName.split(" ")[0]}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {/* Assignees (fallback to createdBy when no assignees) */}
+      {(() => {
+        const people = task.assignees.length > 0
+          ? task.assignees
+          : task.createdBy ? [task.createdBy] : [];
+        if (people.length === 0) return null;
+        return (
+          <div className="mt-2.5 flex flex-wrap gap-1">
+            {people.map((a) => {
+              const dotCls = agendaChipClasses(a.agendaColor, false).dot;
+              return (
+                <div
+                  key={a.userId}
+                  className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${dotCls}`}
+                >
+                  <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-white/50 text-[7px] font-bold">
+                    {initials(a.userName).charAt(0)}
+                  </span>
+                  {a.userName.split(" ")[0]}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })()}
     </div>
   );
 }

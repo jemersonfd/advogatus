@@ -58,7 +58,10 @@ export default async function TarefasPage({
       }),
       prisma.task.findMany({
         where: { companyId: active.id },
-        include: { assignees: { include: { user: { select: { id: true, name: true, agendaColor: true } } } } },
+        include: {
+          assignees: { include: { user: { select: { id: true, name: true, agendaColor: true } } } },
+          createdBy: { select: { id: true, name: true, agendaColor: true } },
+        },
         orderBy: { sortOrder: "asc" },
       }),
       fetchColumnSettings(active.id),
@@ -73,6 +76,7 @@ export default async function TarefasPage({
       dueDate: t.dueDate ? t.dueDate.toISOString() : null,
       companyId: t.companyId,
       assignees: t.assignees.map((a) => ({ userId: a.userId, userName: a.user.name, agendaColor: a.user.agendaColor })),
+      createdBy: t.createdBy ? { userId: t.createdBy.id, userName: t.createdBy.name, agendaColor: t.createdBy.agendaColor } : null,
     }));
 
     return (
@@ -111,7 +115,10 @@ export default async function TarefasPage({
     }),
     prisma.task.findMany({
       where: { companyId },
-      include: { assignees: { include: { user: { select: { id: true, name: true, agendaColor: true } } } } },
+      include: {
+        assignees: { include: { user: { select: { id: true, name: true, agendaColor: true } } } },
+        createdBy: { select: { id: true, name: true, agendaColor: true } },
+      },
       orderBy: { sortOrder: "asc" },
     }),
     fetchColumnSettings(companyId),
@@ -126,6 +133,7 @@ export default async function TarefasPage({
     dueDate: t.dueDate ? t.dueDate.toISOString() : null,
     companyId: t.companyId,
     assignees: t.assignees.map((a) => ({ userId: a.userId, userName: a.user.name, agendaColor: a.user.agendaColor })),
+    createdBy: t.createdBy ? { userId: t.createdBy.id, userName: t.createdBy.name, agendaColor: t.createdBy.agendaColor } : null,
   }));
 
   return (

@@ -100,6 +100,7 @@ export async function createTask(formData: FormData) {
       sortOrder,
       dueDate: data.dueDate ? new Date(data.dueDate) : null,
       companyId,
+      createdById: session.user.id,
       assignees: {
         create: data.assigneeIds.map((uid) => ({ userId: uid })),
       },

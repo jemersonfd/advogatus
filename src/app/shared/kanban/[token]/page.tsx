@@ -45,7 +45,10 @@ export default async function PublicKanbanPage({
     }),
     prisma.task.findMany({
       where: { companyId: company.id },
-      include: { assignees: { include: { user: { select: { id: true, name: true } } } } },
+      include: {
+        assignees: { include: { user: { select: { id: true, name: true, agendaColor: true } } } },
+        createdBy: { select: { id: true, name: true, agendaColor: true } },
+      },
       orderBy: { sortOrder: "asc" },
     }),
   ]);
@@ -58,7 +61,8 @@ export default async function PublicKanbanPage({
     priority: t.priority as TaskItem["priority"],
     dueDate: t.dueDate ? t.dueDate.toISOString() : null,
     companyId: t.companyId,
-    assignees: t.assignees.map((a) => ({ userId: a.userId, userName: a.user.name })),
+    assignees: t.assignees.map((a) => ({ userId: a.userId, userName: a.user.name, agendaColor: a.user.agendaColor })),
+    createdBy: t.createdBy ? { userId: t.createdBy.id, userName: t.createdBy.name, agendaColor: t.createdBy.agendaColor } : null,
   }));
 
   return (
