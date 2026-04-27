@@ -375,7 +375,7 @@ model Contract {
   /// Valor de entrada em reais
   downPayment       Float                @default(0)
   /// Número de parcelas (sem entrada)
-  installmentsCount Int                  @default(1)
+  installmentsCount Int                  @default(0)
   clientId          String
   client            User                 @relation("ClientContracts", fields: [clientId], references: [id], onDelete: Cascade)
   companyId         String

@@ -48,6 +48,24 @@ async function validateDocumentScope(documentId: string | undefined, clientId: s
   }
 }
 
+function validateInstallmentConsistency(
+  installmentsCount: number,
+  installments: { sequence: number; dueDate: string; amount: number }[]
+) {
+  if (installmentsCount > 0 && installments.length !== installmentsCount) {
+    throw new Error(
+      `O contrato tem ${installmentsCount} parcela(s) mas foram informadas ${installments.length}. Gere as parcelas antes de salvar.`
+    );
+  }
+  if (installmentsCount === 0 && installments.length > 0) {
+    throw new Error("Parcelas informadas para contrato sem parcelamento.");
+  }
+  for (const inst of installments) {
+    if (!inst.dueDate) throw new Error(`Parcela ${inst.sequence}: data de vencimento obrigatória.`);
+    if (inst.amount < 0) throw new Error(`Parcela ${inst.sequence}: valor não pode ser negativo.`);
+  }
+}
+
 async function checkManagerPermission(
   session: { user: { role: string; companyId?: string | null } },
   companyId: string
@@ -77,6 +95,7 @@ export async function createContract(data: {
   await checkManagerPermission(session, companyId);
   await resolveClient(clientId, companyId);
   await validateDocumentScope(documentId, clientId);
+  validateInstallmentConsistency(installmentsCount, installments);
 
   await prisma.contract.create({
     data: {
@@ -135,6 +154,7 @@ export async function updateContract(
   const { name, startDate, totalValue, downPayment, installmentsCount, documentId, installments } = parsed.data;
 
   await validateDocumentScope(documentId, existing.clientId);
+  validateInstallmentConsistency(installmentsCount, installments);
 
   await prisma.$transaction([
     prisma.contractInstallment.deleteMany({ where: { contractId } }),

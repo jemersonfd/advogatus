@@ -115,16 +115,37 @@ function ContractForm({
     setError(null);
     setLoading(true);
     try {
+      const total = parseFloat(totalValue) || 0;
+      const down = parseFloat(downPayment) || 0;
+      const count = parseInt(installmentsCount) || 0;
+
+      let finalInstallments = installments;
+      if (count > 0 && installments.length !== count) {
+        if (!firstDate) {
+          setLoading(false);
+          setError("Informe a data da 1ª parcela para gerar o parcelamento automaticamente.");
+          return;
+        }
+        const generated = generateInstallments(total, down, count, new Date(firstDate + "T12:00:00"));
+        const drafts = generated.map((g) => ({
+          sequence: g.sequence,
+          dueDate: toDateInputValue(g.dueDate),
+          amount: g.amount,
+        }));
+        setInstallments(drafts);
+        finalInstallments = drafts;
+      }
+
       const payload = {
         clientId,
         companyId,
         name,
         startDate,
-        totalValue: parseFloat(totalValue) || 0,
-        downPayment: parseFloat(downPayment) || 0,
-        installmentsCount: parseInt(installmentsCount) || 0,
+        totalValue: total,
+        downPayment: down,
+        installmentsCount: count,
         documentId: documentId || undefined,
-        installments,
+        installments: finalInstallments,
       };
       if (initial) {
         await updateContract(initial.id, payload);
