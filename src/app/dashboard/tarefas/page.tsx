@@ -51,7 +51,7 @@ export default async function TarefasPage({
       prisma.company.findUnique({ where: { id: active.id }, select: { shareToken: true } }),
       prisma.user.findMany({
         where: { companyId: active.id, role: { not: ROLES.CLIENT } },
-        select: { id: true, name: true },
+        select: { id: true, name: true, agendaColor: true },
         orderBy: { name: "asc" },
       }),
       prisma.task.findMany({
@@ -103,7 +103,7 @@ export default async function TarefasPage({
     prisma.company.findUnique({ where: { id: companyId }, select: { shareToken: true } }),
     prisma.user.findMany({
       where: { companyId, role: { not: ROLES.CLIENT } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, agendaColor: true },
       orderBy: { name: "asc" },
     }),
     prisma.task.findMany({

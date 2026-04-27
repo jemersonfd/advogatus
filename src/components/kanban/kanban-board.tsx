@@ -4,6 +4,7 @@ import { createTask, deleteTask, reorderTask, updateTask } from "@/app/actions/t
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { KanbanColumnsModal } from "@/components/kanban/kanban-columns-modal";
+import { agendaChipClasses } from "@/lib/agenda-user-colors";
 import { useRouter } from "next/navigation";
 import { Fragment, useRef, useState } from "react";
 
@@ -23,7 +24,7 @@ export type TaskItem = {
   assignees: { userId: string; userName: string }[];
 };
 
-export type Member = { id: string; name: string };
+export type Member = { id: string; name: string; agendaColor?: string | null };
 
 function buildActiveColumns(settings?: ColumnSetting[]) {
   if (!settings || settings.length === 0) return DEFAULT_COLUMNS;
@@ -242,23 +243,23 @@ export function KanbanBoard({
         >
           Todos
         </button>
-        {members.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            onClick={() => setFilterUserId(m.id === filterUserId ? null : m.id)}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
-              filterUserId === m.id
-                ? "bg-brand text-white"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${avatarColor(m.id)}`}>
-              {initials(m.name).charAt(0)}
-            </span>
-            {m.name.split(" ")[0]}
-          </button>
-        ))}
+        {members.map((m) => {
+          const isActive = m.id === filterUserId;
+          const cls = agendaChipClasses(m.agendaColor, isActive);
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setFilterUserId(isActive ? null : m.id)}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${cls.chip}`}
+            >
+              <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${cls.dot}`}>
+                {initials(m.name).charAt(0)}
+              </span>
+              {m.name.split(" ")[0]}
+            </button>
+          );
+        })}
       </div>
 
       {/* Status-change error banner */}
@@ -747,6 +748,7 @@ function TaskForm({
         <div className="mt-1.5 flex flex-wrap gap-2">
           {members.map((m) => {
             const selected = selectedAssignees.includes(m.id);
+            const cls = agendaChipClasses(m.agendaColor, selected);
             return (
               <button
                 key={m.id}
@@ -754,11 +756,11 @@ function TaskForm({
                 onClick={() => toggleAssignee(m.id)}
                 className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   selected
-                    ? "border-brand bg-brand text-white"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-brand hover:text-brand"
+                    ? `border-transparent ${cls.chip}`
+                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                 }`}
               >
-                <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${selected ? "bg-white/20" : avatarColor(m.id)}`}>
+                <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${cls.dot}`}>
                   {initials(m.name).charAt(0)}
                 </span>
                 {m.name.split(" ")[0]}
