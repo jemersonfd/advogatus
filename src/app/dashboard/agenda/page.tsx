@@ -27,7 +27,7 @@ export default async function AgendaPage() {
 
   const [members, events, rooms] = await Promise.all([
     prisma.user.findMany({
-      where: { companyId },
+      where: { companyId, role: { not: ROLES.CLIENT } },
       select: { id: true, name: true, agendaColor: true },
       orderBy: { name: "asc" },
     }),
