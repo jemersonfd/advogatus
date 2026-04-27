@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ContactsCrud } from "@/components/crud/contacts-crud";
 import { DocumentsCrud } from "@/components/crud/documents-crud";
+import { ContractsCrud, type ContractItem } from "@/components/crud/contracts-crud";
 import { ClientEditForm, type ClientItem } from "@/components/crud/clients-crud";
 import { AppModal } from "@/components/ui/app-modal";
 
@@ -28,7 +29,7 @@ type ContactItem = {
   companyName: string | null;
 };
 
-type TabId = "dados" | "contatos" | "documentos";
+type TabId = "dados" | "contatos" | "documentos" | "contratos";
 
 export function ClientDetailTabs({
   client,
@@ -37,6 +38,8 @@ export function ClientDetailTabs({
   companies,
   canSelectCompany,
   clientId,
+  companyId,
+  contracts,
 }: {
   client: ClientItem;
   contacts: ContactItem[];
@@ -44,6 +47,8 @@ export function ClientDetailTabs({
   companies: Company[];
   canSelectCompany: boolean;
   clientId: string;
+  companyId: string;
+  contracts: ContractItem[];
 }) {
   const [activeTab, setActiveTab] = useState<TabId>("dados");
   const [editOpen, setEditOpen] = useState(false);
@@ -52,6 +57,7 @@ export function ClientDetailTabs({
     { id: "dados", label: "Dados" },
     { id: "contatos", label: "Contatos", count: contacts.length },
     { id: "documentos", label: "Documentos", count: initialDocs.length },
+    { id: "contratos", label: "Contrato", count: contracts.length },
   ];
 
   const initials = client.name
@@ -153,6 +159,16 @@ export function ClientDetailTabs({
           initialDocs={initialDocs}
           canDelete={true}
           clientId={clientId}
+        />
+      )}
+
+      {/* Tab: Contratos */}
+      {activeTab === "contratos" && (
+        <ContractsCrud
+          contracts={contracts}
+          clientId={clientId}
+          companyId={companyId}
+          docs={initialDocs.map((d) => ({ id: d.id, name: d.name }))}
         />
       )}
 

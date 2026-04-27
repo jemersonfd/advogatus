@@ -14,7 +14,7 @@ export default async function ClientDetailPage({
   const isAdmin = session.user.role === ROLES.ADMIN;
   const managerCompanyId = session.user.companyId;
 
-  const [client, allCompanies, contacts, documents] = await Promise.all([
+  const [client, allCompanies, contacts, documents, contracts] = await Promise.all([
     prisma.user.findUnique({
       where: { id: clientId, role: ROLES.CLIENT },
       include: { company: true },
@@ -39,6 +39,14 @@ export default async function ClientDetailPage({
         size: true,
         createdAt: true,
         uploadedBy: { select: { name: true } },
+      },
+    }),
+    prisma.contract.findMany({
+      where: { clientId },
+      orderBy: { createdAt: "desc" },
+      include: {
+        installments: { orderBy: { sequence: "asc" } },
+        document: { select: { id: true, name: true } },
       },
     }),
   ]);
@@ -76,6 +84,23 @@ export default async function ClientDetailPage({
         companies={allCompanies}
         canSelectCompany={isAdmin}
         clientId={clientId}
+        companyId={client.companyId ?? ""}
+        contracts={contracts.map((c) => ({
+          id: c.id,
+          name: c.name,
+          startDate: new Date(c.startDate),
+          totalValue: c.totalValue,
+          downPayment: c.downPayment,
+          installmentsCount: c.installmentsCount,
+          documentId: c.documentId ?? null,
+          documentName: c.document?.name ?? null,
+          installments: c.installments.map((inst) => ({
+            id: inst.id,
+            sequence: inst.sequence,
+            dueDate: new Date(inst.dueDate),
+            amount: inst.amount,
+          })),
+        }))}
       />
     </div>
   );

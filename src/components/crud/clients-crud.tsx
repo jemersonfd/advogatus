@@ -97,8 +97,8 @@ export function ClientsCrud({
         </div>
       </div>
 
-      {/* ── Card list ── */}
-      <div>
+      {/* ── Card grid ── */}
+      <div className="p-5">
         {clients.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <UserEmptyIcon />
@@ -112,38 +112,49 @@ export function ClientsCrud({
             <p className="text-xs text-slate-400">Tente outro termo de busca</p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((c) => {
               const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
-                <div key={c.id} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70">
-                  <Link
-                    href={`/dashboard/clientes/${c.id}`}
-                    className="flex min-w-0 flex-1 items-center gap-3"
-                  >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
-                      {initials}
+                <div key={c.id} className="group relative flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md hover:border-brand/30">
+                  <Link href={`/dashboard/clientes/${c.id}`} className="flex flex-1 flex-col p-5 gap-4">
+                    {/* Avatar + name */}
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand">
+                        {initials}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">{c.name}</p>
+                        {c.cpfCnpj && <p className="truncate text-xs text-slate-400">{c.cpfCnpj}</p>}
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-0.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-slate-900">{c.name}</p>
-                        {c.cpfCnpj ? (
-                          <p className="truncate text-xs text-slate-400">{c.cpfCnpj}</p>
-                        ) : c.address ? (
-                          <p className="truncate text-xs text-slate-400">{c.address}</p>
-                        ) : null}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs text-slate-500">@{c.username}</p>
-                        {c.email && <p className="truncate text-xs text-slate-400">{c.email}</p>}
-                      </div>
-                      <div className="min-w-0">
-                        {c.phone && <p className="truncate text-xs text-slate-500">{c.phone}</p>}
-                        {canSelectCompany && c.companyName && <p className="truncate text-xs text-slate-400">{c.companyName}</p>}
-                      </div>
+
+                    {/* Details */}
+                    <div className="flex flex-col gap-1.5">
+                      {c.email && (
+                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                          <MailIcon />
+                          <span className="truncate">{c.email}</span>
+                        </div>
+                      )}
+                      {c.phone && (
+                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                          <PhoneIcon />
+                          <span className="truncate">{c.phone}</span>
+                        </div>
+                      )}
+                      {canSelectCompany && c.companyName && (
+                        <div className="flex items-center gap-2 text-xs text-slate-400">
+                          <BuildingIcon />
+                          <span className="truncate">{c.companyName}</span>
+                        </div>
+                      )}
                     </div>
                   </Link>
-                  <div className="flex shrink-0 gap-1">
+
+                  {/* Footer */}
+                  <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3">
+                    <span className="text-xs text-slate-400">@{c.username}</span>
                     <button
                       type="button"
                       onClick={() => setDeleting(c)}
@@ -431,4 +442,16 @@ function ChevronRightIcon() {
 
 function ChevronLeftIcon() {
   return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>;
+}
+
+function MailIcon() {
+  return <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>;
+}
+
+function PhoneIcon() {
+  return <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.5 1.18h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 8.91a16 16 0 0 0 6.72 6.72l1.06-1.06a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>;
+}
+
+function BuildingIcon() {
+  return <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M3.75 21h16.5M6 21V6.75L12 4.5l6 2.25V21" /><path d="M9 10.5h.01M15 10.5h.01M9 14.25h.01M15 14.25h.01" /></svg>;
 }

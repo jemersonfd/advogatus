@@ -33,6 +33,7 @@ model Company {
   documents      Document[]
   rooms          Room[]
   kanbanColumns  KanbanColumn[]
+  contracts      Contract[]
 }
 
 /// Contato avulso vinculado ao escritório (não é usuário do sistema)
@@ -85,6 +86,7 @@ model User {
   clientDocuments     Document[]        @relation("ClientDocuments")
   pushSubscriptions   PushSubscription[]
   notifications       Notification[]
+  contracts           Contract[]        @relation("ClientContracts")
 }
 
 model CalendarEvent {
@@ -355,9 +357,49 @@ model Document {
   /// Cliente (User com role=CLIENT) ao qual este documento pertence
   clientId     String?
   clientOwner  User?    @relation("ClientDocuments", fields: [clientId], references: [id], onDelete: Cascade)
+  contracts    Contract[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@index([companyId, createdAt])
   @@index([clientId])
+}
+
+/// Contrato jurídico vinculado a um cliente e escritório.
+model Contract {
+  id                String               @id @default(cuid())
+  name              String
+  startDate         DateTime
+  /// Valor total do contrato em reais
+  totalValue        Float
+  /// Valor de entrada em reais
+  downPayment       Float                @default(0)
+  /// Número de parcelas (sem entrada)
+  installmentsCount Int                  @default(1)
+  clientId          String
+  client            User                 @relation("ClientContracts", fields: [clientId], references: [id], onDelete: Cascade)
+  companyId         String
+  company           Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Documento associado ao contrato (opcional)
+  documentId        String?
+  document          Document?            @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  installments      ContractInstallment[]
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([clientId])
+  @@index([companyId])
+}
+
+/// Parcela de um contrato.
+model ContractInstallment {
+  id         String   @id @default(cuid())
+  contractId String
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  sequence   Int
+  dueDate    DateTime
+  amount     Float
+  createdAt  DateTime @default(now())
+
+  @@index([contractId, sequence])
 }
