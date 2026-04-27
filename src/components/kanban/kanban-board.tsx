@@ -99,6 +99,7 @@ export function KanbanBoard({
   const [openCreate, setOpenCreate] = useState(false);
   const [createInColumn, setCreateInColumn] = useState<TaskStatus | null>(null);
   const [editing, setEditing] = useState<TaskItem | null>(null);
+  const [viewing, setViewing] = useState<TaskItem | null>(null);
   const [deleting, setDeleting] = useState<TaskItem | null>(null);
   const [filterUserId, setFilterUserId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
@@ -323,6 +324,7 @@ export function KanbanBoard({
                 canDelete={cardCanDelete}
                 isOwnCard={isOwnCard}
                 onEdit={() => setEditing(task)}
+                onView={() => setViewing(task)}
                 onDelete={() => setDeleting(task)}
                 onDragStart={() => {}}
                 onDragEnd={() => {}}
@@ -441,6 +443,7 @@ export function KanbanBoard({
                             canDelete={limitToOwn ? !readOnly && task.assignees.some((a) => a.userId === currentUserId) : (canDeleteAny || (!readOnly && isAdmin && task.assignees.some((a) => a.userId === currentUserId)))}
                             isOwnCard={!readOnly && task.assignees.some((a) => a.userId === currentUserId)}
                             onEdit={() => setEditing(task)}
+                            onView={() => setViewing(task)}
                             onDelete={() => setDeleting(task)}
                             onDragStart={() => onDragStart(task.id)}
                             onDragEnd={onDragEnd}
@@ -491,6 +494,60 @@ export function KanbanBoard({
         )}
       </AppModal>
 
+      <AppModal open={!!viewing} onClose={() => setViewing(null)} title="Detalhes da atividade">
+        {viewing && (() => {
+          const pri = PRIORITY_BADGE[viewing.priority];
+          const col = activeColumns.find((c) => c.key === viewing.status);
+          return (
+            <div className="space-y-4 py-1 text-sm text-slate-700">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-1">Título</p>
+                <p className="font-semibold text-slate-800">{viewing.title}</p>
+              </div>
+              {viewing.description && (
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-1">Descrição</p>
+                  <p className="whitespace-pre-wrap text-slate-600">{viewing.description}</p>
+                </div>
+              )}
+              <div className="flex flex-wrap gap-4">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-1">Prioridade</p>
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${pri.cls}`}>{pri.label}</span>
+                </div>
+                {col && (
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-1">Status</p>
+                    <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${col.color}`}>{col.label}</span>
+                  </div>
+                )}
+                {viewing.dueDate && (
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-1">Vencimento</p>
+                    <p>{new Date(viewing.dueDate).toLocaleDateString("pt-BR")}</p>
+                  </div>
+                )}
+              </div>
+              {viewing.assignees.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-2">Responsáveis</p>
+                  <div className="flex flex-wrap gap-2">
+                    {viewing.assignees.map((a) => (
+                      <div key={a.userId} className="flex items-center gap-1.5">
+                        <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold ring-2 ring-white ${agendaChipClasses(a.agendaColor, false).dot}`}>
+                          {initials(a.userName)}
+                        </div>
+                        <span className="text-xs text-slate-600">{a.userName}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </AppModal>
+
       <ConfirmDeleteModal
         open={!!deleting}
         description={deleting ? `Deseja excluir "${deleting.title}"? Esta ação não pode ser desfeita.` : ""}
@@ -529,6 +586,7 @@ function TaskCard({
   canDelete,
   isOwnCard,
   onEdit,
+  onView,
   onDelete,
   onDragStart,
   onDragEnd,
@@ -541,6 +599,7 @@ function TaskCard({
   canDelete: boolean;
   isOwnCard: boolean;
   onEdit: () => void;
+  onView: () => void;
   onDelete: () => void;
   onDragStart: () => void;
   onDragEnd: () => void;
@@ -550,6 +609,7 @@ function TaskCard({
 }) {
   const [showMove, setShowMove] = useState(false);
   const canMove = canEdit || isOwnCard;
+  const viewOnly = !canEdit && !isOwnCard;
   const pri = PRIORITY_BADGE[task.priority];
 
   return (
@@ -566,60 +626,68 @@ function TaskCard({
         <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${pri.cls}`}>
           {pri.label}
         </span>
-        {(canEdit || isOwnCard) && (
-          <div className={`flex items-center gap-0.5 transition-opacity ${
-            mobileView ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-          }`}>
-            {canMove && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowMove((v) => !v)}
-                  title="Mover"
-                  className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-brand"
-                >
-                  <MoveIcon />
-                </button>
-                {showMove && (
-                  <div className="absolute right-0 top-7 z-20 w-52 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                    {columns
-                      .filter((c) => c.key !== task.status)
-                      .map((c) => (
-                        <button
-                          key={c.key}
-                          type="button"
-                          className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                          onClick={() => { setShowMove(false); onStatusChange(c.key); }}
-                        >
-                          <span className={`rounded px-1.5 py-0.5 ${c.color}`}>{c.label}</span>
-                        </button>
-                      ))}
-                  </div>
-                )}
-              </div>
-            )}
-            {canEdit && (
+        <div className={`flex items-center gap-0.5 transition-opacity ${
+          mobileView ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+        }`}>
+          {viewOnly && (
+            <button
+              type="button"
+              onClick={onView}
+              title="Ver detalhes"
+              className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-brand"
+            >
+              <EyeIcon />
+            </button>
+          )}
+          {canMove && (
+            <div className="relative">
               <button
                 type="button"
-                onClick={onEdit}
-                title="Editar"
-                className="rounded-md p-1 text-slate-400 transition hover:bg-brand-50 hover:text-brand"
+                onClick={() => setShowMove((v) => !v)}
+                title="Mover"
+                className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-brand"
               >
-                <EditIcon />
+                <MoveIcon />
               </button>
-            )}
-            {canDelete && (
-              <button
-                type="button"
-                onClick={onDelete}
-                title="Excluir"
-                className="rounded-md p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
-              >
-                <TrashIcon />
-              </button>
-            )}
-          </div>
-        )}
+              {showMove && (
+                <div className="absolute right-0 top-7 z-20 w-52 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                  {columns
+                    .filter((c) => c.key !== task.status)
+                    .map((c) => (
+                      <button
+                        key={c.key}
+                        type="button"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        onClick={() => { setShowMove(false); onStatusChange(c.key); }}
+                      >
+                        <span className={`rounded px-1.5 py-0.5 ${c.color}`}>{c.label}</span>
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              title="Editar"
+              className="rounded-md p-1 text-slate-400 transition hover:bg-brand-50 hover:text-brand"
+            >
+              <EditIcon />
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              title="Excluir"
+              className="rounded-md p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
+            >
+              <TrashIcon />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Title */}
@@ -829,6 +897,14 @@ function PlusIcon() {
   );
 }
 
+function EyeIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
 function EditIcon() {
   return (
     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
