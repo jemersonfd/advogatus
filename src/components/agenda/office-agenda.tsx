@@ -72,6 +72,7 @@ export function OfficeAgenda({
   const [selectedMonthDay, setSelectedMonthDay] = useState<Date | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [createSlot, setCreateSlot] = useState<{ startIso: string; endIso: string } | null>(null);
+  const [filterUserId, setFilterUserId] = useState<string | null>(currentUserId);
   const router = useRouter();
 
   /** Semana não é oferecida no mobile (alinhado a max-width 767px da grade). */
@@ -94,11 +95,20 @@ export function OfficeAgenda({
   const dayRef = useMemo(() => startOfDay(anchorDate), [anchorDate]);
   const dayKey = keyDay(dayRef);
 
+  const filteredEvents = useMemo(() => {
+    if (!filterUserId) return events;
+    return events.filter(
+      (e) =>
+        e.createdById === filterUserId ||
+        e.invites.some((inv) => inv.userId === filterUserId)
+    );
+  }, [events, filterUserId]);
+
   const eventsByDay = useMemo(() => {
     const map = new Map<string, EventItem[]>();
     const allDays = view === "month" ? monthDays : view === "day" ? [dayRef] : weekDays;
     for (const day of allDays) map.set(keyDay(day), []);
-    for (const e of events) {
+    for (const e of filteredEvents) {
       const d = new Date(e.startAt);
       const key = keyDay(d);
       if (map.has(key)) map.get(key)!.push(e);
@@ -107,7 +117,7 @@ export function OfficeAgenda({
       list.sort((a, b) => +new Date(a.startAt) - +new Date(b.startAt));
     }
     return map;
-  }, [weekDays, monthDays, dayRef, events, view]);
+  }, [weekDays, monthDays, dayRef, filteredEvents, view]);
 
   async function handleMoveEvent(id: string, startIso: string, endIso: string) {
     setMoveError(null);
@@ -230,6 +240,44 @@ export function OfficeAgenda({
         <div className="border-t border-slate-100 px-4 py-2 text-center text-sm font-semibold capitalize text-slate-700 sm:hidden dark:border-zinc-800 dark:text-zinc-200">
           {formatAgendaPeriodLabel(view, anchorDate, dayRef, weekDays)}
         </div>
+
+        {/* Member filter bar */}
+        {members.length > 1 && (
+          <div className="flex flex-wrap gap-2 border-t border-slate-100 px-4 py-3 sm:px-6 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setFilterUserId(null)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                filterUserId === null
+                  ? "bg-brand text-white"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+              }`}
+            >
+              Todos
+            </button>
+            {members.map((m) => {
+              const initial = m.name.trim().charAt(0).toUpperCase();
+              const isActive = filterUserId === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setFilterUserId(isActive ? null : m.id)}
+                  className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    isActive
+                      ? "bg-brand text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                  }`}
+                >
+                  <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${isActive ? "bg-white/20 text-white" : "bg-slate-300 text-slate-700 dark:bg-zinc-600 dark:text-zinc-200"}`}>
+                    {initial}
+                  </span>
+                  {m.name.split(" ")[0]}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </header>
 
       {/* Botão flutuante mobile */}
@@ -253,7 +301,7 @@ export function OfficeAgenda({
       {view === "week" && (
         <TimeGrid
           days={weekDays}
-          events={events}
+          events={filteredEvents}
           eventsByDay={eventsByDay}
           onMoveEvent={handleMoveEvent}
           onSelectEvent={setEditing}
@@ -267,7 +315,7 @@ export function OfficeAgenda({
       {view === "day" && (
         <TimeGrid
           days={[dayRef]}
-          events={events}
+          events={filteredEvents}
           eventsByDay={eventsByDay}
           onMoveEvent={handleMoveEvent}
           onSelectEvent={setEditing}
