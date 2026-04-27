@@ -709,20 +709,20 @@ function TaskCard({
       {/* Assignees */}
       {task.assignees.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">
-          {task.assignees.slice(0, 4).map((a) => (
-            <div
-              key={a.userId}
-              title={a.userName}
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold ring-2 ring-white ${agendaChipClasses(a.agendaColor, false).dot}`}
-            >
-              {initials(a.userName)}
-            </div>
-          ))}
-          {task.assignees.length > 4 && (
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[9px] font-bold text-slate-500 ring-2 ring-white">
-              +{task.assignees.length - 4}
-            </div>
-          )}
+          {task.assignees.map((a) => {
+            const cls = agendaChipClasses(a.agendaColor, false);
+            return (
+              <div
+                key={a.userId}
+                className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${cls.chip}`}
+              >
+                <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[8px] font-bold ${cls.dot}`}>
+                  {initials(a.userName).charAt(0)}
+                </span>
+                {a.userName.split(" ")[0]}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
