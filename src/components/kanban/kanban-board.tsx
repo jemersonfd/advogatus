@@ -21,7 +21,7 @@ export type TaskItem = {
   priority: TaskPriority;
   dueDate: string | null;
   companyId: string;
-  assignees: { userId: string; userName: string }[];
+  assignees: { userId: string; userName: string; agendaColor?: string | null }[];
 };
 
 export type Member = { id: string; name: string; agendaColor?: string | null };
@@ -80,7 +80,7 @@ export function KanbanBoard({
   canEdit,
   canDeleteAny = false,
   currentUserId,
-  selfOnly = false,
+  limitToOwn = false,
   readOnly = false,
   columnSettings,
 }: {
@@ -90,7 +90,7 @@ export function KanbanBoard({
   canEdit: boolean;
   canDeleteAny?: boolean;
   currentUserId: string;
-  selfOnly?: boolean;
+  limitToOwn?: boolean;
   readOnly?: boolean;
   columnSettings?: ColumnSetting[];
 }) {
@@ -313,8 +313,8 @@ export function KanbanBoard({
           )}
           {mobileColTasks.map((task) => {
             const isOwnCard = !readOnly && task.assignees.some((a) => a.userId === currentUserId);
-            const cardCanEdit = selfOnly ? isOwnCard : isAdmin;
-            const cardCanDelete = selfOnly ? isOwnCard : (canDeleteAny || (!readOnly && isAdmin && isOwnCard));
+            const cardCanEdit = limitToOwn ? isOwnCard : isAdmin;
+            const cardCanDelete = limitToOwn ? isOwnCard : (canDeleteAny || (!readOnly && isAdmin && isOwnCard));
             return (
               <TaskCard
                 key={task.id}
@@ -437,8 +437,8 @@ export function KanbanBoard({
                         >
                           <TaskCard
                             task={task}
-                            canEdit={selfOnly ? !readOnly && task.assignees.some((a) => a.userId === currentUserId) : isAdmin}
-                            canDelete={selfOnly ? !readOnly && task.assignees.some((a) => a.userId === currentUserId) : (canDeleteAny || (!readOnly && isAdmin && task.assignees.some((a) => a.userId === currentUserId)))}
+                            canEdit={limitToOwn ? !readOnly && task.assignees.some((a) => a.userId === currentUserId) : isAdmin}
+                            canDelete={limitToOwn ? !readOnly && task.assignees.some((a) => a.userId === currentUserId) : (canDeleteAny || (!readOnly && isAdmin && task.assignees.some((a) => a.userId === currentUserId)))}
                             isOwnCard={!readOnly && task.assignees.some((a) => a.userId === currentUserId)}
                             onEdit={() => setEditing(task)}
                             onDelete={() => setDeleting(task)}
@@ -473,8 +473,7 @@ export function KanbanBoard({
           submitLabel="Criar"
           action={createTask}
           initialStatus={createInColumn ?? undefined}
-          selfOnly={selfOnly}
-          currentUserId={currentUserId}
+          lockedUserId={currentUserId}
           onSubmitted={() => { closeCreateModal(); router.refresh(); }}
         />
       </AppModal>
@@ -487,8 +486,6 @@ export function KanbanBoard({
             submitLabel="Salvar"
             action={updateTask}
             initial={editing}
-            selfOnly={selfOnly}
-            currentUserId={currentUserId}
             onSubmitted={() => { setEditing(null); router.refresh(); }}
           />
         )}
@@ -648,7 +645,7 @@ function TaskCard({
             <div
               key={a.userId}
               title={a.userName}
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold ring-2 ring-white ${avatarColor(a.userId)}`}
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold ring-2 ring-white ${agendaChipClasses(a.agendaColor, false).dot}`}
             >
               {initials(a.userName)}
             </div>
@@ -673,8 +670,7 @@ function TaskForm({
   action,
   initial,
   initialStatus,
-  selfOnly = false,
-  currentUserId,
+  lockedUserId,
   onSubmitted,
 }: {
   companyId: string;
@@ -683,17 +679,17 @@ function TaskForm({
   action: (fd: FormData) => Promise<void>;
   initial?: TaskItem;
   initialStatus?: TaskStatus;
-  selfOnly?: boolean;
-  currentUserId?: string;
+  lockedUserId?: string;
   onSubmitted: () => void;
 }) {
-  const defaultAssignees = selfOnly && currentUserId
-    ? [currentUserId]
-    : (initial ? initial.assignees.map((a) => a.userId) : []);
+  const defaultAssignees = initial
+    ? initial.assignees.map((a) => a.userId)
+    : lockedUserId ? [lockedUserId] : [];
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>(defaultAssignees);
   const [formError, setFormError] = useState<string | null>(null);
 
   function toggleAssignee(id: string) {
+    if (id === lockedUserId) return;
     setSelectedAssignees((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
@@ -756,38 +752,40 @@ function TaskForm({
         </div>
       </div>
 
-      {/* Assignees — hidden when selfOnly (Advogado creates tasks only for themselves) */}
-      {!selfOnly && (
-        <div>
-          <label className={labelCls}>Responsáveis</label>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            {members.map((m) => {
-              const selected = selectedAssignees.includes(m.id);
-              const cls = agendaChipClasses(m.agendaColor, selected);
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => toggleAssignee(m.id)}
-                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                    selected
-                      ? `border-transparent ${cls.chip}`
-                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                  }`}
-                >
-                  <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${cls.dot}`}>
-                    {initials(m.name).charAt(0)}
-                  </span>
-                  {m.name.split(" ")[0]}
-                </button>
-              );
-            })}
-          </div>
-          {selectedAssignees.length === 0 && (
-            <p className="mt-1 text-xs text-red-500">Selecione ao menos um responsável</p>
-          )}
+      {/* Assignees */}
+      <div>
+        <label className={labelCls}>Responsáveis</label>
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          {members.map((m) => {
+            const selected = selectedAssignees.includes(m.id);
+            const locked = m.id === lockedUserId;
+            const cls = agendaChipClasses(m.agendaColor, selected);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => toggleAssignee(m.id)}
+                disabled={locked}
+                title={locked ? "Você é sempre responsável por esta tarefa" : undefined}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  selected
+                    ? `border-transparent ${cls.chip} ${locked ? "opacity-90 cursor-default" : ""}`
+                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                }`}
+              >
+                <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${cls.dot}`}>
+                  {initials(m.name).charAt(0)}
+                </span>
+                {m.name.split(" ")[0]}
+                {locked && <span className="ml-0.5 text-[9px] opacity-70">✓</span>}
+              </button>
+            );
+          })}
         </div>
-      )}
+        {selectedAssignees.length === 0 && (
+          <p className="mt-1 text-xs text-red-500">Selecione ao menos um responsável</p>
+        )}
+      </div>
 
       {formError && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>

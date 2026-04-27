@@ -30,7 +30,7 @@ export default async function TarefasPage({
   const isManagerOrAdmin = role === ROLES.ADMIN || role === ROLES.MANAGER;
   const isUser = role === ROLES.USER;
   const canEdit = isManagerOrAdmin || isUser;
-  const selfOnly = isUser;
+  const limitToOwn = isUser;
 
   const { company: companyParam } = await searchParams;
 
@@ -58,7 +58,7 @@ export default async function TarefasPage({
       }),
       prisma.task.findMany({
         where: { companyId: active.id },
-        include: { assignees: { include: { user: { select: { id: true, name: true } } } } },
+        include: { assignees: { include: { user: { select: { id: true, name: true, agendaColor: true } } } } },
         orderBy: { sortOrder: "asc" },
       }),
       fetchColumnSettings(active.id),
@@ -72,7 +72,7 @@ export default async function TarefasPage({
       priority: t.priority as TaskItem["priority"],
       dueDate: t.dueDate ? t.dueDate.toISOString() : null,
       companyId: t.companyId,
-      assignees: t.assignees.map((a) => ({ userId: a.userId, userName: a.user.name })),
+      assignees: t.assignees.map((a) => ({ userId: a.userId, userName: a.user.name, agendaColor: a.user.agendaColor })),
     }));
 
     return (
@@ -86,7 +86,7 @@ export default async function TarefasPage({
           canEdit={canEdit}
           canDeleteAny={isAdmin}
           currentUserId={userId}
-          selfOnly={selfOnly}
+          limitToOwn={limitToOwn}
           columnSettings={columnSettings}
         />
       </div>
@@ -111,7 +111,7 @@ export default async function TarefasPage({
     }),
     prisma.task.findMany({
       where: { companyId },
-      include: { assignees: { include: { user: { select: { id: true, name: true } } } } },
+      include: { assignees: { include: { user: { select: { id: true, name: true, agendaColor: true } } } } },
       orderBy: { sortOrder: "asc" },
     }),
     fetchColumnSettings(companyId),
@@ -125,7 +125,7 @@ export default async function TarefasPage({
     priority: t.priority as TaskItem["priority"],
     dueDate: t.dueDate ? t.dueDate.toISOString() : null,
     companyId: t.companyId,
-    assignees: t.assignees.map((a) => ({ userId: a.userId, userName: a.user.name })),
+    assignees: t.assignees.map((a) => ({ userId: a.userId, userName: a.user.name, agendaColor: a.user.agendaColor })),
   }));
 
   return (
@@ -140,7 +140,7 @@ export default async function TarefasPage({
         canEdit={canEdit}
         canDeleteAny={isAdmin}
         currentUserId={userId}
-        selfOnly={selfOnly}
+        limitToOwn={limitToOwn}
         columnSettings={columnSettings}
       />
     </div>

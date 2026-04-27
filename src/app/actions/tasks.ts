@@ -66,10 +66,10 @@ export async function createTask(formData: FormData) {
 
   const session = await requireManagerOrAdmin(companyId);
 
-  // USER (Advogado) pode criar tarefas apenas para si mesmo
+  // USER (Advogado) é sempre responsável, mas pode adicionar outros
   let assigneeIds = formData.getAll("assigneeIds").map(String);
-  if (session.user.role === ROLES.USER) {
-    assigneeIds = [session.user.id];
+  if (session.user.role === ROLES.USER && !assigneeIds.includes(session.user.id)) {
+    assigneeIds = [session.user.id, ...assigneeIds];
   }
   const parsed = taskPayloadSchema.safeParse({
     title: formData.get("title"),
@@ -128,7 +128,7 @@ export async function updateTask(formData: FormData) {
 
   const session = await requireManagerOrAdmin(existing.companyId);
 
-  // USER (Advogado) pode editar apenas suas próprias tarefas e só se atribuir a si mesmo
+  // USER (Advogado) pode editar apenas suas próprias tarefas
   if (session.user.role === ROLES.USER) {
     const isAssignee = await prisma.taskAssignee.findFirst({
       where: { taskId, userId: session.user.id },
@@ -137,9 +137,10 @@ export async function updateTask(formData: FormData) {
     if (!isAssignee) throw new Error("Sem permissão para editar esta tarefa");
   }
 
+  // USER é sempre responsável — garante que o próprio ID está na lista
   let assigneeIds = formData.getAll("assigneeIds").map(String);
-  if (session.user.role === ROLES.USER) {
-    assigneeIds = [session.user.id];
+  if (session.user.role === ROLES.USER && !assigneeIds.includes(session.user.id)) {
+    assigneeIds = [session.user.id, ...assigneeIds];
   }
   const parsed = taskPayloadSchema.safeParse({
     title: formData.get("title"),
