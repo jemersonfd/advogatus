@@ -97,28 +97,28 @@ export function ClientsCrud({
         </div>
       </div>
 
-      {/* ── Card grid ── */}
-      <div className="p-5">
-        {clients.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-16 text-center">
-            <UserEmptyIcon />
-            <p className="text-sm font-medium text-slate-500">Nenhum cliente cadastrado</p>
-            <p className="text-xs text-slate-400">Clique em &ldquo;Novo cliente&rdquo; para adicionar</p>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-16 text-center">
-            <UserEmptyIcon />
-            <p className="text-sm font-medium text-slate-500">Nenhum cliente encontrado</p>
-            <p className="text-xs text-slate-400">Tente outro termo de busca</p>
-          </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* ── Empty states ── */}
+      {clients.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 py-16 text-center">
+          <UserEmptyIcon />
+          <p className="text-sm font-medium text-slate-500">Nenhum cliente cadastrado</p>
+          <p className="text-xs text-slate-400">Clique em &ldquo;Novo cliente&rdquo; para adicionar</p>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 py-16 text-center">
+          <UserEmptyIcon />
+          <p className="text-sm font-medium text-slate-500">Nenhum cliente encontrado</p>
+          <p className="text-xs text-slate-400">Tente outro termo de busca</p>
+        </div>
+      ) : (
+        <>
+          {/* ── Mobile: card grid ── */}
+          <div className="grid gap-4 p-5 sm:hidden">
             {filtered.map((c) => {
               const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
                 <div key={c.id} className="group relative flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md hover:border-brand/30">
                   <Link href={`/dashboard/clientes/${c.id}`} className="flex flex-1 flex-col p-5 gap-4">
-                    {/* Avatar + name */}
                     <div className="flex items-center gap-3">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand">
                         {initials}
@@ -128,8 +128,6 @@ export function ClientsCrud({
                         {c.cpfCnpj && <p className="truncate text-xs text-slate-400">{c.cpfCnpj}</p>}
                       </div>
                     </div>
-
-                    {/* Details */}
                     <div className="flex flex-col gap-1.5">
                       {c.email && (
                         <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -151,8 +149,6 @@ export function ClientsCrud({
                       )}
                     </div>
                   </Link>
-
-                  {/* Footer */}
                   <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3">
                     <span className="text-xs text-slate-400">@{c.username}</span>
                     <button
@@ -168,8 +164,70 @@ export function ClientsCrud({
               );
             })}
           </div>
-        )}
-      </div>
+
+          {/* ── Desktop: table list ── */}
+          <div className="hidden sm:block">
+            <table className="w-full text-sm">
+              <thead className="border-b border-slate-100 bg-slate-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Cliente</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">E-mail</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Telefone</th>
+                  {canSelectCompany && (
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Escritório</th>
+                  )}
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.map((c) => {
+                  const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+                  return (
+                    <tr key={c.id} className="group transition hover:bg-slate-50">
+                      <td className="px-6 py-3">
+                        <Link href={`/dashboard/clientes/${c.id}`} className="flex items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand">
+                            {initials}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-slate-900 group-hover:text-brand">{c.name}</p>
+                            {c.cpfCnpj && <p className="truncate text-xs text-slate-400">{c.cpfCnpj}</p>}
+                          </div>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {c.email ? (
+                          <span className="truncate block max-w-[180px]">{c.email}</span>
+                        ) : (
+                          <span className="text-slate-300">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {c.phone ?? <span className="text-slate-300">—</span>}
+                      </td>
+                      {canSelectCompany && (
+                        <td className="px-4 py-3 text-slate-500">
+                          {c.companyName ?? <span className="text-slate-300">—</span>}
+                        </td>
+                      )}
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setDeleting(c)}
+                          className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                          title="Excluir"
+                        >
+                          <TrashIcon />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Novo cliente">
         <ClientCreateForm
