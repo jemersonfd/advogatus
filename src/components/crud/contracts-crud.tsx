@@ -362,6 +362,27 @@ export function ContractsCrud({
 
 function ContractCard({ contract, onEdit, onDelete }: { contract: ContractItem; onEdit: () => void; onDelete: () => void }) {
   const [expanded, setExpanded] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  async function handleDocDownload() {
+    if (!contract.documentId || !contract.documentName) return;
+    setDownloadError(null);
+    try {
+      const res = await fetch(`/api/documents/download?id=${contract.documentId}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Falha ao obter URL de download.");
+      const a = document.createElement("a");
+      a.href = data.url;
+      a.download = contract.documentName;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : "Erro ao baixar documento");
+    }
+  }
 
   return (
     <div className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -407,11 +428,22 @@ function ContractCard({ contract, onEdit, onDelete }: { contract: ContractItem; 
         </div>
       </div>
 
-      {/* Document link */}
+      {/* Document download link */}
       {contract.documentId && contract.documentName && (
-        <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-3">
-          <DocIcon />
-          <span className="truncate text-xs text-slate-500">{contract.documentName}</span>
+        <div className="flex flex-col gap-1 border-t border-slate-100 px-5 py-3">
+          <button
+            type="button"
+            onClick={handleDocDownload}
+            className="flex items-center gap-2 text-left transition hover:opacity-70"
+            title="Baixar documento"
+          >
+            <DocIcon />
+            <span className="truncate text-xs font-medium text-brand underline decoration-brand/40 underline-offset-2">
+              {contract.documentName}
+            </span>
+            <DownloadIcon />
+          </button>
+          {downloadError && <p className="text-xs text-red-500">{downloadError}</p>}
         </div>
       )}
 
@@ -456,6 +488,10 @@ function TrashIcon() {
 
 function DocIcon() {
   return <svg className="h-3.5 w-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>;
+}
+
+function DownloadIcon() {
+  return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>;
 }
 
 function RefreshIcon() {

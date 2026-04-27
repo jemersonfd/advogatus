@@ -24,7 +24,34 @@ const contractSchema = z.object({
   installments: z.array(installmentSchema),
 });
 
-async function checkPermission(session: { user: { role: string; companyId?: string | null } }, companyId: string) {
+async function resolveClient(clientId: string, companyId: string) {
+  const client = await prisma.user.findUnique({
+    where: { id: clientId, role: ROLES.CLIENT },
+    select: { id: true, companyId: true },
+  });
+  if (!client) throw new Error("Cliente não encontrado");
+  if (client.companyId !== companyId) {
+    throw new Error("O cliente informado não pertence ao escritório selecionado");
+  }
+  return client;
+}
+
+async function validateDocumentScope(documentId: string | undefined, clientId: string) {
+  if (!documentId) return;
+  const doc = await prisma.document.findUnique({
+    where: { id: documentId },
+    select: { clientId: true },
+  });
+  if (!doc) throw new Error("Documento não encontrado");
+  if (doc.clientId !== clientId) {
+    throw new Error("O documento informado não pertence a este cliente");
+  }
+}
+
+async function checkManagerPermission(
+  session: { user: { role: string; companyId?: string | null } },
+  companyId: string
+) {
   if (session.user.role === ROLES.MANAGER && session.user.companyId !== companyId) {
     throw new Error("Você não tem permissão para gerenciar contratos deste escritório");
   }
@@ -46,7 +73,10 @@ export async function createContract(data: {
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
 
   const { clientId, companyId, name, startDate, totalValue, downPayment, installmentsCount, documentId, installments } = parsed.data;
-  await checkPermission(session, companyId);
+
+  await checkManagerPermission(session, companyId);
+  await resolveClient(clientId, companyId);
+  await validateDocumentScope(documentId, clientId);
 
   await prisma.contract.create({
     data: {
@@ -88,7 +118,7 @@ export async function updateContract(
   const existing = await prisma.contract.findUnique({ where: { id: contractId } });
   if (!existing) throw new Error("Contrato não encontrado");
 
-  await checkPermission(session, existing.companyId);
+  await checkManagerPermission(session, existing.companyId);
 
   const parsed = z.object({
     name: z.string().min(1),
@@ -103,6 +133,8 @@ export async function updateContract(
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
 
   const { name, startDate, totalValue, downPayment, installmentsCount, documentId, installments } = parsed.data;
+
+  await validateDocumentScope(documentId, existing.clientId);
 
   await prisma.$transaction([
     prisma.contractInstallment.deleteMany({ where: { contractId } }),
@@ -135,7 +167,7 @@ export async function deleteContract(contractId: string) {
   const existing = await prisma.contract.findUnique({ where: { id: contractId } });
   if (!existing) throw new Error("Contrato não encontrado");
 
-  await checkPermission(session, existing.companyId);
+  await checkManagerPermission(session, existing.companyId);
 
   await prisma.contract.delete({ where: { id: contractId } });
   revalidatePath(`/dashboard/clientes/${existing.clientId}`);
