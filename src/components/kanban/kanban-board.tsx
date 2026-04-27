@@ -710,13 +710,13 @@ function TaskCard({
       {task.assignees.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">
           {task.assignees.map((a) => {
-            const cls = agendaChipClasses(a.agendaColor, false);
+            const dotCls = agendaChipClasses(a.agendaColor, false).dot;
             return (
               <div
                 key={a.userId}
-                className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${cls.chip}`}
+                className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${dotCls}`}
               >
-                <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[8px] font-bold ${cls.dot}`}>
+                <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-white/50 text-[7px] font-bold">
                   {initials(a.userName).charAt(0)}
                 </span>
                 {a.userName.split(" ")[0]}
