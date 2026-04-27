@@ -350,7 +350,7 @@ export function ContractsCrud({
         )}
       </div>
 
-      <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Novo contrato">
+      <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Novo contrato" size="2xl">
         <ContractForm
           clientId={clientId}
           companyId={companyId}
@@ -360,7 +360,7 @@ export function ContractsCrud({
       </AppModal>
 
       {editing && (
-        <AppModal open={true} onClose={() => setEditing(null)} title="Editar contrato">
+        <AppModal open={true} onClose={() => setEditing(null)} title="Editar contrato" size="2xl">
           <ContractForm
             clientId={clientId}
             companyId={companyId}

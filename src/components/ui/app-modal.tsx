@@ -7,9 +7,17 @@ type AppModalProps = {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  size?: "md" | "lg" | "xl" | "2xl";
 };
 
-export function AppModal({ open, title, onClose, children }: AppModalProps) {
+const sizeClass: Record<NonNullable<AppModalProps["size"]>, string> = {
+  md: "max-w-md",
+  lg: "max-w-lg",
+  xl: "max-w-xl",
+  "2xl": "max-w-2xl",
+};
+
+export function AppModal({ open, title, onClose, children, size = "lg" }: AppModalProps) {
   useEffect(() => {
     if (!open) return;
     const onEsc = (e: KeyboardEvent) => {
@@ -19,7 +27,6 @@ export function AppModal({ open, title, onClose, children }: AppModalProps) {
     return () => window.removeEventListener("keydown", onEsc);
   }, [open, onClose]);
 
-  /** Evita scroll da página por trás no iOS/Android enquanto o modal está aberto. */
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -41,7 +48,7 @@ export function AppModal({ open, title, onClose, children }: AppModalProps) {
       />
       <div className="relative z-10 flex min-h-full items-center justify-center p-3 sm:p-6 pointer-events-none">
         <div
-          className="pointer-events-auto flex w-full max-w-lg max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900 sm:max-h-[calc(100dvh-2rem)]"
+          className={`pointer-events-auto flex w-full ${sizeClass[size]} max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900 sm:max-h-[calc(100dvh-2rem)]`}
           role="dialog"
           aria-modal="true"
           aria-labelledby="app-modal-title"
