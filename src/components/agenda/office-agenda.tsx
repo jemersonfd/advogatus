@@ -3,6 +3,7 @@
 import { createAgendaEvent, deleteAgendaEvent, moveAgendaEvent, updateAgendaEvent } from "@/app/actions/agenda";
 import { respondEventInvite } from "@/app/actions/event-invite";
 import {
+  agendaChipClasses,
   agendaEventCardClasses,
   agendaEventMetaClasses,
   agendaEventTimeClasses,
@@ -22,7 +23,7 @@ type DragPreview = {
   startLabel: string;
 };
 
-type Member = { id: string; name: string };
+type Member = { id: string; name: string; agendaColor?: string | null };
 type Room = { id: string; name: string };
 
 type InviteEntry = {
@@ -258,18 +259,15 @@ export function OfficeAgenda({
             {members.map((m) => {
               const initial = m.name.trim().charAt(0).toUpperCase();
               const isActive = filterUserId === m.id;
+              const cls = agendaChipClasses(m.agendaColor, isActive);
               return (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setFilterUserId(isActive ? null : m.id)}
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    isActive
-                      ? "bg-brand text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-                  }`}
+                  className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${cls.chip}`}
                 >
-                  <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${isActive ? "bg-white/20 text-white" : "bg-slate-300 text-slate-700 dark:bg-zinc-600 dark:text-zinc-200"}`}>
+                  <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${cls.dot}`}>
                     {initial}
                   </span>
                   {m.name.split(" ")[0]}

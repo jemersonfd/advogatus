@@ -170,3 +170,46 @@ export function agendaMonthCellTimeClasses(colorKey: string | null | undefined):
       return "text-brand-700 dark:text-brand-300";
   }
 }
+
+/**
+ * Classes para o chip de filtro de membro na barra da agenda.
+ * Retorna classes para o chip e para o avatar (bolinha) dentro do chip.
+ */
+export function agendaChipClasses(
+  colorKey: string | null | undefined,
+  active: boolean
+): { chip: string; dot: string } {
+  const key = colorKey && isAgendaUserColorKey(colorKey) ? colorKey : "default";
+
+  if (active) {
+    const chipActive: Record<string, string> = {
+      sky: "bg-sky-500 text-white",
+      mint: "bg-emerald-500 text-white",
+      rose: "bg-rose-500 text-white",
+      peach: "bg-orange-500 text-white",
+      lilac: "bg-violet-500 text-white",
+      sand: "bg-amber-500 text-white",
+      mist: "bg-slate-500 text-white",
+      default: "bg-brand text-white",
+    };
+    return {
+      chip: chipActive[key] ?? chipActive.default,
+      dot: "bg-white/30 text-white",
+    };
+  }
+
+  const dotInactive: Record<string, string> = {
+    sky: "bg-sky-300 text-sky-800",
+    mint: "bg-emerald-300 text-emerald-800",
+    rose: "bg-rose-300 text-rose-800",
+    peach: "bg-orange-300 text-orange-800",
+    lilac: "bg-violet-300 text-violet-800",
+    sand: "bg-amber-300 text-amber-800",
+    mist: "bg-slate-300 text-slate-700",
+    default: "bg-brand-200 text-brand-800",
+  };
+  return {
+    chip: "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700",
+    dot: dotInactive[key] ?? dotInactive.default,
+  };
+}
