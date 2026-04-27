@@ -400,6 +400,7 @@ model ContractInstallment {
   dueDate    DateTime
   amount     Float
   createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([contractId, sequence])
 }
