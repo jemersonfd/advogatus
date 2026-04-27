@@ -329,15 +329,16 @@ export function ContractsCrud({
         </button>
       </div>
 
-      <div className="p-5">
-        {contracts.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-14 text-center">
-            <ContractEmptyIcon />
-            <p className="text-sm font-medium text-slate-500">Nenhum contrato cadastrado</p>
-            <p className="text-xs text-slate-400">Clique em &ldquo;Novo contrato&rdquo; para adicionar</p>
-          </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+      {contracts.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-slate-200 m-5 py-14 text-center">
+          <ContractEmptyIcon />
+          <p className="text-sm font-medium text-slate-500">Nenhum contrato cadastrado</p>
+          <p className="text-xs text-slate-400">Clique em &ldquo;Novo contrato&rdquo; para adicionar</p>
+        </div>
+      ) : (
+        <>
+          {/* ── Mobile: cards ── */}
+          <div className="grid gap-4 p-5 sm:hidden">
             {contracts.map((contract) => (
               <ContractCard
                 key={contract.id}
@@ -347,8 +348,35 @@ export function ContractsCrud({
               />
             ))}
           </div>
-        )}
-      </div>
+
+          {/* ── Desktop: table ── */}
+          <div className="hidden sm:block">
+            <table className="w-full text-sm">
+              <thead className="border-b border-slate-100 bg-slate-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Contrato</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Início</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Total</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Entrada</th>
+                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-slate-500">Parcelas</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Documento</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {contracts.map((contract) => (
+                  <ContractRow
+                    key={contract.id}
+                    contract={contract}
+                    onEdit={() => setEditing(contract)}
+                    onDelete={() => setDeleting(contract)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Novo contrato" size="2xl">
         <ContractForm
@@ -492,6 +520,122 @@ function ContractCard({ contract, onEdit, onDelete }: { contract: ContractItem; 
         </div>
       )}
     </div>
+  );
+}
+
+function ContractRow({ contract, onEdit, onDelete }: { contract: ContractItem; onEdit: () => void; onDelete: () => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  async function handleDocDownload() {
+    if (!contract.documentId || !contract.documentName) return;
+    setDownloadError(null);
+    try {
+      const res = await fetch(`/api/documents/download?id=${contract.documentId}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Falha ao obter URL de download.");
+      const a = document.createElement("a");
+      a.href = data.url;
+      a.download = contract.documentName;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : "Erro ao baixar documento");
+    }
+  }
+
+  return (
+    <>
+      <tr className="group transition hover:bg-slate-50">
+        <td className="px-6 py-3">
+          <p className="font-semibold text-slate-900">{contract.name}</p>
+          {contract.installments.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 transition hover:text-brand"
+            >
+              <ChevronIcon className={`h-3 w-3 transition-transform ${expanded ? "rotate-180" : ""}`} />
+              {contract.installments.length} parcela{contract.installments.length !== 1 ? "s" : ""}
+            </button>
+          )}
+        </td>
+        <td className="px-4 py-3 text-slate-600">{formatDate(contract.startDate)}</td>
+        <td className="px-4 py-3 text-right font-semibold text-slate-800">{formatCurrency(contract.totalValue)}</td>
+        <td className="px-4 py-3 text-right text-slate-600">{formatCurrency(contract.downPayment)}</td>
+        <td className="px-4 py-3 text-center text-slate-600">{contract.installmentsCount}×</td>
+        <td className="px-4 py-3">
+          {contract.documentId && contract.documentName ? (
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={handleDocDownload}
+                className="flex items-center gap-1.5 text-left transition hover:opacity-70"
+                title="Baixar documento"
+              >
+                <DocIcon />
+                <span className="truncate max-w-[140px] text-xs font-medium text-brand underline decoration-brand/40 underline-offset-2">
+                  {contract.documentName}
+                </span>
+                <DownloadIcon />
+              </button>
+              {downloadError && <p className="text-xs text-red-500">{downloadError}</p>}
+            </div>
+          ) : (
+            <span className="text-slate-300">—</span>
+          )}
+        </td>
+        <td className="px-4 py-3">
+          <div className="flex items-center justify-end gap-1">
+            <button
+              type="button"
+              onClick={onEdit}
+              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-brand-50 hover:text-brand"
+              title="Editar"
+            >
+              <EditIcon />
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
+              title="Excluir"
+            >
+              <TrashIcon />
+            </button>
+          </div>
+        </td>
+      </tr>
+      {expanded && contract.installments.length > 0 && (
+        <tr>
+          <td colSpan={7} className="bg-slate-50 px-6 pb-3 pt-0">
+            <div className="overflow-hidden rounded-xl border border-slate-200">
+              <table className="w-full text-xs">
+                <thead className="border-b border-slate-200 bg-white">
+                  <tr>
+                    <th className="px-3 py-2 text-left font-semibold text-slate-500">#</th>
+                    <th className="px-3 py-2 text-left font-semibold text-slate-500">Vencimento</th>
+                    <th className="px-3 py-2 text-right font-semibold text-slate-500">Valor</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {contract.installments.map((inst) => (
+                    <tr key={inst.id} className="odd:bg-slate-50/60">
+                      <td className="px-3 py-2 text-slate-500">{inst.sequence}</td>
+                      <td className="px-3 py-2 text-slate-600">{formatDate(inst.dueDate)}</td>
+                      <td className="px-3 py-2 text-right font-semibold text-slate-700">{formatCurrency(inst.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
