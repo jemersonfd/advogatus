@@ -609,8 +609,28 @@ function TimeGrid({
   const [expandedDeckKey, setExpandedDeckKey] = useState<string | null>(null);
   /** Rotação do baralho (carrossel): deslocamento em relação à ordem por horário. */
   const [deckCarouselRotation, setDeckCarouselRotation] = useState<Record<string, number>>({});
-  /** Hora da qual horas acima estão ocultas (0 = mostrar tudo). */
+  /** Hora da qual horas acima estão ocultas (0 = mostrar tudo). Persistido em localStorage. */
   const [collapsedBefore, setCollapsedBefore] = useState(0);
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem("agenda:collapsedBefore");
+      if (stored !== null) {
+        const n = Number(stored);
+        if (Number.isInteger(n) && n >= 0 && n < HOURS_COUNT) {
+          setCollapsedBefore(n);
+        }
+      }
+    } catch {
+      // ignora erros de acesso ao localStorage (modo privado, quota, etc.)
+    }
+  }, []);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("agenda:collapsedBefore", String(collapsedBefore));
+    } catch {
+      // ignora erros de escrita
+    }
+  }, [collapsedBefore]);
   /** Hora sobre a qual o mouse está passando na coluna lateral. */
   const [hoveredHour, setHoveredHour] = useState<number | null>(null);
 
