@@ -74,8 +74,7 @@ export function OfficeAgenda({
   const [moveError, setMoveError] = useState<string | null>(null);
   const [createSlot, setCreateSlot] = useState<{ startIso: string; endIso: string } | null>(null);
   const [filterUserId, setFilterUserId] = useState<string | null>(currentUserId);
-  const [closeMenuOpen, setCloseMenuOpen] = useState(false);
-  const closeMenuRef = useRef<HTMLDivElement>(null);
+  const [closeMenuDayKey, setCloseMenuDayKey] = useState<string | null>(null);
   const router = useRouter();
 
   /** Semana não é oferecida no mobile (alinhado a max-width 767px da grade). */
@@ -137,19 +136,16 @@ export function OfficeAgenda({
   }
 
   useEffect(() => {
-    if (!closeMenuOpen) return;
-    function handler(e: MouseEvent) {
-      if (closeMenuRef.current && !closeMenuRef.current.contains(e.target as Node)) {
-        setCloseMenuOpen(false);
-      }
+    if (closeMenuDayKey === null) return;
+    function handler() {
+      setCloseMenuDayKey(null);
     }
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
-  }, [closeMenuOpen]);
+  }, [closeMenuDayKey]);
 
-  async function createBlockingEvent(period: "day" | "morning" | "afternoon") {
-    setCloseMenuOpen(false);
-    const targetDay = view === "week" ? new Date() : dayRef;
+  async function createBlockingEvent(targetDay: Date, period: "day" | "morning" | "afternoon") {
+    setCloseMenuDayKey(null);
     const range = blockingPeriodRange(targetDay, period);
     const title =
       period === "day" ? "Fechado" : period === "morning" ? "Fechado (manhã)" : "Fechado (tarde)";
@@ -234,55 +230,6 @@ export function OfficeAgenda({
                 <path d="M9 18l6-6-6-6" />
               </svg>
             </button>
-            {view !== "month" && (
-              <div ref={closeMenuRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setCloseMenuOpen((o) => !o)}
-                  title="Bloquear período"
-                  aria-haspopup="menu"
-                  aria-expanded={closeMenuOpen}
-                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-                >
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <circle cx="12" cy="5" r="1.6" />
-                    <circle cx="12" cy="12" r="1.6" />
-                    <circle cx="12" cy="19" r="1.6" />
-                  </svg>
-                </button>
-                {closeMenuOpen && (
-                  <div
-                    role="menu"
-                    className="absolute left-0 top-full z-30 mt-1 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => createBlockingEvent("day")}
-                      className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                    >
-                      Fechar dia
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => createBlockingEvent("morning")}
-                      className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                    >
-                      Fechar manhã
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => createBlockingEvent("afternoon")}
-                      className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                    >
-                      Fechar tarde
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
 
           {/* Seletor de granularidade */}
@@ -389,6 +336,9 @@ export function OfficeAgenda({
             setOpenCreate(true);
           }}
           storageKey="agenda:collapsedBefore:week"
+          openCloseMenuDayKey={closeMenuDayKey}
+          onToggleCloseMenu={(key) => setCloseMenuDayKey((cur) => (cur === key ? null : key))}
+          onBlockPeriod={createBlockingEvent}
         />
       )}
 
@@ -404,6 +354,9 @@ export function OfficeAgenda({
             setOpenCreate(true);
           }}
           storageKey="agenda:collapsedBefore:day"
+          openCloseMenuDayKey={closeMenuDayKey}
+          onToggleCloseMenu={(key) => setCloseMenuDayKey((cur) => (cur === key ? null : key))}
+          onBlockPeriod={createBlockingEvent}
         />
       )}
 
@@ -674,6 +627,9 @@ function TimeGrid({
   onSelectEvent,
   onSlotClick,
   storageKey,
+  openCloseMenuDayKey,
+  onToggleCloseMenu,
+  onBlockPeriod,
 }: {
   days: Date[];
   events: EventItem[];
@@ -683,6 +639,12 @@ function TimeGrid({
   onSlotClick: (startIso: string, endIso: string) => void;
   /** Chave de localStorage para persistir o estado de colapso (única por visão dia/semana). */
   storageKey: string;
+  /** Chave do dia (`keyDay`) cujo menu "Fechar período" está aberto, ou `null`. */
+  openCloseMenuDayKey: string | null;
+  /** Alterna o menu "Fechar período" do dia clicado (mesma chave fecha; outra chave troca). */
+  onToggleCloseMenu: (dayKey: string) => void;
+  /** Cria um evento bloqueando o período no dia. */
+  onBlockPeriod: (day: Date, period: "day" | "morning" | "afternoon") => void | Promise<void>;
 }) {
   const hours = useMemo(() => Array.from({ length: HOURS_COUNT }, (_, h) => h), []);
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
@@ -751,15 +713,67 @@ function TimeGrid({
             >
               {days.map((day) => {
                 const key = keyDay(day);
+                const menuOpen = openCloseMenuDayKey === key;
                 return (
                   <div
                     key={key}
-                    className="border-l border-slate-200 px-1 py-1.5 text-center first:border-l-0 md:px-2 md:py-2 dark:border-zinc-800"
+                    className="relative border-l border-slate-200 px-1 py-1.5 text-center first:border-l-0 md:px-2 md:py-2 dark:border-zinc-800"
                   >
                     <p className="text-[9px] uppercase tracking-wide text-slate-500 md:text-[10px] dark:text-zinc-400">
                       {weekdayPt(day)}
                     </p>
-                    <p className="text-xs font-semibold text-slate-900 md:text-sm dark:text-white">{formatDate(day)}</p>
+                    <div className="inline-flex items-center gap-1">
+                      <p className="text-xs font-semibold text-slate-900 md:text-sm dark:text-white">{formatDate(day)}</p>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleCloseMenu(key);
+                        }}
+                        title="Bloquear período"
+                        aria-haspopup="menu"
+                        aria-expanded={menuOpen}
+                        className="-mr-1 flex h-4 w-4 items-center justify-center rounded text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                      >
+                        <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <circle cx="12" cy="5" r="2" />
+                          <circle cx="12" cy="12" r="2" />
+                          <circle cx="12" cy="19" r="2" />
+                        </svg>
+                      </button>
+                    </div>
+                    {menuOpen && (
+                      <div
+                        role="menu"
+                        onClick={(e) => e.stopPropagation()}
+                        className="absolute left-1/2 top-full z-30 mt-1 w-40 -translate-x-1/2 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => onBlockPeriod(day, "day")}
+                          className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                        >
+                          Fechar dia
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => onBlockPeriod(day, "morning")}
+                          className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                        >
+                          Fechar manhã
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => onBlockPeriod(day, "afternoon")}
+                          className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                        >
+                          Fechar tarde
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
