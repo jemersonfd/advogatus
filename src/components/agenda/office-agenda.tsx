@@ -1171,6 +1171,15 @@ function EventForm({
       action={async (formData) => {
         try {
           setError(null);
+          const meetingLink = String(formData.get("meetingLink") ?? "").trim();
+          if (meetingLink) {
+            try {
+              new URL(meetingLink);
+            } catch {
+              setError("Link inválido — use o formato completo (ex: https://meet.google.com/…)");
+              return;
+            }
+          }
           const startDate = String(formData.get("startDate") ?? "");
           const startTime = String(formData.get("startTime") ?? "");
           const endDate = String(formData.get("endDate") ?? "");
