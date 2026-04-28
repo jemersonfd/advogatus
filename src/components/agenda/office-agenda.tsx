@@ -74,6 +74,8 @@ export function OfficeAgenda({
   const [moveError, setMoveError] = useState<string | null>(null);
   const [createSlot, setCreateSlot] = useState<{ startIso: string; endIso: string } | null>(null);
   const [filterUserId, setFilterUserId] = useState<string | null>(currentUserId);
+  const [closeMenuOpen, setCloseMenuOpen] = useState(false);
+  const closeMenuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
   /** Semana não é oferecida no mobile (alinhado a max-width 767px da grade). */
@@ -131,6 +133,36 @@ export function OfficeAgenda({
       router.refresh();
     } catch (e) {
       setMoveError(e instanceof Error ? e.message : "Não foi possível mover o compromisso");
+    }
+  }
+
+  useEffect(() => {
+    if (!closeMenuOpen) return;
+    function handler(e: MouseEvent) {
+      if (closeMenuRef.current && !closeMenuRef.current.contains(e.target as Node)) {
+        setCloseMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [closeMenuOpen]);
+
+  async function createBlockingEvent(period: "day" | "morning" | "afternoon") {
+    setCloseMenuOpen(false);
+    const targetDay = view === "week" ? new Date() : dayRef;
+    const range = blockingPeriodRange(targetDay, period);
+    const title =
+      period === "day" ? "Fechado" : period === "morning" ? "Fechado (manhã)" : "Fechado (tarde)";
+    const fd = new FormData();
+    fd.set("title", title);
+    fd.set("startAt", range.startIso);
+    fd.set("endAt", range.endIso);
+    fd.set("companyId", companyId);
+    try {
+      await createAgendaEvent(fd);
+      router.refresh();
+    } catch (e) {
+      setMoveError(e instanceof Error ? e.message : "Não foi possível bloquear o período");
     }
   }
 
@@ -202,6 +234,55 @@ export function OfficeAgenda({
                 <path d="M9 18l6-6-6-6" />
               </svg>
             </button>
+            {view !== "month" && (
+              <div ref={closeMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setCloseMenuOpen((o) => !o)}
+                  title="Bloquear período"
+                  aria-haspopup="menu"
+                  aria-expanded={closeMenuOpen}
+                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="12" cy="5" r="1.6" />
+                    <circle cx="12" cy="12" r="1.6" />
+                    <circle cx="12" cy="19" r="1.6" />
+                  </svg>
+                </button>
+                {closeMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 top-full z-30 mt-1 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => createBlockingEvent("day")}
+                      className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                    >
+                      Fechar dia
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => createBlockingEvent("morning")}
+                      className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                    >
+                      Fechar manhã
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => createBlockingEvent("afternoon")}
+                      className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                    >
+                      Fechar tarde
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Seletor de granularidade */}
@@ -1809,6 +1890,25 @@ function defaultNewEventRangeForToday() {
   const now = new Date();
   const start = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 9, 0));
   const end = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0));
+  return { startIso: start.toISOString(), endIso: end.toISOString() };
+}
+
+/** Faixas padrão para "Fechar dia/manhã/tarde" (naïve UTC, 8h-18h jornada útil). */
+function blockingPeriodRange(day: Date, period: "day" | "morning" | "afternoon") {
+  const y = day.getFullYear();
+  const m = day.getMonth();
+  const d = day.getDate();
+  let startH = 8;
+  let endH = 18;
+  if (period === "morning") {
+    startH = 8;
+    endH = 12;
+  } else if (period === "afternoon") {
+    startH = 13;
+    endH = 18;
+  }
+  const start = new Date(Date.UTC(y, m, d, startH, 0));
+  const end = new Date(Date.UTC(y, m, d, endH, 0));
   return { startIso: start.toISOString(), endIso: end.toISOString() };
 }
 
