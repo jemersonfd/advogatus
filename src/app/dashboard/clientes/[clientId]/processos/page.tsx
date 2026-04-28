@@ -18,22 +18,24 @@ export default async function ClientProcessosPage({
   const isAdmin = session.user.role === ROLES.ADMIN;
   const managerCompanyId = session.user.companyId;
 
-  const [client, rawProcesses] = await Promise.all([
-    prisma.user.findUnique({ where: { id: clientId, role: ROLES.CLIENT } }),
-    prisma.process.findMany({
-      where: {
-        clientId,
-      },
-      orderBy: { createdAt: "desc" },
-      include: {
-        assignees: { include: { user: { select: { name: true } } } },
-        _count: { select: { steps: true } },
-      },
-    }),
-  ]);
+  const client = await prisma.user.findUnique({
+    where: { id: clientId, role: ROLES.CLIENT },
+  });
 
   if (!client) notFound();
   if (!isAdmin && client.companyId !== managerCompanyId) notFound();
+
+  const rawProcesses = await prisma.process.findMany({
+    where: {
+      clientId,
+      companyId: client.companyId ?? "__none__",
+    },
+    orderBy: { createdAt: "desc" },
+    include: {
+      assignees: { include: { user: { select: { name: true } } } },
+      _count: { select: { steps: true } },
+    },
+  });
 
   const processes: ClientProcessPanelItem[] = rawProcesses.map((p) => ({
     id: p.id,
