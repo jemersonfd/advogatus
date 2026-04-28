@@ -307,6 +307,7 @@ export function OfficeAgenda({
             setCreateSlot({ startIso, endIso });
             setOpenCreate(true);
           }}
+          storageKey="agenda:collapsedBefore:week"
         />
       )}
 
@@ -321,6 +322,7 @@ export function OfficeAgenda({
             setCreateSlot({ startIso, endIso });
             setOpenCreate(true);
           }}
+          storageKey="agenda:collapsedBefore:day"
         />
       )}
 
@@ -590,6 +592,7 @@ function TimeGrid({
   onMoveEvent,
   onSelectEvent,
   onSlotClick,
+  storageKey,
 }: {
   days: Date[];
   events: EventItem[];
@@ -597,6 +600,8 @@ function TimeGrid({
   onMoveEvent: (id: string, startIso: string, endIso: string) => void | Promise<void>;
   onSelectEvent: (e: EventItem) => void;
   onSlotClick: (startIso: string, endIso: string) => void;
+  /** Chave de localStorage para persistir o estado de colapso (única por visão dia/semana). */
+  storageKey: string;
 }) {
   const hours = useMemo(() => Array.from({ length: HOURS_COUNT }, (_, h) => h), []);
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
@@ -609,11 +614,13 @@ function TimeGrid({
   const [expandedDeckKey, setExpandedDeckKey] = useState<string | null>(null);
   /** Rotação do baralho (carrossel): deslocamento em relação à ordem por horário. */
   const [deckCarouselRotation, setDeckCarouselRotation] = useState<Record<string, number>>({});
-  /** Hora da qual horas acima estão ocultas (0 = mostrar tudo). Persistido em localStorage. */
+  /** Hora da qual horas acima estão ocultas (0 = mostrar tudo). Persistido em localStorage por visão. */
   const [collapsedBefore, setCollapsedBefore] = useState(0);
+  /** Marca quando a leitura inicial do localStorage já aconteceu — evita sobrescrever o valor salvo na primeira renderização. */
+  const hasHydratedFromStorageRef = useRef(false);
   useEffect(() => {
     try {
-      const stored = window.localStorage.getItem("agenda:collapsedBefore");
+      const stored = window.localStorage.getItem(storageKey);
       if (stored !== null) {
         const n = Number(stored);
         if (Number.isInteger(n) && n >= 0 && n < HOURS_COUNT) {
@@ -623,14 +630,18 @@ function TimeGrid({
     } catch {
       // ignora erros de acesso ao localStorage (modo privado, quota, etc.)
     }
-  }, []);
+    hasHydratedFromStorageRef.current = true;
+  }, [storageKey]);
   useEffect(() => {
+    // Pula a primeira execução (montagem) para não gravar 0 sobre o valor previamente salvo
+    // antes que o effect de leitura aplique o valor armazenado.
+    if (!hasHydratedFromStorageRef.current) return;
     try {
-      window.localStorage.setItem("agenda:collapsedBefore", String(collapsedBefore));
+      window.localStorage.setItem(storageKey, String(collapsedBefore));
     } catch {
       // ignora erros de escrita
     }
-  }, [collapsedBefore]);
+  }, [collapsedBefore, storageKey]);
   /** Hora sobre a qual o mouse está passando na coluna lateral. */
   const [hoveredHour, setHoveredHour] = useState<number | null>(null);
 
