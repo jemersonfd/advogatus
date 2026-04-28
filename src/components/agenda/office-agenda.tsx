@@ -717,7 +717,7 @@ function TimeGrid({
     <div className="bg-white dark:bg-zinc-900">
       <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] md:overflow-x-visible">
         <div className={weekMinWidth || "min-w-0"}>
-          <div className="flex border-b border-slate-200 dark:border-zinc-800">
+          <div className="sticky top-14 z-20 flex border-b border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
             <div className="w-11 shrink-0 border-r border-slate-200 bg-white md:w-14 dark:border-zinc-800 dark:bg-zinc-900" />
             <div
               className={`grid min-w-0 flex-1 gap-0 border-slate-200 dark:border-zinc-800 ${
