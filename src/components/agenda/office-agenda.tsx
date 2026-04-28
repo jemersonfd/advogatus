@@ -137,11 +137,15 @@ export function OfficeAgenda({
 
   useEffect(() => {
     if (closeMenuDayKey === null) return;
-    function handler() {
+    function handler(e: MouseEvent) {
+      const target = e.target as HTMLElement | null;
+      // Mantém aberto se o clique foi dentro de qualquer elemento marcado como
+      // parte do menu "Fechar período" (botão kebab ou itens do menu).
+      if (target && target.closest("[data-agenda-close-menu]")) return;
       setCloseMenuDayKey(null);
     }
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    document.addEventListener("click", handler);
+    return () => document.removeEventListener("click", handler);
   }, [closeMenuDayKey]);
 
   async function createBlockingEvent(dayKey: string, period: "day" | "morning" | "afternoon") {
@@ -725,11 +729,8 @@ function TimeGrid({
                     <p className="text-xs font-semibold text-slate-900 md:text-sm dark:text-white">{formatDate(day)}</p>
                     <button
                       type="button"
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleCloseMenu(key);
-                      }}
+                      data-agenda-close-menu
+                      onClick={() => onToggleCloseMenu(key)}
                       title="Bloquear período"
                       aria-haspopup="menu"
                       aria-expanded={menuOpen}
@@ -744,9 +745,8 @@ function TimeGrid({
                     {menuOpen && (
                       <div
                         role="menu"
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={(e) => e.stopPropagation()}
-                        className="absolute right-0 top-full z-30 mt-1 w-40 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
+                        data-agenda-close-menu
+                        className="absolute right-0 top-full z-50 mt-1 w-40 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
                       >
                         <button
                           type="button"
