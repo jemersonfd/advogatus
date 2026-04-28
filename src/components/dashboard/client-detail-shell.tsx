@@ -21,9 +21,9 @@ type SectionDef = {
 
 /**
  * "Hub" do detalhe de um cliente: cabeçalho hero (avatar + nome + status +
- * dados primários + botão editar) e a grade de 5 cards de navegação para as
+ * dados primários + botão editar) e a grade de 6 cards de navegação para as
  * subrotas standalone (`/dados`, `/contatos`, `/documentos`, `/contratos`,
- * `/acordo-financeiro`).
+ * `/acordo-financeiro`, `/processos`).
  */
 export function ClientDetailShell({
   client,
