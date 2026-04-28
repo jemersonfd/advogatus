@@ -177,9 +177,16 @@ export function OfficeAgenda({
               type="button"
               onClick={() => setAnchorDate(new Date())}
               title="Ir para hoje"
-              className="min-w-0 max-w-[55vw] truncate rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold capitalize text-slate-700 transition hover:bg-slate-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800 sm:max-w-none sm:text-sm"
+              className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold capitalize text-slate-700 transition hover:bg-slate-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800 sm:text-sm"
             >
-              {formatAgendaPeriodLabel(view, anchorDate, dayRef, weekDays)}
+              <span className="grid">
+                <span aria-hidden="true" className="invisible col-start-1 row-start-1 whitespace-nowrap">
+                  {longestAgendaPeriodLabel(view)}
+                </span>
+                <span className="col-start-1 row-start-1 truncate text-center">
+                  {formatAgendaPeriodLabel(view, anchorDate, dayRef, weekDays)}
+                </span>
+              </span>
             </button>
             <button
               type="button"
@@ -1835,6 +1842,12 @@ function formatAgendaPeriodLabel(
   }
   const monthName = anchorDate.toLocaleDateString("pt-BR", { month: "long" });
   return monthName.charAt(0).toUpperCase() + monthName.slice(1);
+}
+
+function longestAgendaPeriodLabel(view: "day" | "week" | "month") {
+  if (view === "day") return "segunda-feira, 30 de setembro";
+  if (view === "week") return "30/12 a 05/01";
+  return "Fevereiro";
 }
 
 function weekdayPt(d: Date) {
