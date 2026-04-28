@@ -91,9 +91,30 @@ function AgreementForm({
   const [contractIds, setContractIds] = useState<string[]>(
     initial?.linkedContracts.map((c) => c.id) ?? [],
   );
+  const [contractSearch, setContractSearch] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const filteredContracts = contracts.filter((c) =>
+    c.name.toLowerCase().includes(contractSearch.trim().toLowerCase()),
+  );
+  const allFilteredSelected =
+    filteredContracts.length > 0 &&
+    filteredContracts.every((c) => contractIds.includes(c.id));
+
+  function toggleAllFiltered() {
+    if (allFilteredSelected) {
+      const ids = new Set(filteredContracts.map((c) => c.id));
+      setContractIds((prev) => prev.filter((id) => !ids.has(id)));
+    } else {
+      setContractIds((prev) => {
+        const next = new Set(prev);
+        filteredContracts.forEach((c) => next.add(c.id));
+        return Array.from(next);
+      });
+    }
+  }
 
   function regenerate() {
     const tv = parseFloat(totalValue) || 0;
@@ -330,38 +351,90 @@ function AgreementForm({
       )}
 
       <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-        <p className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-400">
-          Contratos vinculados
-        </p>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
+            Contratos vinculados
+          </p>
+          <span className="text-xs font-medium text-slate-500">
+            {contractIds.length} selecionado{contractIds.length === 1 ? "" : "s"}
+          </span>
+        </div>
+
         {contracts.length === 0 ? (
           <p className="text-xs text-slate-500">
             Nenhum contrato disponível para este cliente. Cadastre contratos primeiro
             na aba <strong>Contratos</strong>.
           </p>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {contracts.map((c) => {
-              const checked = contractIds.includes(c.id);
-              return (
-                <label
-                  key={c.id}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
-                    checked
-                      ? "border-brand/40 bg-brand-50 text-slate-900"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-brand/30"
-                  }`}
+          <>
+            <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 >
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 accent-brand"
-                    checked={checked}
-                    onChange={() => toggleContract(c.id)}
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m21 21-4.34-4.34m0 0A7.5 7.5 0 1 0 6.04 6.04a7.5 7.5 0 0 0 10.62 10.62Z"
                   />
-                  <span className="truncate">{c.name}</span>
-                </label>
-              );
-            })}
-          </div>
+                </svg>
+                <input
+                  type="search"
+                  value={contractSearch}
+                  onChange={(e) => setContractSearch(e.target.value)}
+                  placeholder="Buscar contrato pelo nome…"
+                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                />
+              </div>
+              {filteredContracts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={toggleAllFiltered}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-brand/40 hover:text-brand"
+                >
+                  {allFilteredSelected ? "Limpar visíveis" : "Selecionar visíveis"}
+                </button>
+              )}
+            </div>
+
+            {filteredContracts.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-slate-200 bg-white px-3 py-4 text-center text-xs text-slate-500">
+                Nenhum contrato encontrado para “{contractSearch}”.
+              </p>
+            ) : (
+              <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white">
+                <ul className="divide-y divide-slate-100">
+                  {filteredContracts.map((c) => {
+                    const checked = contractIds.includes(c.id);
+                    return (
+                      <li key={c.id}>
+                        <label
+                          className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm transition ${
+                            checked
+                              ? "bg-brand-50 text-slate-900"
+                              : "text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-brand"
+                            checked={checked}
+                            onChange={() => toggleContract(c.id)}
+                          />
+                          <span className="flex-1 truncate">{c.name}</span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </>
         )}
       </div>
 
