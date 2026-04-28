@@ -3,7 +3,6 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteObject } from "@/lib/object-storage";
-import { ROLES } from "@/lib/roles";
 
 export async function DELETE(
   _req: NextRequest,
