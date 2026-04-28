@@ -1653,6 +1653,18 @@ type GuestEntry =
   | { type: "user"; userId: string; name: string; existingStatus: string | null }
   | { type: "email"; email: string; name: string; existingStatus: string | null };
 
+/**
+ * Normaliza string para busca tolerante a maiúsculas/minúsculas e acentos.
+ * Ex.: "Fábio" e "fabio" viram ambos "fabio".
+ */
+function normalizeForSearch(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
 function GuestPicker({
   members,
   currentUserId,
@@ -1706,8 +1718,9 @@ function GuestPicker({
 
   // Exclude: already-added users, the organizer, and the current user
   const exclusions = new Set([...addedUserIds, organizerUserId, currentUserId].filter(Boolean) as string[]);
+  const normalizedQuery = normalizeForSearch(memberSearch);
   const filteredMembers = members.filter(
-    (m) => !exclusions.has(m.id) && m.name.toLowerCase().includes(memberSearch.toLowerCase())
+    (m) => !exclusions.has(m.id) && normalizeForSearch(m.name).includes(normalizedQuery)
   );
 
   function addUser(member: Member) {
