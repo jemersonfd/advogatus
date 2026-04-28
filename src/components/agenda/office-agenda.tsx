@@ -176,9 +176,10 @@ export function OfficeAgenda({
             <button
               type="button"
               onClick={() => setAnchorDate(new Date())}
-              className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              title="Ir para hoje"
+              className="min-w-0 max-w-[55vw] truncate rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold capitalize text-slate-700 transition hover:bg-slate-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800 sm:max-w-none sm:text-sm"
             >
-              Hoje
+              {formatAgendaPeriodLabel(view, anchorDate, dayRef, weekDays)}
             </button>
             <button
               type="button"
@@ -194,9 +195,6 @@ export function OfficeAgenda({
                 <path d="M9 18l6-6-6-6" />
               </svg>
             </button>
-            <span className="ml-1 hidden truncate text-sm font-semibold capitalize text-slate-800 dark:text-zinc-100 sm:block">
-              {formatAgendaPeriodLabel(view, anchorDate, dayRef, weekDays)}
-            </span>
           </div>
 
           {/* Seletor de granularidade */}
@@ -235,11 +233,6 @@ export function OfficeAgenda({
               Mês
             </button>
           </div>
-        </div>
-
-        {/* Label do período — mobile only */}
-        <div className="border-t border-slate-100 px-4 py-2 text-center text-sm font-semibold capitalize text-slate-700 sm:hidden dark:border-zinc-800 dark:text-zinc-200">
-          {formatAgendaPeriodLabel(view, anchorDate, dayRef, weekDays)}
         </div>
 
         {/* Member filter bar */}
