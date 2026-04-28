@@ -306,10 +306,9 @@ function AgreementBadges({ items }: { items: LinkedAgreement[] }) {
       {items.map((a) => (
         <span
           key={a.id}
-          className="inline-flex max-w-[200px] items-center gap-1 truncate rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700"
+          className="inline-flex max-w-[200px] items-center gap-1 truncate rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-700"
           title={a.name}
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
           <span className="truncate">{a.name}</span>
         </span>
       ))}

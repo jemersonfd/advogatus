@@ -627,10 +627,9 @@ function ContractBadges({ items }: { items: LinkedContract[] }) {
       {items.map((c) => (
         <span
           key={c.id}
-          className="inline-flex max-w-[200px] items-center gap-1 truncate rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700"
+          className="inline-flex max-w-[200px] items-center gap-1 truncate rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-700"
           title={c.name}
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           <span className="truncate">{c.name}</span>
         </span>
       ))}
