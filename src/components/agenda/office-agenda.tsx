@@ -718,15 +718,34 @@ function TimeGrid({
               {days.map((day) => {
                 const key = keyDay(day);
                 const menuOpen = openCloseMenuDayKey === key;
+                const today = new Date();
+                const isToday =
+                  day.getFullYear() === today.getFullYear() &&
+                  day.getMonth() === today.getMonth() &&
+                  day.getDate() === today.getDate();
                 return (
                   <div
                     key={key}
-                    className="relative border-l border-slate-200 px-1 py-1.5 text-center first:border-l-0 md:px-2 md:py-2 dark:border-zinc-800"
+                    className={`relative border-l border-slate-200 px-1 py-1.5 text-center first:border-l-0 md:px-2 md:py-2 dark:border-zinc-800 ${
+                      isToday ? "border-b-[3px] border-b-brand dark:border-b-brand-300" : ""
+                    }`}
                   >
-                    <p className="text-[9px] uppercase tracking-wide text-slate-500 md:text-[10px] dark:text-zinc-400">
+                    <p
+                      className={`text-[9px] uppercase tracking-wide md:text-[10px] ${
+                        isToday
+                          ? "font-semibold text-brand dark:text-brand-300"
+                          : "text-slate-500 dark:text-zinc-400"
+                      }`}
+                    >
                       {weekdayPt(day)}
                     </p>
-                    <p className="text-xs font-semibold text-slate-900 md:text-sm dark:text-white">{formatDate(day)}</p>
+                    <p
+                      className={`text-xs font-semibold md:text-sm ${
+                        isToday ? "text-brand dark:text-brand-300" : "text-slate-900 dark:text-white"
+                      }`}
+                    >
+                      {formatDate(day)}
+                    </p>
                     <button
                       type="button"
                       data-agenda-close-menu
