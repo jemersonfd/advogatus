@@ -76,7 +76,7 @@ export async function createClientContact(formData: FormData) {
   await prisma.contact.create({
     data: { name, phone, relationship: relationship ?? null, role, companyId, clientId },
   });
-  revalidatePath(`/dashboard/clientes/${clientId}`);
+  revalidatePath(`/dashboard/clientes/${clientId}`, "layout");
 }
 
 const contactUpdateSchema = z.object({
@@ -114,7 +114,7 @@ export async function updateContact(formData: FormData) {
   });
 
   if (target.clientId) {
-    revalidatePath(`/dashboard/clientes/${target.clientId}`);
+    revalidatePath(`/dashboard/clientes/${target.clientId}`, "layout");
   } else {
     revalidatePath("/dashboard/contatos");
   }
@@ -135,7 +135,7 @@ export async function deleteContact(formData: FormData) {
   await prisma.contact.delete({ where: { id } });
 
   if (target.clientId) {
-    revalidatePath(`/dashboard/clientes/${target.clientId}`);
+    revalidatePath(`/dashboard/clientes/${target.clientId}`, "layout");
   } else {
     revalidatePath("/dashboard/contatos");
   }

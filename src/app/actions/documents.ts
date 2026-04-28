@@ -66,7 +66,7 @@ export async function saveDocumentAction(data: {
   });
 
   if (data.clientId) {
-    revalidatePath(`/dashboard/clientes/${data.clientId}`);
+    revalidatePath(`/dashboard/clientes/${data.clientId}`, "layout");
   }
   revalidatePath("/dashboard/documentos");
   return doc;

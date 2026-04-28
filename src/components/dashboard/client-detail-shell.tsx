@@ -1,33 +1,12 @@
 "use client";
 
-import { useState, type ComponentType, type SVGProps } from "react";
+import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import Link from "next/link";
-import { ContactsCrud } from "@/components/crud/contacts-crud";
-import { DocumentsCrud } from "@/components/crud/documents-crud";
-import { ContractsCrud, type ContractItem } from "@/components/crud/contracts-crud";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { ClientEditForm, type ClientItem } from "@/components/crud/clients-crud";
 import { AppModal } from "@/components/ui/app-modal";
 
 type Company = { id: string; name: string };
-
-type DocItem = {
-  id: string;
-  name: string;
-  mimeType: string;
-  size: number;
-  createdAt: Date;
-  uploadedBy: { name: string } | null;
-};
-
-type ContactItem = {
-  id: string;
-  name: string;
-  phone: string;
-  relationship: string | null;
-  role: string;
-  companyId: string;
-  companyName: string | null;
-};
 
 type SectionId = "dados" | "contatos" | "documentos" | "contratos";
 
@@ -41,27 +20,22 @@ type SectionDef = {
   iconBubble: string;
 };
 
-export function ClientDetailTabs({
+export function ClientDetailShell({
   client,
-  contacts,
-  initialDocs,
   companies,
   canSelectCompany,
-  clientId,
-  companyId,
-  contracts,
+  counts,
+  children,
 }: {
   client: ClientItem;
-  contacts: ContactItem[];
-  initialDocs: DocItem[];
   companies: Company[];
   canSelectCompany: boolean;
-  clientId: string;
-  companyId: string;
-  contracts: ContractItem[];
+  counts: { contacts: number; documents: number; contracts: number };
+  children: ReactNode;
 }) {
-  const [activeSection, setActiveSection] = useState<SectionId>("dados");
   const [editOpen, setEditOpen] = useState(false);
+  /** Segmento atual da rota: "dados" | "contatos" | "documentos" | "contratos" | null (índice). */
+  const segment = useSelectedLayoutSegment();
 
   const sections: SectionDef[] = [
     {
@@ -75,7 +49,7 @@ export function ClientDetailTabs({
       id: "contatos",
       title: "Contatos",
       description: "Pessoas relacionadas — familiares, sócios, parceiros",
-      count: contacts.length,
+      count: counts.contacts,
       icon: PhoneIcon,
       iconBubble: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",
     },
@@ -83,7 +57,7 @@ export function ClientDetailTabs({
       id: "documentos",
       title: "Documentos",
       description: "Procurações, RG, comprovantes e arquivos do cliente",
-      count: initialDocs.length,
+      count: counts.documents,
       icon: DocumentIcon,
       iconBubble: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400",
     },
@@ -91,7 +65,7 @@ export function ClientDetailTabs({
       id: "contratos",
       title: "Contratos",
       description: "Honorários, parcelas e contratos formalizados",
-      count: contracts.length,
+      count: counts.contracts,
       icon: ContractIcon,
       iconBubble: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",
     },
@@ -120,14 +94,11 @@ export function ClientDetailTabs({
       {/* Header card: avatar + nome + status + dados primários */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:gap-5 sm:text-left">
-          {/* Avatar */}
           <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xl font-bold text-brand sm:h-16 sm:w-16 sm:text-base dark:bg-brand-500/15 dark:text-brand-300">
             {initials || "?"}
           </div>
 
-          {/* Bloco principal */}
           <div className="min-w-0 flex-1">
-            {/* Nome + badge */}
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <h1 className="text-lg font-semibold text-slate-900 sm:text-xl dark:text-white">
                 {client.name}
@@ -139,7 +110,6 @@ export function ClientDetailTabs({
             </div>
             <p className="mt-0.5 text-sm text-slate-400 dark:text-zinc-500">@{client.username}</p>
 
-            {/* Dados primários — empilhados no mobile, linha no desktop */}
             <div className="mt-4 grid gap-3 text-sm sm:mt-3 sm:grid-cols-2 lg:grid-cols-3">
               {client.email && <PrimaryFact label="E-mail" value={client.email} />}
               {client.phone && <PrimaryFact label="Telefone" value={client.phone} />}
@@ -148,7 +118,6 @@ export function ClientDetailTabs({
             </div>
           </div>
 
-          {/* Editar — full-width no mobile, à direita no desktop */}
           <button
             type="button"
             onClick={() => setEditOpen(true)}
@@ -160,30 +129,27 @@ export function ClientDetailTabs({
         </div>
       </div>
 
-      {/* Grade de cards de seção (navegação) */}
+      {/* Grade de cards de seção (cada um leva a uma tela separada) */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {sections.map((s) => {
           const Icon = s.icon;
-          const isActive = activeSection === s.id;
+          const isActive = segment === s.id;
           return (
-            <button
+            <Link
               key={s.id}
-              type="button"
-              onClick={() => setActiveSection(s.id)}
-              aria-pressed={isActive}
+              href={`/dashboard/clientes/${client.id}/${s.id}`}
+              aria-current={isActive ? "page" : undefined}
               className={`group relative flex items-start gap-3 rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:border-brand/40 hover:shadow-md dark:bg-zinc-900 ${
                 isActive
                   ? "border-brand ring-2 ring-brand/20 dark:border-brand-400 dark:ring-brand-400/20"
                   : "border-slate-200 dark:border-zinc-800"
               }`}
             >
-              {/* Ícone */}
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.iconBubble}`}
               >
                 <Icon className="h-5 w-5" />
               </div>
-              {/* Texto */}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-800 dark:text-zinc-100">
@@ -199,61 +165,14 @@ export function ClientDetailTabs({
                   {s.description}
                 </p>
               </div>
-            </button>
+            </Link>
           );
         })}
       </div>
 
-      {/* Conteúdo da seção ativa */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        {activeSection === "dados" && (
-          <div className="p-5 sm:p-6">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <InfoField label="Nome" value={client.name} />
-              <InfoField label="Usuário" value={`@${client.username}`} />
-              {client.email && <InfoField label="E-mail" value={client.email} />}
-              {client.phone && <InfoField label="Telefone" value={client.phone} />}
-              {client.cpfCnpj && <InfoField label="CPF / CNPJ" value={client.cpfCnpj} />}
-              {client.address && (
-                <div className="sm:col-span-2">
-                  <InfoField label="Endereço" value={client.address} />
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-        {activeSection === "contatos" && (
-          <div className="p-5 sm:p-6">
-            <ContactsCrud
-              contacts={contacts}
-              companies={companies}
-              canSelectCompany={false}
-              clientId={clientId}
-            />
-          </div>
-        )}
-        {activeSection === "documentos" && (
-          <div className="p-5 sm:p-6">
-            <DocumentsCrud
-              initialDocs={initialDocs}
-              canDelete={true}
-              clientId={clientId}
-            />
-          </div>
-        )}
-        {activeSection === "contratos" && (
-          <div className="p-5 sm:p-6">
-            <ContractsCrud
-              contracts={contracts}
-              clientId={clientId}
-              companyId={companyId}
-              docs={initialDocs.map((d) => ({ id: d.id, name: d.name }))}
-            />
-          </div>
-        )}
-      </div>
+      {/* Conteúdo da seção (renderizado pela rota filha) */}
+      {children}
 
-      {/* Modal de edição */}
       <AppModal open={editOpen} onClose={() => setEditOpen(false)} title="Editar cliente">
         <ClientEditForm
           client={client}
@@ -273,17 +192,6 @@ function PrimaryFact({ label, value }: { label: string; value: string }) {
         {label}
       </p>
       <p className="mt-0.5 truncate text-sm text-slate-700 dark:text-zinc-200">{value}</p>
-    </div>
-  );
-}
-
-function InfoField({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-500">
-        {label}
-      </p>
-      <p className="mt-1 text-sm text-slate-800 dark:text-zinc-200">{value}</p>
     </div>
   );
 }

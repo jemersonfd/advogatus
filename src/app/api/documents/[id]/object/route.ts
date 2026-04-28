@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteObject } from "@/lib/object-storage";
@@ -36,5 +37,14 @@ export async function DELETE(
   }
 
   await prisma.document.delete({ where: { id } });
+
+  // Mantém badges/contadores em sincronia: o card de "Documentos" no layout do
+  // cliente mostra a quantidade de docs e precisa revalidar quando algum é
+  // removido. Também revalida a listagem global.
+  if (doc.clientId) {
+    revalidatePath(`/dashboard/clientes/${doc.clientId}`, "layout");
+  }
+  revalidatePath("/dashboard/documentos");
+
   return NextResponse.json({ success: true });
 }

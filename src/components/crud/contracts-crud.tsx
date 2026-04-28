@@ -307,6 +307,9 @@ export function ContractsCrud({
     await deleteContract(deleting.id);
     setContracts((prev) => prev.filter((c) => c.id !== deleting.id));
     setDeleting(null);
+    // O contador de contratos no card "Contratos" do layout do cliente é
+    // calculado no servidor; recarrega para mantê-lo em sincronia.
+    window.location.reload();
   }
 
   return (
