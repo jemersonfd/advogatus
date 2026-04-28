@@ -363,7 +363,6 @@ model Document {
   clientId     String?
   clientOwner  User?    @relation("ClientDocuments", fields: [clientId], references: [id], onDelete: Cascade)
   contracts        Contract[]
-  linkedAgreements FinancialAgreement[] @relation("AgreementDocument")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -405,8 +404,6 @@ model FinancialAgreement {
   client            User                  @relation("ClientAgreements", fields: [clientId], references: [id], onDelete: Cascade)
   companyId         String
   company           Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  documentId        String?
-  document          Document?             @relation("AgreementDocument", fields: [documentId], references: [id], onDelete: SetNull)
   installments      AgreementInstallment[]
   contracts         ContractAgreement[]
   createdAt         DateTime              @default(now())

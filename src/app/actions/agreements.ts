@@ -18,11 +18,6 @@ const baseSchema = z.object({
   totalValue: z.number().min(0),
   downPayment: z.number().min(0),
   installmentsCount: z.number().int().min(0),
-  documentId: z
-    .string()
-    .optional()
-    .or(z.literal(""))
-    .transform((v) => (v === "" ? undefined : v)),
   contractIds: z.array(z.string().min(1)),
   installments: z.array(installmentSchema),
 });
@@ -49,18 +44,6 @@ async function resolveClient(clientId: string, companyId: string) {
   if (!client) throw new Error("Cliente não encontrado");
   if (client.companyId !== companyId) {
     throw new Error("O cliente informado não pertence ao escritório selecionado");
-  }
-}
-
-async function validateDocumentScope(documentId: string | undefined, clientId: string) {
-  if (!documentId) return;
-  const doc = await prisma.document.findUnique({
-    where: { id: documentId },
-    select: { clientId: true },
-  });
-  if (!doc) throw new Error("Documento não encontrado");
-  if (doc.clientId !== clientId) {
-    throw new Error("O documento informado não pertence a este cliente");
   }
 }
 
@@ -112,7 +95,6 @@ export async function createAgreement(data: {
   totalValue: number;
   downPayment: number;
   installmentsCount: number;
-  documentId?: string;
   contractIds: string[];
   installments: { sequence: number; dueDate: string; amount: number }[];
 }) {
@@ -128,14 +110,12 @@ export async function createAgreement(data: {
     totalValue,
     downPayment,
     installmentsCount,
-    documentId,
     contractIds,
     installments,
   } = parsed.data;
 
   await checkManagerPermission(session, companyId);
   await resolveClient(clientId, companyId);
-  await validateDocumentScope(documentId, clientId);
   await validateContractsScope(contractIds, clientId, companyId);
   validateInstallmentConsistency(installmentsCount, installments);
 
@@ -148,7 +128,6 @@ export async function createAgreement(data: {
       totalValue,
       downPayment,
       installmentsCount,
-      documentId: documentId ?? null,
       installments: {
         create: installments.map((inst) => ({
           sequence: inst.sequence,
@@ -173,7 +152,6 @@ export async function updateAgreement(
     totalValue: number;
     downPayment: number;
     installmentsCount: number;
-    documentId?: string;
     contractIds: string[];
     installments: { sequence: number; dueDate: string; amount: number }[];
   },
@@ -194,12 +172,10 @@ export async function updateAgreement(
     totalValue,
     downPayment,
     installmentsCount,
-    documentId,
     contractIds,
     installments,
   } = parsed.data;
 
-  await validateDocumentScope(documentId, existing.clientId);
   await validateContractsScope(contractIds, existing.clientId, existing.companyId);
   validateInstallmentConsistency(installmentsCount, installments);
 
@@ -214,7 +190,6 @@ export async function updateAgreement(
         totalValue,
         downPayment,
         installmentsCount,
-        documentId: documentId ?? null,
         installments: {
           create: installments.map((inst) => ({
             sequence: inst.sequence,

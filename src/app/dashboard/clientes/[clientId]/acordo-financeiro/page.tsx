@@ -15,23 +15,17 @@ export default async function ClientAcordoFinanceiroPage({
   const isAdmin = session.user.role === ROLES.ADMIN;
   const managerCompanyId = session.user.companyId;
 
-  const [client, agreements, contracts, docs] = await Promise.all([
+  const [client, agreements, contracts] = await Promise.all([
     prisma.user.findUnique({ where: { id: clientId, role: ROLES.CLIENT } }),
     prisma.financialAgreement.findMany({
       where: { clientId },
       orderBy: { createdAt: "desc" },
       include: {
         installments: { orderBy: { sequence: "asc" } },
-        document: { select: { id: true, name: true } },
         contracts: { include: { contract: { select: { id: true, name: true } } } },
       },
     }),
     prisma.contract.findMany({
-      where: { clientId },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, name: true },
-    }),
-    prisma.document.findMany({
       where: { clientId },
       orderBy: { createdAt: "desc" },
       select: { id: true, name: true },
@@ -56,8 +50,6 @@ export default async function ClientAcordoFinanceiroPage({
             totalValue: a.totalValue,
             downPayment: a.downPayment,
             installmentsCount: a.installmentsCount,
-            documentId: a.documentId ?? null,
-            documentName: a.document?.name ?? null,
             installments: a.installments.map((inst) => ({
               id: inst.id,
               sequence: inst.sequence,
@@ -72,7 +64,6 @@ export default async function ClientAcordoFinanceiroPage({
           clientId={clientId}
           companyId={client.companyId ?? ""}
           contracts={contracts}
-          docs={docs}
         />
       </div>
     </div>

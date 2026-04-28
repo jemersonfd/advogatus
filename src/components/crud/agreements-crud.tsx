@@ -31,14 +31,11 @@ export type AgreementItem = {
   totalValue: number;
   downPayment: number;
   installmentsCount: number;
-  documentId: string | null;
-  documentName: string | null;
   installments: AgreementInstallmentItem[];
   linkedContracts: LinkedContract[];
 };
 
 export type ContractRef = { id: string; name: string };
-export type DocRef = { id: string; name: string };
 
 const inputCls =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
@@ -52,14 +49,12 @@ function AgreementForm({
   clientId,
   companyId,
   contracts,
-  docs,
   onSubmitted,
 }: {
   initial?: AgreementItem;
   clientId: string;
   companyId: string;
   contracts: ContractRef[];
-  docs: DocRef[];
   onSubmitted: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
@@ -87,7 +82,6 @@ function AgreementForm({
       amount: String(i.amount),
     })) ?? [],
   );
-  const [documentId, setDocumentId] = useState<string>(initial?.documentId ?? "");
   const [contractIds, setContractIds] = useState<string[]>(
     initial?.linkedContracts.map((c) => c.id) ?? [],
   );
@@ -163,7 +157,6 @@ function AgreementForm({
         totalValue: parseFloat(totalValue) || 0,
         downPayment: parseFloat(downPayment) || 0,
         installmentsCount: parseInt(installmentsCount) || 0,
-        documentId: documentId || undefined,
         contractIds,
         installments: installments.map((i) => ({
           sequence: i.sequence,
@@ -211,21 +204,6 @@ function AgreementForm({
             onChange={(e) => setStartDate(e.target.value)}
             required
           />
-        </div>
-        <div>
-          <label className={labelCls}>Documento associado (opcional)</label>
-          <select
-            className={inputCls}
-            value={documentId}
-            onChange={(e) => setDocumentId(e.target.value)}
-          >
-            <option value="">Nenhum</option>
-            {docs.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
 
@@ -456,13 +434,11 @@ export function AgreementsCrud({
   clientId,
   companyId,
   contracts,
-  docs,
 }: {
   agreements: AgreementItem[];
   clientId: string;
   companyId: string;
   contracts: ContractRef[];
-  docs: DocRef[];
 }) {
   const [agreements, setAgreements] = useState<AgreementItem[]>(initialAgreements);
   const [openCreate, setOpenCreate] = useState(false);
@@ -550,9 +526,6 @@ export function AgreementsCrud({
                     Parcelas
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Documento
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Contratos
                   </th>
                   <th className="px-4 py-3" />
@@ -583,7 +556,6 @@ export function AgreementsCrud({
           clientId={clientId}
           companyId={companyId}
           contracts={contracts}
-          docs={docs}
           onSubmitted={handleCreated}
         />
       </AppModal>
@@ -599,7 +571,6 @@ export function AgreementsCrud({
             clientId={clientId}
             companyId={companyId}
             contracts={contracts}
-            docs={docs}
             initial={editing}
             onSubmitted={handleUpdated}
           />
@@ -647,27 +618,6 @@ function AgreementCard({
   onDelete: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
-
-  async function handleDocDownload() {
-    if (!agreement.documentId || !agreement.documentName) return;
-    setDownloadError(null);
-    try {
-      const res = await fetch(`/api/documents/download?id=${agreement.documentId}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Falha ao obter URL de download.");
-      const a = document.createElement("a");
-      a.href = data.url;
-      a.download = agreement.documentName;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch (err) {
-      setDownloadError(err instanceof Error ? err.message : "Erro ao baixar documento");
-    }
-  }
 
   return (
     <div className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -726,24 +676,6 @@ function AgreementCard({
         <ContractBadges items={agreement.linkedContracts} />
       </div>
 
-      {agreement.documentId && agreement.documentName && (
-        <div className="flex flex-col gap-1 border-t border-slate-100 px-5 py-3">
-          <button
-            type="button"
-            onClick={handleDocDownload}
-            className="flex items-center gap-2 text-left transition hover:opacity-70"
-            title="Baixar documento"
-          >
-            <DocIcon />
-            <span className="truncate text-xs font-medium text-brand underline decoration-brand/40 underline-offset-2">
-              {agreement.documentName}
-            </span>
-            <DownloadIcon />
-          </button>
-          {downloadError && <p className="text-xs text-red-500">{downloadError}</p>}
-        </div>
-      )}
-
       {agreement.installments.length > 0 && (
         <div className="border-t border-slate-100">
           <button
@@ -790,27 +722,6 @@ function AgreementRow({
   onDelete: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
-
-  async function handleDocDownload() {
-    if (!agreement.documentId || !agreement.documentName) return;
-    setDownloadError(null);
-    try {
-      const res = await fetch(`/api/documents/download?id=${agreement.documentId}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Falha ao obter URL de download.");
-      const a = document.createElement("a");
-      a.href = data.url;
-      a.download = agreement.documentName;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch (err) {
-      setDownloadError(err instanceof Error ? err.message : "Erro ao baixar documento");
-    }
-  }
 
   return (
     <>
@@ -840,27 +751,6 @@ function AgreementRow({
           {agreement.installmentsCount}×
         </td>
         <td className="px-4 py-3">
-          {agreement.documentId && agreement.documentName ? (
-            <div className="flex flex-col gap-1">
-              <button
-                type="button"
-                onClick={handleDocDownload}
-                className="flex items-center gap-1.5 text-left transition hover:opacity-70"
-                title="Baixar documento"
-              >
-                <DocIcon />
-                <span className="truncate max-w-[140px] text-xs font-medium text-brand underline decoration-brand/40 underline-offset-2">
-                  {agreement.documentName}
-                </span>
-                <DownloadIcon />
-              </button>
-              {downloadError && <p className="text-xs text-red-500">{downloadError}</p>}
-            </div>
-          ) : (
-            <span className="text-slate-300">—</span>
-          )}
-        </td>
-        <td className="px-4 py-3">
           <ContractBadges items={agreement.linkedContracts} />
         </td>
         <td className="px-4 py-3">
@@ -886,7 +776,7 @@ function AgreementRow({
       </tr>
       {expanded && agreement.installments.length > 0 && (
         <tr>
-          <td colSpan={8} className="bg-slate-50 px-6 pb-3 pt-0">
+          <td colSpan={7} className="bg-slate-50 px-6 pb-3 pt-0">
             <div className="overflow-hidden rounded-xl border border-slate-200">
               <table className="w-full text-xs">
                 <thead className="border-b border-slate-200 bg-white">
