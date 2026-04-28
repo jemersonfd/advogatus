@@ -26,6 +26,7 @@ export default async function ClientDetailHubPage({
     documentsCount,
     contractsCount,
     agreementsCount,
+    processesCount,
   ] = await Promise.all([
     prisma.user.findUnique({
       where: { id: clientId, role: ROLES.CLIENT },
@@ -41,6 +42,7 @@ export default async function ClientDetailHubPage({
     prisma.document.count({ where: { clientId } }),
     prisma.contract.count({ where: { clientId } }),
     prisma.financialAgreement.count({ where: { clientId } }),
+    prisma.process.count({ where: { clientId } }),
   ]);
 
   if (!client) notFound();
@@ -67,6 +69,7 @@ export default async function ClientDetailHubPage({
           documents: documentsCount,
           contracts: contractsCount,
           agreements: agreementsCount,
+          processes: processesCount,
         }}
       />
     </div>

@@ -7,7 +7,7 @@ import { AppModal } from "@/components/ui/app-modal";
 
 type Company = { id: string; name: string };
 
-type SectionId = "dados" | "contatos" | "documentos" | "contratos" | "acordo-financeiro";
+type SectionId = "dados" | "contatos" | "documentos" | "contratos" | "acordo-financeiro" | "processos";
 
 type SectionDef = {
   id: SectionId;
@@ -39,6 +39,7 @@ export function ClientDetailShell({
     documents: number;
     contracts: number;
     agreements: number;
+    processes: number;
   };
 }) {
   const [editOpen, setEditOpen] = useState(false);
@@ -82,6 +83,14 @@ export function ClientDetailShell({
       count: counts.agreements,
       icon: AgreementIcon,
       iconBubble: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400",
+    },
+    {
+      id: "processos",
+      title: "Processos",
+      description: "Processos jurídicos vinculados ao cliente",
+      count: counts.processes,
+      icon: ProcessIcon,
+      iconBubble: "bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400",
     },
   ];
 
@@ -144,7 +153,7 @@ export function ClientDetailShell({
       </div>
 
       {/* Grade de cards de seção (cada um leva a uma tela standalone) */}
-      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
         {sections.map((s) => {
           const Icon = s.icon;
           return (
@@ -255,6 +264,15 @@ function AgreementIcon(props: SVGProps<SVGSVGElement>) {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
       <path d="M12 6v12m4-9H9.5a2.5 2.5 0 0 0 0 5h5a2.5 2.5 0 0 1 0 5H7" />
       <circle cx="12" cy="12" r="9.5" />
+    </svg>
+  );
+}
+
+function ProcessIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M15.5 2.5a2.12 2.12 0 0 1 3 3L12 12l-4 1 1-4Z" />
     </svg>
   );
 }
