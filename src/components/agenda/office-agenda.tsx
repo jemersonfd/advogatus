@@ -144,9 +144,9 @@ export function OfficeAgenda({
     return () => document.removeEventListener("mousedown", handler);
   }, [closeMenuDayKey]);
 
-  async function createBlockingEvent(targetDay: Date, period: "day" | "morning" | "afternoon") {
+  async function createBlockingEvent(dayKey: string, period: "day" | "morning" | "afternoon") {
     setCloseMenuDayKey(null);
-    const range = blockingPeriodRange(targetDay, period);
+    const range = blockingPeriodRange(dayKey, period);
     const title =
       period === "day" ? "Fechado" : period === "morning" ? "Fechado (manhã)" : "Fechado (tarde)";
     const fd = new FormData();
@@ -643,8 +643,8 @@ function TimeGrid({
   openCloseMenuDayKey: string | null;
   /** Alterna o menu "Fechar período" do dia clicado (mesma chave fecha; outra chave troca). */
   onToggleCloseMenu: (dayKey: string) => void;
-  /** Cria um evento bloqueando o período no dia. */
-  onBlockPeriod: (day: Date, period: "day" | "morning" | "afternoon") => void | Promise<void>;
+  /** Cria um evento bloqueando o período no dia (`dayKey` no formato `YYYY-MM-DD`). */
+  onBlockPeriod: (dayKey: string, period: "day" | "morning" | "afternoon") => void | Promise<void>;
 }) {
   const hours = useMemo(() => Array.from({ length: HOURS_COUNT }, (_, h) => h), []);
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
@@ -722,36 +722,34 @@ function TimeGrid({
                     <p className="text-[9px] uppercase tracking-wide text-slate-500 md:text-[10px] dark:text-zinc-400">
                       {weekdayPt(day)}
                     </p>
-                    <div className="inline-flex items-center gap-1">
-                      <p className="text-xs font-semibold text-slate-900 md:text-sm dark:text-white">{formatDate(day)}</p>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleCloseMenu(key);
-                        }}
-                        title="Bloquear período"
-                        aria-haspopup="menu"
-                        aria-expanded={menuOpen}
-                        className="-mr-1 flex h-4 w-4 items-center justify-center rounded text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-                      >
-                        <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <circle cx="12" cy="5" r="2" />
-                          <circle cx="12" cy="12" r="2" />
-                          <circle cx="12" cy="19" r="2" />
-                        </svg>
-                      </button>
-                    </div>
+                    <p className="text-xs font-semibold text-slate-900 md:text-sm dark:text-white">{formatDate(day)}</p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleCloseMenu(key);
+                      }}
+                      title="Bloquear período"
+                      aria-haspopup="menu"
+                      aria-expanded={menuOpen}
+                      className="absolute right-0.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-300 transition hover:bg-slate-100 hover:text-slate-700 md:right-1 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                    >
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <circle cx="12" cy="5" r="2" />
+                        <circle cx="12" cy="12" r="2" />
+                        <circle cx="12" cy="19" r="2" />
+                      </svg>
+                    </button>
                     {menuOpen && (
                       <div
                         role="menu"
                         onClick={(e) => e.stopPropagation()}
-                        className="absolute left-1/2 top-full z-30 mt-1 w-40 -translate-x-1/2 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
+                        className="absolute right-0 top-full z-30 mt-1 w-40 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
                       >
                         <button
                           type="button"
                           role="menuitem"
-                          onClick={() => onBlockPeriod(day, "day")}
+                          onClick={() => onBlockPeriod(key, "day")}
                           className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
                         >
                           Fechar dia
@@ -759,7 +757,7 @@ function TimeGrid({
                         <button
                           type="button"
                           role="menuitem"
-                          onClick={() => onBlockPeriod(day, "morning")}
+                          onClick={() => onBlockPeriod(key, "morning")}
                           className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
                         >
                           Fechar manhã
@@ -767,7 +765,7 @@ function TimeGrid({
                         <button
                           type="button"
                           role="menuitem"
-                          onClick={() => onBlockPeriod(day, "afternoon")}
+                          onClick={() => onBlockPeriod(key, "afternoon")}
                           className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
                         >
                           Fechar tarde
@@ -1907,11 +1905,16 @@ function defaultNewEventRangeForToday() {
   return { startIso: start.toISOString(), endIso: end.toISOString() };
 }
 
-/** Faixas padrão para "Fechar dia/manhã/tarde" (naïve UTC, 8h-18h jornada útil). */
-function blockingPeriodRange(day: Date, period: "day" | "morning" | "afternoon") {
-  const y = day.getFullYear();
-  const m = day.getMonth();
-  const d = day.getDate();
+/**
+ * Faixas padrão para "Fechar dia/manhã/tarde" (naïve UTC, jornada 8h-18h).
+ *
+ * Recebe a chave do dia ("YYYY-MM-DD" — sempre a parte UTC do `Date` do header),
+ * que é a mesma identidade usada por `keyDay`/`eventsByDay`. Assim, o evento
+ * criado cai exatamente no mesmo bucket exibido pela coluna clicada,
+ * independentemente do timezone do navegador.
+ */
+function blockingPeriodRange(dayKey: string, period: "day" | "morning" | "afternoon") {
+  const [y, m, d] = dayKey.split("-").map(Number);
   let startH = 8;
   let endH = 18;
   if (period === "morning") {
@@ -1921,8 +1924,8 @@ function blockingPeriodRange(day: Date, period: "day" | "morning" | "afternoon")
     startH = 13;
     endH = 18;
   }
-  const start = new Date(Date.UTC(y, m, d, startH, 0));
-  const end = new Date(Date.UTC(y, m, d, endH, 0));
+  const start = new Date(Date.UTC(y, m - 1, d, startH, 0));
+  const end = new Date(Date.UTC(y, m - 1, d, endH, 0));
   return { startIso: start.toISOString(), endIso: end.toISOString() };
 }
 
