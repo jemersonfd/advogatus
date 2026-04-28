@@ -21,8 +21,10 @@ export default async function ClientContratosPage({
       where: { clientId },
       orderBy: { createdAt: "desc" },
       include: {
-        installments: { orderBy: { sequence: "asc" } },
         document: { select: { id: true, name: true } },
+        agreements: {
+          include: { agreement: { select: { id: true, name: true } } },
+        },
       },
     }),
     prisma.document.findMany({
@@ -43,16 +45,11 @@ export default async function ClientContratosPage({
             id: c.id,
             name: c.name,
             startDate: new Date(c.startDate),
-            totalValue: c.totalValue,
-            downPayment: c.downPayment,
-            installmentsCount: c.installmentsCount,
             documentId: c.documentId ?? null,
             documentName: c.document?.name ?? null,
-            installments: c.installments.map((inst) => ({
-              id: inst.id,
-              sequence: inst.sequence,
-              dueDate: new Date(inst.dueDate),
-              amount: inst.amount,
+            linkedAgreements: c.agreements.map((a) => ({
+              id: a.agreement.id,
+              name: a.agreement.name,
             })),
           }))}
           clientId={clientId}

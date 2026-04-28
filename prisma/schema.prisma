@@ -34,6 +34,7 @@ model Company {
   rooms          Room[]
   kanbanColumns  KanbanColumn[]
   contracts      Contract[]
+  agreements     FinancialAgreement[]
 }
 
 /// Contato avulso vinculado ao escritório (não é usuário do sistema)
@@ -87,7 +88,8 @@ model User {
   clientDocuments     Document[]        @relation("ClientDocuments")
   pushSubscriptions   PushSubscription[]
   notifications       Notification[]
-  contracts           Contract[]        @relation("ClientContracts")
+  contracts           Contract[]            @relation("ClientContracts")
+  agreements          FinancialAgreement[]  @relation("ClientAgreements")
 }
 
 model CalendarEvent {
@@ -360,7 +362,8 @@ model Document {
   /// Cliente (User com role=CLIENT) ao qual este documento pertence
   clientId     String?
   clientOwner  User?    @relation("ClientDocuments", fields: [clientId], references: [id], onDelete: Cascade)
-  contracts    Contract[]
+  contracts        Contract[]
+  linkedAgreements FinancialAgreement[] @relation("AgreementDocument")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -368,17 +371,13 @@ model Document {
   @@index([clientId])
 }
 
-/// Contrato jurídico vinculado a um cliente e escritório.
+/// Contrato jurídico vinculado a um cliente e escritório. Os dados
+/// financeiros (valor, entrada, parcelas) ficam no FinancialAgreement
+/// vinculado via ContractAgreement (M2M).
 model Contract {
   id                String               @id @default(cuid())
   name              String
   startDate         DateTime
-  /// Valor total do contrato em reais
-  totalValue        Float
-  /// Valor de entrada em reais
-  downPayment       Float                @default(0)
-  /// Número de parcelas (sem entrada)
-  installmentsCount Int                  @default(0)
   clientId          String
   client            User                 @relation("ClientContracts", fields: [clientId], references: [id], onDelete: Cascade)
   companyId         String
@@ -386,7 +385,7 @@ model Contract {
   /// Documento associado ao contrato (opcional)
   documentId        String?
   document          Document?            @relation(fields: [documentId], references: [id], onDelete: SetNull)
-  installments      ContractInstallment[]
+  agreements        ContractAgreement[]
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
 
@@ -394,16 +393,51 @@ model Contract {
   @@index([companyId])
 }
 
-/// Parcela de um contrato.
-model ContractInstallment {
-  id         String   @id @default(cuid())
-  contractId String
-  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  sequence   Int
-  dueDate    DateTime
-  amount     Float
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+/// Acordo financeiro do cliente. Pode cobrir um ou mais contratos.
+model FinancialAgreement {
+  id                String                @id @default(cuid())
+  name              String
+  startDate         DateTime
+  totalValue        Float
+  downPayment       Float                 @default(0)
+  installmentsCount Int                   @default(0)
+  clientId          String
+  client            User                  @relation("ClientAgreements", fields: [clientId], references: [id], onDelete: Cascade)
+  companyId         String
+  company           Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  documentId        String?
+  document          Document?             @relation("AgreementDocument", fields: [documentId], references: [id], onDelete: SetNull)
+  installments      AgreementInstallment[]
+  contracts         ContractAgreement[]
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
 
-  @@index([contractId, sequence])
+  @@index([clientId])
+  @@index([companyId])
+}
+
+/// Parcela de um acordo financeiro.
+model AgreementInstallment {
+  id           String              @id @default(cuid())
+  agreementId  String
+  agreement    FinancialAgreement  @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  sequence     Int
+  dueDate      DateTime
+  amount       Float
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([agreementId, sequence])
+}
+
+/// Junção M2M entre Contract e FinancialAgreement.
+model ContractAgreement {
+  contractId   String
+  contract     Contract            @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  agreementId  String
+  agreement    FinancialAgreement  @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  createdAt    DateTime            @default(now())
+
+  @@id([contractId, agreementId])
+  @@index([agreementId])
 }

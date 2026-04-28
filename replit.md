@@ -74,13 +74,14 @@ prisma/
   seed.ts             # Seed com contas demo
 src/
   app/
-    actions/          # Server actions (auth, users, clients, agenda, tasks, documents)
+    actions/          # Server actions (auth, users, clients, agenda, tasks, documents, contracts, agreements)
     dashboard/        # Páginas protegidas
       tarefas/        # Quadro Kanban de tarefas
       documentos/     # Módulo de documentos (upload, download, rename, delete)
+      clientes/[id]/  # Hub + 5 subrotas standalone (dados, contatos, documentos, contratos, acordo-financeiro)
   components/
     agenda/           # office-agenda.tsx — componente principal da agenda
-    crud/             # users-crud.tsx, clients-crud.tsx, documents-crud.tsx
+    crud/             # users-crud, clients-crud, documents-crud, contracts-crud, agreements-crud
     dashboard/        # dashboard-shell.tsx (sidebar + layout)
     kanban/           # kanban-board.tsx — quadro Kanban de tarefas
   auth.ts             # Configuração NextAuth
@@ -97,6 +98,7 @@ src/
 - **Módulo de Salas** — model `Room` (id, name, companyId); CRUD completo (criar/editar/excluir inline); visível para MANAGER/ADMIN/USER; page em `/dashboard/salas`.
 - **Configuração de colunas do Kanban** — model `KanbanColumn` (companyId, status, label, hidden); MANAGER/ADMIN podem renomear e ocultar colunas por empresa via modal de engrenagem no cabeçalho do quadro; mínimo de 2 colunas visíveis; aviso quando há tarefas em colunas ocultas.
 - **E-mail para MANAGER** — configuração de SMTP/Gmail OAuth2 agora acessível para MANAGER (restrita à própria empresa); ADMIN continua vendo seletor de empresa; `EmailConfigForm` aceita prop `canSelectCompany`; acesso movido de `isAdmin` para `canCustomizeTheme`.
+- **Contratos & Acordos Financeiros** — `Contract` agora guarda apenas dados jurídicos (nome, data inicial, documento opcional). Os dados financeiros (valor total, entrada, parcelas) ficam em `FinancialAgreement` + `AgreementInstallment`, ligados ao contrato via `ContractAgreement` (M2M — um acordo cobre vários contratos e o mesmo contrato pode compor vários acordos). Detalhe do cliente tem 5 abas: Dados, Contatos, Documentos, Contratos e **Acordo Financeiro** (`/dashboard/clientes/[id]/acordo-financeiro`). A tela de Contratos exibe os acordos vinculados como badges (somente leitura). Server actions: `src/app/actions/agreements.ts` (createAgreement/updateAgreement/deleteAgreement) e `contracts.ts` (sem campos financeiros). Helper de geração de parcelas em `src/lib/installments.ts`.
 
 ## Contas demo (senha: `senha123`)
 

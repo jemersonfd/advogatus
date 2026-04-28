@@ -7,7 +7,7 @@ import { AppModal } from "@/components/ui/app-modal";
 
 type Company = { id: string; name: string };
 
-type SectionId = "dados" | "contatos" | "documentos" | "contratos";
+type SectionId = "dados" | "contatos" | "documentos" | "contratos" | "acordo-financeiro";
 
 type SectionDef = {
   id: SectionId;
@@ -21,11 +21,9 @@ type SectionDef = {
 
 /**
  * "Hub" do detalhe de um cliente: cabeçalho hero (avatar + nome + status +
- * dados primários + botão editar) e a grade de 4 cards de navegação para as
- * subrotas standalone (`/dados`, `/contatos`, `/documentos`, `/contratos`).
- *
- * Não renderiza children porque cada seção vive em sua própria URL e tem seu
- * próprio cabeçalho enxuto (vide `ClientSectionHeader`).
+ * dados primários + botão editar) e a grade de 5 cards de navegação para as
+ * subrotas standalone (`/dados`, `/contatos`, `/documentos`, `/contratos`,
+ * `/acordo-financeiro`).
  */
 export function ClientDetailShell({
   client,
@@ -36,7 +34,12 @@ export function ClientDetailShell({
   client: ClientItem;
   companies: Company[];
   canSelectCompany: boolean;
-  counts: { contacts: number; documents: number; contracts: number };
+  counts: {
+    contacts: number;
+    documents: number;
+    contracts: number;
+    agreements: number;
+  };
 }) {
   const [editOpen, setEditOpen] = useState(false);
 
@@ -67,10 +70,18 @@ export function ClientDetailShell({
     {
       id: "contratos",
       title: "Contratos",
-      description: "Honorários, parcelas e contratos formalizados",
+      description: "Contratos formalizados com o cliente",
       count: counts.contracts,
       icon: ContractIcon,
       iconBubble: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",
+    },
+    {
+      id: "acordo-financeiro",
+      title: "Acordo Financeiro",
+      description: "Valores, entradas e parcelamento dos acordos do cliente",
+      count: counts.agreements,
+      icon: AgreementIcon,
+      iconBubble: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400",
     },
   ];
 
@@ -133,7 +144,7 @@ export function ClientDetailShell({
       </div>
 
       {/* Grade de cards de seção (cada um leva a uma tela standalone) */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         {sections.map((s) => {
           const Icon = s.icon;
           return (
@@ -235,6 +246,15 @@ function ContractIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
       <path d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" />
+    </svg>
+  );
+}
+
+function AgreementIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 6v12m4-9H9.5a2.5 2.5 0 0 0 0 5h5a2.5 2.5 0 0 1 0 5H7" />
+      <circle cx="12" cy="12" r="9.5" />
     </svg>
   );
 }

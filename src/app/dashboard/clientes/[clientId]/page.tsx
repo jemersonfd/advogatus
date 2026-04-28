@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { ClientDetailShell } from "@/components/dashboard/client-detail-shell";
 
 /**
- * Hub do detalhe de cliente: renderiza o cabeçalho hero e a grade de 4 cards
+ * Hub do detalhe de cliente: renderiza o cabeçalho hero e a grade de 5 cards
  * de navegação. Cada card leva para uma subrota standalone (que não herda
  * este cabeçalho — não há mais layout compartilhado).
  */
@@ -19,7 +19,14 @@ export default async function ClientDetailHubPage({
   const isAdmin = session.user.role === ROLES.ADMIN;
   const managerCompanyId = session.user.companyId;
 
-  const [client, allCompanies, contactsCount, documentsCount, contractsCount] = await Promise.all([
+  const [
+    client,
+    allCompanies,
+    contactsCount,
+    documentsCount,
+    contractsCount,
+    agreementsCount,
+  ] = await Promise.all([
     prisma.user.findUnique({
       where: { id: clientId, role: ROLES.CLIENT },
       include: { company: true },
@@ -33,6 +40,7 @@ export default async function ClientDetailHubPage({
     prisma.contact.count({ where: { clientId } }),
     prisma.document.count({ where: { clientId } }),
     prisma.contract.count({ where: { clientId } }),
+    prisma.financialAgreement.count({ where: { clientId } }),
   ]);
 
   if (!client) notFound();
@@ -58,6 +66,7 @@ export default async function ClientDetailHubPage({
           contacts: contactsCount,
           documents: documentsCount,
           contracts: contractsCount,
+          agreements: agreementsCount,
         }}
       />
     </div>
