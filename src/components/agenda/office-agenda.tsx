@@ -609,6 +609,10 @@ function TimeGrid({
   const [expandedDeckKey, setExpandedDeckKey] = useState<string | null>(null);
   /** Rotação do baralho (carrossel): deslocamento em relação à ordem por horário. */
   const [deckCarouselRotation, setDeckCarouselRotation] = useState<Record<string, number>>({});
+  /** Hora da qual horas acima estão ocultas (0 = mostrar tudo). */
+  const [collapsedBefore, setCollapsedBefore] = useState(0);
+  /** Hora sobre a qual o mouse está passando na coluna lateral. */
+  const [hoveredHour, setHoveredHour] = useState<number | null>(null);
 
   const [pixelsPerHour, setPixelsPerHour] = useState(PIXELS_PER_HOUR);
   useEffect(() => {
@@ -652,12 +656,37 @@ function TimeGrid({
 
           <div className="flex min-w-0">
             <div className="sticky left-0 z-20 w-11 shrink-0 border-r border-slate-200 bg-white md:w-14 dark:border-zinc-800 dark:bg-zinc-900">
-              {hours.map((h) => (
+              {hours.filter((h) => h >= collapsedBefore).map((h) => (
                 <div
                   key={h}
-                  className="box-border pr-1 text-right text-[10px] text-slate-500 md:pr-2 md:text-[11px] dark:text-zinc-400"
+                  className="relative box-border pr-1 text-right text-[10px] text-slate-500 md:pr-2 md:text-[11px] dark:text-zinc-400"
                   style={{ height: pixelsPerHour }}
+                  onMouseEnter={() => setHoveredHour(h)}
+                  onMouseLeave={() => setHoveredHour(null)}
                 >
+                  {h === collapsedBefore && collapsedBefore > 0 ? (
+                    <button
+                      type="button"
+                      title={`Mostrar horas ocultas (00:00–${String(collapsedBefore).padStart(2,"0")}:00)`}
+                      onClick={() => setCollapsedBefore(0)}
+                      className="absolute left-0.5 top-1/2 -translate-y-1/2 flex h-4 w-4 items-center justify-center rounded text-slate-400 hover:text-brand"
+                    >
+                      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                  ) : hoveredHour === h && h > 0 ? (
+                    <button
+                      type="button"
+                      title={`Ocultar horas acima de ${String(h).padStart(2,"0")}:00`}
+                      onClick={() => { setCollapsedBefore(h); setHoveredHour(null); }}
+                      className="absolute left-0.5 top-1/2 -translate-y-1/2 flex h-4 w-4 items-center justify-center rounded text-slate-400 hover:text-brand"
+                    >
+                      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+                      </svg>
+                    </button>
+                  ) : null}
                   {String(h).padStart(2, "0")}:00
                 </div>
               ))}
@@ -760,11 +789,18 @@ function TimeGrid({
               return (
                 <div
                   key={key}
-                  data-day-column
-                  className={`relative border-l border-slate-200 first:border-l-0 dark:border-zinc-800 ${
+                  className={`relative overflow-hidden border-l border-slate-200 first:border-l-0 dark:border-zinc-800 ${
                     dropTargetKey === key ? "ring-2 ring-inset ring-blue-400/80 dark:ring-blue-500/60" : ""
                   }`}
-                  style={{ minHeight: gridHeightPx }}
+                  style={{ height: (HOURS_COUNT - collapsedBefore) * pixelsPerHour }}
+                >
+                <div
+                  data-day-column
+                  className="relative"
+                  style={{
+                    minHeight: gridHeightPx,
+                    marginTop: -(collapsedBefore * pixelsPerHour),
+                  }}
                   onDragOver={handleDragOver}
                   onDragLeave={(ev) => {
                     if (!ev.currentTarget.contains(ev.relatedTarget as Node)) {
@@ -981,6 +1017,7 @@ function TimeGrid({
                       );
                     })}
                   </div>
+                </div>
                 </div>
               );
             })}
