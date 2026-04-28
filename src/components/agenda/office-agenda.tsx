@@ -167,7 +167,7 @@ export function OfficeAgenda({
   }
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white pb-20 md:pb-0 dark:border-zinc-800 dark:bg-zinc-900">
+    <section className="relative overflow-x-clip rounded-2xl border border-slate-200 bg-white pb-20 md:pb-0 dark:border-zinc-800 dark:bg-zinc-900">
       <header className="border-b border-slate-100 dark:border-zinc-800">
         {/* Título + botão novo compromisso (desktop) */}
         <div className="flex items-center justify-between px-6 py-4">
