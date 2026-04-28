@@ -117,7 +117,7 @@ export async function createContract(data: {
     },
   });
 
-  revalidatePath(`/dashboard/clientes/${clientId}`, "layout");
+  revalidatePath(`/dashboard/clientes/${clientId}`, "page");
 }
 
 export async function updateContract(
@@ -178,7 +178,7 @@ export async function updateContract(
     }),
   ]);
 
-  revalidatePath(`/dashboard/clientes/${existing.clientId}`, "layout");
+  revalidatePath(`/dashboard/clientes/${existing.clientId}`, "page");
 }
 
 export async function deleteContract(contractId: string) {
@@ -190,5 +190,5 @@ export async function deleteContract(contractId: string) {
   await checkManagerPermission(session, existing.companyId);
 
   await prisma.contract.delete({ where: { id: contractId } });
-  revalidatePath(`/dashboard/clientes/${existing.clientId}`, "layout");
+  revalidatePath(`/dashboard/clientes/${existing.clientId}`, "page");
 }

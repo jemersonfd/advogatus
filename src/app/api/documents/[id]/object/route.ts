@@ -42,7 +42,7 @@ export async function DELETE(
   // cliente mostra a quantidade de docs e precisa revalidar quando algum é
   // removido. Também revalida a listagem global.
   if (doc.clientId) {
-    revalidatePath(`/dashboard/clientes/${doc.clientId}`, "layout");
+    revalidatePath(`/dashboard/clientes/${doc.clientId}`, "page");
   }
   revalidatePath("/dashboard/documentos");
 
