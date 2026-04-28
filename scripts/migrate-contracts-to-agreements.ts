@@ -1,8 +1,20 @@
 // @ts-nocheck
-// Script de migração one-shot — referencia campos do Contract que já foram
-// removidos do schema atual (totalValue, downPayment, installmentsCount,
-// installments) e por isso não passa mais no tsc. Já foi executado uma vez,
-// mantido aqui apenas como histórico.
+// =====================================================================
+// ATENÇÃO — SCRIPT ARQUIVADO. NÃO EXECUTE.
+// =====================================================================
+// Este script foi a primeira passada de migração dos dados do Contract
+// para o FinancialAgreement. Hoje a fonte canônica para qualquer ambiente
+// novo é a SQL migration:
+//
+//   prisma/migrations/20260428000000_financial_agreements/migration.sql
+//
+// que faz a mesma cópia (Contract → Agreement + Installments + link M2M)
+// dentro de um bloco PL/pgSQL e depois dropa os campos antigos. Esse script
+// TS referencia campos do Contract que JÁ NÃO EXISTEM mais no schema
+// (totalValue, downPayment, installmentsCount, installments), por isso o
+// `// @ts-nocheck` acima e por isso ele não deve mais ser executado.
+// Mantido apenas como registro histórico.
+// =====================================================================
 /**
  * Migração única: Contract.{totalValue,downPayment,installmentsCount,installments}
  * → FinancialAgreement + AgreementInstallment + ContractAgreement (M2M).

@@ -100,6 +100,8 @@ src/
 - **E-mail para MANAGER** — configuração de SMTP/Gmail OAuth2 agora acessível para MANAGER (restrita à própria empresa); ADMIN continua vendo seletor de empresa; `EmailConfigForm` aceita prop `canSelectCompany`; acesso movido de `isAdmin` para `canCustomizeTheme`.
 - **Contratos & Acordos Financeiros** — `Contract` agora guarda apenas dados jurídicos (nome, data inicial, documento opcional). Os dados financeiros (valor total, entrada, parcelas) ficam em `FinancialAgreement` + `AgreementInstallment`, ligados ao contrato via `ContractAgreement` (M2M — um acordo cobre vários contratos e o mesmo contrato pode compor vários acordos). Detalhe do cliente tem 5 abas: Dados, Contatos, Documentos, Contratos e **Acordo Financeiro** (`/dashboard/clientes/[id]/acordo-financeiro`). A tela de Contratos exibe os acordos vinculados como badges (somente leitura). Server actions: `src/app/actions/agreements.ts` (createAgreement/updateAgreement/deleteAgreement) e `contracts.ts` (sem campos financeiros). Helper de geração de parcelas em `src/lib/installments.ts`.
 
+  > **Migração de dados**: a fonte canônica é `prisma/migrations/20260428000000_financial_agreements/migration.sql` — cria as 3 tabelas, copia dados do Contract antigo (em bloco PL/pgSQL idempotente, no-op em DBs novos) e dropa as colunas/tabela antigas. O arquivo `scripts/migrate-contracts-to-agreements.ts` está **arquivado** (não execute) — só serviu de primeira passada no dev e referencia campos hoje removidos.
+
 ## Contas demo (senha: `senha123`)
 
 | Login          | Role    | E-mail               |
