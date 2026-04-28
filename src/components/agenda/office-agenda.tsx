@@ -701,6 +701,15 @@ function TimeGrid({
     return () => mq.removeEventListener("change", apply);
   }, []);
 
+  /** Hora atual, atualizada a cada 60s — alimenta o "traço de agora" no estilo Google Calendar. */
+  const [now, setNow] = useState<Date>(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const nowTopPx = (nowMinutes / 60) * pixelsPerHour;
+
   const gridHeightPx = pixelsPerHour * HOURS_COUNT;
   const weekMinWidth = days.length > 1 ? "min-w-[720px]" : "";
 
@@ -931,6 +940,11 @@ function TimeGrid({
                 }
               };
 
+              const isToday =
+                day.getFullYear() === now.getFullYear() &&
+                day.getMonth() === now.getMonth() &&
+                day.getDate() === now.getDate();
+
               return (
                 <div
                   key={key}
@@ -954,6 +968,16 @@ function TimeGrid({
                   }}
                   onDrop={performDrop}
                 >
+                  {isToday && (
+                    <div
+                      className="pointer-events-none absolute left-0 right-0 z-[15] flex items-center"
+                      style={{ top: nowTopPx }}
+                      aria-hidden="true"
+                    >
+                      <span className="-ml-1 inline-block h-2.5 w-2.5 rounded-full bg-red-500 dark:bg-red-400" />
+                      <span className="h-px flex-1 bg-red-500 dark:bg-red-400" />
+                    </div>
+                  )}
                   {dragPreview?.columnKey === key && (
                     <>
                       <div
