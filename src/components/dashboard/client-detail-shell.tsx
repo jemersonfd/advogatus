@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { useState, type ComponentType, type SVGProps } from "react";
 import Link from "next/link";
-import { useSelectedLayoutSegment } from "next/navigation";
 import { ClientEditForm, type ClientItem } from "@/components/crud/clients-crud";
 import { AppModal } from "@/components/ui/app-modal";
 
@@ -20,22 +19,26 @@ type SectionDef = {
   iconBubble: string;
 };
 
+/**
+ * "Hub" do detalhe de um cliente: cabeçalho hero (avatar + nome + status +
+ * dados primários + botão editar) e a grade de 4 cards de navegação para as
+ * subrotas standalone (`/dados`, `/contatos`, `/documentos`, `/contratos`).
+ *
+ * Não renderiza children porque cada seção vive em sua própria URL e tem seu
+ * próprio cabeçalho enxuto (vide `ClientSectionHeader`).
+ */
 export function ClientDetailShell({
   client,
   companies,
   canSelectCompany,
   counts,
-  children,
 }: {
   client: ClientItem;
   companies: Company[];
   canSelectCompany: boolean;
   counts: { contacts: number; documents: number; contracts: number };
-  children: ReactNode;
 }) {
   const [editOpen, setEditOpen] = useState(false);
-  /** Segmento atual da rota: "dados" | "contatos" | "documentos" | "contratos" | null (índice). */
-  const segment = useSelectedLayoutSegment();
 
   const sections: SectionDef[] = [
     {
@@ -80,7 +83,7 @@ export function ClientDetailShell({
 
   return (
     <div className="space-y-6">
-      {/* Voltar */}
+      {/* Voltar para a lista de clientes */}
       <div>
         <Link
           href="/dashboard/clientes"
@@ -129,21 +132,15 @@ export function ClientDetailShell({
         </div>
       </div>
 
-      {/* Grade de cards de seção (cada um leva a uma tela separada) */}
+      {/* Grade de cards de seção (cada um leva a uma tela standalone) */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {sections.map((s) => {
           const Icon = s.icon;
-          const isActive = segment === s.id;
           return (
             <Link
               key={s.id}
               href={`/dashboard/clientes/${client.id}/${s.id}`}
-              aria-current={isActive ? "page" : undefined}
-              className={`group relative flex items-start gap-3 rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:border-brand/40 hover:shadow-md dark:bg-zinc-900 ${
-                isActive
-                  ? "border-brand ring-2 ring-brand/20 dark:border-brand-400 dark:ring-brand-400/20"
-                  : "border-slate-200 dark:border-zinc-800"
-              }`}
+              className="group relative flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-brand/40 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900"
             >
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.iconBubble}`}
@@ -169,9 +166,6 @@ export function ClientDetailShell({
           );
         })}
       </div>
-
-      {/* Conteúdo da seção (renderizado pela rota filha) */}
-      {children}
 
       <AppModal open={editOpen} onClose={() => setEditOpen(false)} title="Editar cliente">
         <ClientEditForm

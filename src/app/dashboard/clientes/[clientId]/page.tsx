@@ -1,13 +1,65 @@
+import { requireManagerOrAdmin } from "@/lib/auth-helpers";
+import { prisma } from "@/lib/prisma";
+import { ROLES } from "@/lib/roles";
+import { notFound } from "next/navigation";
+import { ClientDetailShell } from "@/components/dashboard/client-detail-shell";
+
 /**
- * Página índice (hub) dos detalhes do cliente.
- * O conteúdo de cada seção (dados, contatos, documentos, contratos) vive em
- * subrotas separadas. Esta página apenas exibe um placeholder pedindo para
- * o usuário escolher uma seção nos cards acima.
+ * Hub do detalhe de cliente: renderiza o cabeçalho hero e a grade de 4 cards
+ * de navegação. Cada card leva para uma subrota standalone (que não herda
+ * este cabeçalho — não há mais layout compartilhado).
  */
-export default function ClientDetailIndexPage() {
+export default async function ClientDetailHubPage({
+  params,
+}: {
+  params: Promise<{ clientId: string }>;
+}) {
+  const { clientId } = await params;
+  const session = await requireManagerOrAdmin();
+  const isAdmin = session.user.role === ROLES.ADMIN;
+  const managerCompanyId = session.user.companyId;
+
+  const [client, allCompanies, contactsCount, documentsCount, contractsCount] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: clientId, role: ROLES.CLIENT },
+      include: { company: true },
+    }),
+    isAdmin
+      ? prisma.company.findMany({ orderBy: { name: "asc" } })
+      : prisma.company.findMany({
+          where: { id: managerCompanyId ?? "__none__" },
+          orderBy: { name: "asc" },
+        }),
+    prisma.contact.count({ where: { clientId } }),
+    prisma.document.count({ where: { clientId } }),
+    prisma.contract.count({ where: { clientId } }),
+  ]);
+
+  if (!client) notFound();
+  if (!isAdmin && client.companyId !== managerCompanyId) notFound();
+
   return (
-    <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-500">
-      Selecione uma seção acima para ver mais detalhes do cliente.
+    <div className="mx-auto max-w-5xl">
+      <ClientDetailShell
+        client={{
+          id: client.id,
+          name: client.name,
+          username: client.username,
+          email: client.email ?? null,
+          phone: client.phone ?? null,
+          address: client.address ?? null,
+          cpfCnpj: client.cpfCnpj ?? null,
+          companyId: client.companyId ?? null,
+          companyName: client.company?.name ?? null,
+        }}
+        companies={allCompanies}
+        canSelectCompany={isAdmin}
+        counts={{
+          contacts: contactsCount,
+          documents: documentsCount,
+          contracts: contractsCount,
+        }}
+      />
     </div>
   );
 }
