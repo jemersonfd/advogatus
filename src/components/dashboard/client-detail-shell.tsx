@@ -133,7 +133,7 @@ export function ClientDetailShell({
             </div>
             <p className="mt-0.5 text-sm text-slate-400 dark:text-zinc-500">@{client.username}</p>
 
-            <div className="mt-4 grid gap-3 text-sm sm:mt-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid grid-cols-2 gap-3 text-left text-sm sm:mt-3 lg:grid-cols-3">
               {client.email && <PrimaryFact label="E-mail" value={client.email} />}
               {client.phone && <PrimaryFact label="Telefone" value={client.phone} />}
               {client.cpfCnpj && <PrimaryFact label="CPF / CNPJ" value={client.cpfCnpj} />}
