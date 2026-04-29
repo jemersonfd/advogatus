@@ -78,7 +78,7 @@ export function ClientDetailShell({
     },
     {
       id: "acordo-financeiro",
-      title: "Acordo Financeiro",
+      title: "Financeiro",
       description: "Valores, entradas e parcelamento dos acordos do cliente",
       count: counts.agreements,
       icon: AgreementIcon,
