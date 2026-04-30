@@ -12,6 +12,7 @@ import {
 import { respondEventInvite } from "@/app/actions/event-invite";
 
 const POLL_INTERVAL_MS = 60_000;
+const REMINDER_INTERVAL_MS = 60_000;
 
 function timeAgo(date: Date): string {
   const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
@@ -99,6 +100,16 @@ export function NotificationBell() {
     const id = setInterval(refreshUnread, POLL_INTERVAL_MS);
     return () => clearInterval(id);
   }, [refreshUnread]);
+
+  // Dispara verificação de lembretes de agenda (server roda dedupe internamente)
+  useEffect(() => {
+    const trigger = () => {
+      void fetch("/api/push/send-reminders").catch(() => {});
+    };
+    trigger();
+    const id = setInterval(trigger, REMINDER_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, []);
 
   // Carrega lista quando o dropdown abre
   useEffect(() => {
@@ -222,10 +233,11 @@ export function NotificationBell() {
               {items.map((item) => {
                 const isInvite = item.type === "EVENT_INVITE";
                 const isPendingInvite = isInvite && !item.read;
-                const Icon = isInvite ? InviteIcon : item.type === "AGENDA" ? AgendaIcon : TaskIcon;
+                const isAgenda = item.type === "AGENDA" || item.type === "AGENDA_REMINDER";
+                const Icon = isInvite ? InviteIcon : isAgenda ? AgendaIcon : TaskIcon;
                 const iconBg = isInvite
                   ? "bg-blue-50 text-blue-600"
-                  : item.type === "AGENDA"
+                  : isAgenda
                   ? "bg-amber-50 text-amber-600"
                   : "bg-emerald-50 text-emerald-600";
 

@@ -239,6 +239,29 @@ export async function updateMyProfile(formData: FormData) {
   revalidatePath("/dashboard", "layout");
 }
 
+const updateMyNotificationPrefsSchema = z.object({
+  enabled: z.boolean(),
+  leadMinutes: z.number().int().refine((n) => [15, 30, 45, 60].includes(n), {
+    message: "Antecedência inválida",
+  }),
+});
+
+/** Salva preferências de notificação do próprio usuário. */
+export async function updateMyNotificationPrefs(input: { enabled: boolean; leadMinutes: number }) {
+  const session = await requireSession();
+  const parsed = updateMyNotificationPrefsSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  }
+  await prisma.user.update({
+    where: { id: session.user.id },
+    data: {
+      notificationsEnabled: parsed.data.enabled,
+      notificationLeadMinutes: parsed.data.leadMinutes,
+    },
+  });
+}
+
 const changeMyPasswordSchema = z.object({
   currentPassword: z.string().min(1, "Informe a senha atual"),
   newPassword: z.string().min(6, "A nova senha precisa ter pelo menos 6 caracteres"),

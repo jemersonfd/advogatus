@@ -1,8 +1,7 @@
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
-import { ProfileForm } from "@/components/account/profile-form";
-import { ChangePasswordForm } from "@/components/account/change-password-form";
+import { ProfileTabs } from "@/components/account/profile-tabs";
 
 const roleLabels: Record<string, string> = {
   [ROLES.ADMIN]: "Admin da plataforma",
@@ -25,6 +24,8 @@ export default async function ProfilePage() {
       oab: true,
       role: true,
       avatarUrl: true,
+      notificationsEnabled: true,
+      notificationLeadMinutes: true,
     },
   });
 
@@ -43,11 +44,11 @@ export default async function ProfilePage() {
       <header>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Meu perfil</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
-          Atualize seus dados pessoais, foto e senha de acesso.
+          Gerencie seus dados, senha e preferências de notificação.
         </p>
       </header>
 
-      <ProfileForm
+      <ProfileTabs
         initial={{
           name: user.name,
           username: user.username,
@@ -55,19 +56,13 @@ export default async function ProfilePage() {
           phone: user.phone,
           oab: user.oab,
           avatarUrl: user.avatarUrl,
+          notificationsEnabled: user.notificationsEnabled,
+          notificationLeadMinutes: user.notificationLeadMinutes,
         }}
         roleLabel={roleLabels[user.role] ?? user.role}
         showOab={!isClient}
         emailRequired={!isClient}
       />
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <h2 className="mb-1 text-lg font-semibold text-slate-900 dark:text-white">Trocar senha</h2>
-        <p className="mb-5 text-xs text-slate-400 dark:text-zinc-500">
-          Defina uma nova senha de acesso. Você precisará informar a senha atual para confirmar.
-        </p>
-        <ChangePasswordForm />
-      </section>
     </div>
   );
 }

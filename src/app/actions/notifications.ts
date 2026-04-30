@@ -3,7 +3,7 @@
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 
-export type NotificationType = "AGENDA" | "TASK" | "EVENT_INVITE";
+export type NotificationType = "AGENDA" | "AGENDA_REMINDER" | "TASK" | "EVENT_INVITE";
 
 export interface NotificationItem {
   id: string;

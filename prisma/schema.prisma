@@ -66,6 +66,10 @@ model User {
   oab                 String?
   agendaColor         String?
   avatarUrl           String?
+  /// Se o usuário ativou notificações push do navegador
+  notificationsEnabled    Boolean  @default(false)
+  /// Antecedência em minutos para alertas de compromissos: 15 | 30 | 45 | 60
+  notificationLeadMinutes Int      @default(15)
   passwordHash        String
   name                String
   /// ADMIN | MANAGER | USER | CLIENT
