@@ -24,13 +24,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
   let primaryColor: string | null = null;
   let logoUrl: string | null = null;
 
-  if (companyId) {
-    const company = await prisma.company.findUnique({
-      where: { id: companyId },
-      select: { primaryColor: true, logoUrl: true },
-    });
-    primaryColor = company?.primaryColor ?? null;
-    logoUrl = company?.logoUrl ?? null;
+  const [company, currentUser] = await Promise.all([
+    companyId
+      ? prisma.company.findUnique({
+          where: { id: companyId },
+          select: { primaryColor: true, logoUrl: true },
+        })
+      : Promise.resolve(null),
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { name: true, email: true, avatarUrl: true },
+    }),
+  ]);
+
+  if (company) {
+    primaryColor = company.primaryColor ?? null;
+    logoUrl = company.logoUrl ?? null;
   }
 
   const palette = buildPalette(primaryColor);
@@ -55,11 +64,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div style={cssVars}>
       <DashboardShell
         user={{
-          name: session.user.name,
-          email: session.user.email,
+          name: currentUser?.name ?? session.user.name,
+          email: currentUser?.email ?? session.user.email,
           role: session.user.role,
           companyName: session.user.companyName,
           companyId: companyId ?? undefined,
+          avatarUrl: currentUser?.avatarUrl ?? null,
         }}
         sidebarGradient={palette.sidebarGradient}
         logoUrl={logoUrl ?? undefined}

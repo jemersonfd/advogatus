@@ -65,6 +65,7 @@ model User {
   username            String          @unique
   oab                 String?
   agendaColor         String?
+  avatarUrl           String?
   passwordHash        String
   name                String
   /// ADMIN | MANAGER | USER | CLIENT

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ROLES } from "@/lib/roles";
 import { signOutAction } from "@/app/actions/signout";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
@@ -14,6 +14,7 @@ type UserNav = {
   companyName?: string | null | undefined;
   companySlug?: string | null | undefined;
   companyId?: string | null | undefined;
+  avatarUrl?: string | null | undefined;
 };
 
 type NavIconProps = { className?: string };
@@ -27,7 +28,136 @@ const roleLabels: Record<string, string> = {
 
 const DEFAULT_GRADIENT = "linear-gradient(160deg, #0d1f32 0%, #0a2540 100%)";
 
-const CONFIG_ROUTES = ["/dashboard/salas", "/dashboard/configuracoes/email", "/dashboard/configuracoes/aparencia", "/dashboard/configuracoes/senha"];
+const CONFIG_ROUTES = ["/dashboard/salas", "/dashboard/configuracoes/email", "/dashboard/configuracoes/aparencia"];
+
+function getInitials(name: string | null | undefined) {
+  return (name ?? "?")
+    .split(" ")
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+}
+
+function UserAvatar({
+  name,
+  avatarUrl,
+  size = "md",
+  className = "",
+}: {
+  name: string | null | undefined;
+  avatarUrl?: string | null;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const sizeCls = size === "sm" ? "h-8 w-8 text-xs" : size === "lg" ? "h-11 w-11 text-sm" : "h-9 w-9 text-xs";
+  if (avatarUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={avatarUrl}
+        alt={name ?? "Avatar"}
+        className={`${sizeCls} shrink-0 rounded-full object-cover ${className}`}
+      />
+    );
+  }
+  return (
+    <div className={`${sizeCls} flex shrink-0 items-center justify-center rounded-full bg-brand-500/30 font-bold text-white ${className}`}>
+      {getInitials(name)}
+    </div>
+  );
+}
+
+function UserMenu({ user }: { user: UserNav }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Menu da conta de ${user.name ?? "usuário"}`}
+        title="Minha conta"
+        className="flex items-center gap-2 rounded-full p-0.5 pl-1 pr-2 text-left transition-colors hover:bg-white/10 sm:pl-2 sm:pr-3"
+      >
+        <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="sm" />
+        <div className="hidden text-left sm:block">
+          <p className="text-sm font-semibold leading-tight text-white">{user.name}</p>
+          <p className="text-[11px] leading-tight text-white/50">{roleLabels[user.role] ?? user.role}</p>
+        </div>
+        <ChevronDownIcon className={`hidden h-3.5 w-3.5 text-white/50 transition-transform sm:block ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+        >
+          <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3 dark:border-zinc-800">
+            <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="lg" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{user.name}</p>
+              <p className="truncate text-xs text-slate-500 dark:text-zinc-400">{user.email ?? roleLabels[user.role] ?? user.role}</p>
+            </div>
+          </div>
+
+          <div className="py-1">
+            <Link
+              href="/dashboard/perfil"
+              onClick={() => setOpen(false)}
+              role="menuitem"
+              className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              <UserIcon className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
+              Meu perfil
+            </Link>
+          </div>
+
+          <div className="border-t border-slate-100 py-1 dark:border-zinc-800">
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                role="menuitem"
+                className="flex w-full items-center gap-3 px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+              >
+                <LogoutIcon className="h-4 w-4" />
+                Sair
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UserIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  );
+}
 
 export function DashboardShell({
   user,
@@ -75,18 +205,11 @@ export function DashboardShell({
     ...(canSeeTasks ? [{ href: "/dashboard/salas", label: "Salas", icon: RoomIcon }] : []),
     ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/email", label: "E-mail", icon: MailIcon }] : []),
     ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/aparencia", label: "Aparência", icon: PaletteIcon }] : []),
-    { href: "/dashboard/configuracoes/senha", label: "Minha senha", icon: KeyIcon },
   ];
 
   const showConfigGroup = configSubItems.length > 0;
 
   const sidebarWidth = collapsed ? "w-[68px]" : "w-60";
-  const initials = (user.name ?? "?")
-    .split(" ")
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
 
   function handleConfigClick() {
     if (collapsed) {
@@ -227,35 +350,28 @@ export function DashboardShell({
         {/* Bottom: user + collapse */}
         <div className="shrink-0 border-t border-white/10">
           {!collapsed && (
-            <div className="flex items-center gap-3 px-4 py-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-500/30 text-xs font-bold text-white">
-                {initials}
-              </div>
+            <Link
+              href="/dashboard/perfil"
+              onClick={() => setSidebarOpen(false)}
+              title="Meu perfil"
+              className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/5"
+            >
+              <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-white">{user.name}</p>
                 <p className="truncate text-[10px] text-white/40">{roleLabels[user.role] ?? user.role}</p>
               </div>
-              <form action={signOutAction}>
-                <button
-                  type="submit"
-                  title="Sair"
-                  className="rounded-lg p-1.5 text-white/40 transition-colors hover:bg-white/10 hover:text-white/80"
-                >
-                  <LogoutIcon className="h-4 w-4" />
-                </button>
-              </form>
-            </div>
+            </Link>
           )}
           {collapsed && (
-            <form action={signOutAction} className="flex justify-center py-3">
-              <button
-                type="submit"
-                title="Sair"
-                className="rounded-lg p-2 text-white/40 hover:bg-white/10 hover:text-white/80"
-              >
-                <LogoutIcon className="h-4 w-4" />
-              </button>
-            </form>
+            <Link
+              href="/dashboard/perfil"
+              onClick={() => setSidebarOpen(false)}
+              title="Meu perfil"
+              className="flex justify-center py-3 transition-colors hover:bg-white/5"
+            >
+              <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="sm" />
+            </Link>
           )}
 
           {/* Collapse toggle */}
@@ -296,19 +412,7 @@ export function DashboardShell({
           </div>
           <div className="flex items-center gap-3">
             {!isClient && <NotificationBell />}
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-white">{user.name}</p>
-              <p className="text-[11px] text-white/40">{roleLabels[user.role] ?? user.role}</p>
-            </div>
-            <form action={signOutAction}>
-              <button
-                type="submit"
-                title="Sair"
-                className="rounded-lg p-1.5 text-white/40 transition-colors hover:bg-white/10 hover:text-white/80"
-              >
-                <LogoutIcon className="h-4 w-4" />
-              </button>
-            </form>
+            <UserMenu user={user} />
           </div>
         </header>
         <main className="flex-1 p-4 md:p-8">{children}</main>
@@ -381,16 +485,6 @@ function MailIcon({ className = "h-4 w-4" }: NavIconProps) {
   );
 }
 
-function KeyIcon({ className = "h-4 w-4" }: NavIconProps) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="8" cy="15" r="4" />
-      <path d="M10.85 12.15 19 4" />
-      <path d="m18 5 2 2" />
-      <path d="m15 8 2 2" />
-    </svg>
-  );
-}
 
 function PaletteIcon({ className = "h-4 w-4" }: NavIconProps) {
   return (

@@ -190,6 +190,55 @@ export async function deleteUserByAdmin(formData: FormData) {
   revalidatePath("/dashboard/clientes");
 }
 
+const updateMyProfileSchema = z.object({
+  name: z.string().trim().min(2, "Informe seu nome"),
+  email: emailField,
+  phone: z.string().trim().optional().or(z.literal("")).transform((v) => (v ? v : null)),
+  oab: z.string().trim().optional().or(z.literal("")).transform((v) => (v ? v : null)),
+});
+
+/** Atualiza dados do próprio usuário (perfil): nome, e-mail, telefone, OAB. */
+export async function updateMyProfile(formData: FormData) {
+  const session = await requireSession();
+  const parsed = updateMyProfileSchema.safeParse({
+    name: formData.get("name"),
+    email: formData.get("email") || "",
+    phone: formData.get("phone") || "",
+    oab: formData.get("oab") || "",
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  }
+  const { name, email, phone, oab } = parsed.data;
+
+  // Para roles não-cliente, e-mail é obrigatório
+  if (session.user.role !== ROLES.CLIENT && !email) {
+    throw new Error("E-mail é obrigatório");
+  }
+
+  // Verifica unicidade de e-mail (se foi informado)
+  if (email) {
+    const normalizedEmail = email.toLowerCase().trim();
+    const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (existing && existing.id !== session.user.id) {
+      throw new Error("Já existe outro usuário com este e-mail");
+    }
+  }
+
+  await prisma.user.update({
+    where: { id: session.user.id },
+    data: {
+      name,
+      email: email ? email.toLowerCase().trim() : null,
+      phone,
+      // OAB só faz sentido para advogados/gestores; nunca persistir para CLIENT
+      oab: session.user.role === ROLES.CLIENT ? null : oab,
+    },
+  });
+
+  revalidatePath("/dashboard", "layout");
+}
+
 const changeMyPasswordSchema = z.object({
   currentPassword: z.string().min(1, "Informe a senha atual"),
   newPassword: z.string().min(6, "A nova senha precisa ter pelo menos 6 caracteres"),
