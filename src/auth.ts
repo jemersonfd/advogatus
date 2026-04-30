@@ -42,7 +42,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // AUTH_SECRET) emitido pelas páginas /[slug] e /login. Isso impede que
         // o cliente force um slug diferente do contexto da URL onde o login
         // foi originado.
-        const tenant = verifyTenantToken(tenantToken);
+        const tenant = await verifyTenantToken(tenantToken);
         if (!tenant) return null;
         const slug = tenant.slug;
 

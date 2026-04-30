@@ -37,7 +37,7 @@ export default async function SlugLoginPage({ params }: Props) {
     .join("")
     .toUpperCase();
   const theme = buildPalette(company.primaryColor ?? "#1d4ed8");
-  const tenantToken = signTenantToken(company.slug ?? "");
+  const tenantToken = await signTenantToken(company.slug ?? "");
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4" style={{ background: "#2d2d2d" }}>
