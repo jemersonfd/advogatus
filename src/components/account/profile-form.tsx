@@ -28,9 +28,7 @@ export function ProfileForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // ── Avatar state ──
-  const [savedAvatarUrl, setSavedAvatarUrl] = useState<string | null>(initial.avatarUrl);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(initial.avatarUrl);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(initial.avatarUrl);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [avatarSaved, setAvatarSaved] = useState(false);
@@ -40,13 +38,7 @@ export function ProfileForm({
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
 
-  useEffect(() => {
-    return () => {
-      if (previewUrl && previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
-
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     setAvatarError(null);
     setAvatarSaved(false);
@@ -63,26 +55,16 @@ export function ProfileForm({
       return;
     }
 
-    if (previewUrl && previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
-    setPendingFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-  }
-
-  async function handleAvatarSave() {
-    if (!pendingFile) return;
-    setAvatarError(null);
-    setAvatarSaved(false);
     setAvatarUploading(true);
     try {
       const fd = new FormData();
-      fd.append("file", pendingFile);
+      fd.append("file", file);
       const res = await fetch("/api/account/avatar", { method: "POST", body: fd });
       const json = await res.json();
       if (!res.ok || !json.success) {
         setAvatarError(json.error ?? `Erro ${res.status} ao salvar foto.`);
       } else {
-        setSavedAvatarUrl(json.avatarUrl);
-        setPendingFile(null);
+        setAvatarUrl(json.avatarUrl);
         setAvatarSaved(true);
         router.refresh();
       }
@@ -90,6 +72,7 @@ export function ProfileForm({
       setAvatarError(err instanceof Error ? err.message : "Erro de rede ao salvar foto.");
     } finally {
       setAvatarUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }
 
@@ -105,10 +88,7 @@ export function ProfileForm({
       if (!res.ok || !json.success) {
         setAvatarError(json.error ?? `Erro ${res.status} ao remover foto.`);
       } else {
-        setSavedAvatarUrl(null);
-        setPendingFile(null);
-        if (previewUrl && previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
-        setPreviewUrl(null);
+        setAvatarUrl(null);
         setAvatarSaved(true);
         if (fileInputRef.current) fileInputRef.current.value = "";
         router.refresh();
@@ -118,15 +98,6 @@ export function ProfileForm({
     } finally {
       setAvatarUploading(false);
     }
-  }
-
-  function handleAvatarCancel() {
-    setAvatarError(null);
-    setAvatarSaved(false);
-    if (previewUrl && previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
-    setPendingFile(null);
-    setPreviewUrl(savedAvatarUrl);
-    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   async function handleProfileSubmit(formData: FormData) {
@@ -151,8 +122,7 @@ export function ProfileForm({
     .join("")
     .toUpperCase();
 
-  const hasPendingFile = pendingFile !== null;
-  const hasAvatar = previewUrl !== null;
+  const hasAvatar = avatarUrl !== null;
 
   return (
     <div className="space-y-6">
@@ -160,24 +130,29 @@ export function ProfileForm({
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <h2 className="mb-1 text-lg font-semibold text-slate-900 dark:text-white">Foto de perfil</h2>
         <p className="mb-5 text-xs text-slate-400 dark:text-zinc-500">
-          PNG ou JPG. Máx. 10 MB. Aparece no menu superior e ao lado do seu nome.
+          PNG ou JPG. Máx. 10 MB. Salva automaticamente após escolher o arquivo.
         </p>
 
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-100 text-2xl font-bold text-brand dark:bg-brand-500/15 dark:text-brand-300">
-            {previewUrl ? (
+          <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-100 text-2xl font-bold text-brand dark:bg-brand-500/15 dark:text-brand-300">
+            {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={previewUrl} alt="Foto de perfil" className="h-full w-full object-cover" />
+              <img src={avatarUrl} alt="Foto de perfil" className="h-full w-full object-cover" />
             ) : (
               initials || "?"
+            )}
+            {avatarUploading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-semibold uppercase tracking-widest text-white">
+                Enviando…
+              </div>
             )}
           </div>
 
           <div className="flex flex-1 flex-col gap-3">
             <div className="flex flex-wrap gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800">
+              <label className={`inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 ${avatarUploading ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
                 <UploadIcon />
-                {hasAvatar ? "Trocar foto" : "Enviar foto"}
+                {avatarUploading ? "Enviando…" : hasAvatar ? "Trocar foto" : "Enviar foto"}
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -188,33 +163,12 @@ export function ProfileForm({
                 />
               </label>
 
-              {hasPendingFile && (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleAvatarSave}
-                    disabled={avatarUploading}
-                    className="inline-flex items-center gap-2 rounded-xl bg-brand px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60"
-                  >
-                    {avatarUploading ? "Salvando..." : "Salvar foto"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleAvatarCancel}
-                    disabled={avatarUploading}
-                    className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                  >
-                    Cancelar
-                  </button>
-                </>
-              )}
-
-              {!hasPendingFile && savedAvatarUrl && (
+              {hasAvatar && (
                 <button
                   type="button"
                   onClick={handleAvatarRemove}
                   disabled={avatarUploading}
-                  className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                  className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-500/10"
                 >
                   Remover foto
                 </button>
