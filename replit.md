@@ -139,3 +139,12 @@ O projeto utiliza `prisma migrate` com provider **postgresql**. Em 10/04/2026, o
 - E-mail é obrigatório para MANAGER e USER; opcional apenas para CLIENT.
 - MANAGER só enxerga dados da própria empresa; ADMIN enxerga tudo.
 - Server actions do Kanban: nunca confiar no `companyId` do form; sempre buscar do banco.
+- Filtros multi-tenant: queries do portal do cliente sempre devem combinar `clientId` E `companyId` (defesa em profundidade).
+
+## Portal do cliente (role CLIENT)
+
+- `/dashboard` para CLIENT renderiza `ClientPortalShell` (hub) com 7 cards: Dados, Contatos, Documentos, Contratos, Financeiro, Processos, Conta.
+- Sub-rotas em `src/app/dashboard/cliente/{dados,contatos,documentos,contratos,financeiro}/` — todas read-only, com `requireSession` + `role===CLIENT` + filtro `clientId+companyId`.
+- Card "Processos" → `/dashboard/processos/cliente`. Card "Conta" → `/dashboard/perfil`.
+- Sidebar do CLIENT só exibe "Início" (item "Meu Processo" foi removido — acesso pelo card do hub).
+- `/api/documents/download`: para CLIENT, exige `doc.clientId === session.user.id` além do `companyId` (evita IDOR intra-tenant).
