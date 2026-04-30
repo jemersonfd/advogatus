@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { verifyTenantToken } from "@/lib/tenant-token";
 
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 dias
 
@@ -29,11 +30,33 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {
         login: { label: "Login ou e-mail", type: "text" },
         password: { label: "Senha", type: "password" },
+        tenantToken: { label: "Tenant", type: "text" },
       },
       async authorize(credentials) {
         const login = credentials?.login as string | undefined;
         const password = credentials?.password as string | undefined;
+        const tenantToken = credentials?.tenantToken as string | undefined;
         if (!login || !password) return null;
+
+        // O tenant é determinado por um token assinado pelo servidor (HMAC com
+        // AUTH_SECRET) emitido pelas páginas /[slug] e /login. Isso impede que
+        // o cliente force um slug diferente do contexto da URL onde o login
+        // foi originado.
+        const tenant = verifyTenantToken(tenantToken);
+        if (!tenant) return null;
+        const slug = tenant.slug;
+
+        // Resolve a empresa do slug (quando vier). Se vier slug e ele não existir,
+        // rejeita sem revelar nada.
+        let companyId: string | null = null;
+        if (slug) {
+          const company = await prisma.company.findUnique({
+            where: { slug },
+            select: { id: true },
+          });
+          if (!company) return null;
+          companyId = company.id;
+        }
 
         const normalized = login.toLowerCase().trim();
         const user = await prisma.user.findFirst({
@@ -45,6 +68,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const ok = await bcrypt.compare(password, user.passwordHash);
         if (!ok) return null;
+
+        // Isolamento multi-tenant:
+        // - Login pelo /[slug]: usuário precisa pertencer àquele escritório
+        // - Login pelo /login (sem slug): só admin de plataforma (sem empresa)
+        if (companyId) {
+          if (user.companyId !== companyId) return null;
+        } else {
+          if (user.companyId) return null;
+        }
 
         return {
           id: user.id,

@@ -2,8 +2,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LegalFooter } from "@/components/marketing/legal-footer";
 import { LoginForm } from "@/components/auth/login-form";
+import { signTenantToken } from "@/lib/tenant-token";
+
+export const dynamic = "force-dynamic";
 
 export default function LoginPage() {
+  const tenantToken = signTenantToken("");
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-zinc-950">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-12">
@@ -17,7 +21,7 @@ export default function LoginPage() {
           </p>
           <div className="mt-6">
             <Suspense fallback={<p className="text-sm text-slate-500">Carregando…</p>}>
-              <LoginForm />
+              <LoginForm tenantToken={tenantToken} />
             </Suspense>
           </div>
           <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">

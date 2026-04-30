@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LoginForm } from "@/components/auth/login-form";
 import Link from "next/link";
 import { buildPalette } from "@/lib/theme";
+import { signTenantToken } from "@/lib/tenant-token";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function SlugLoginPage({ params }: Props) {
     .join("")
     .toUpperCase();
   const theme = buildPalette(company.primaryColor ?? "#1d4ed8");
+  const tenantToken = signTenantToken(company.slug ?? "");
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4" style={{ background: "#2d2d2d" }}>
@@ -66,7 +68,7 @@ export default async function SlugLoginPage({ params }: Props) {
               Acesse sua conta
             </h2>
             <Suspense fallback={<div className="h-44 animate-pulse rounded-xl bg-slate-100" />}>
-              <LoginForm brandColor={theme.brand} />
+              <LoginForm brandColor={theme.brand} tenantToken={tenantToken} />
             </Suspense>
           </div>
         </div>

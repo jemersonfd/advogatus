@@ -6,9 +6,15 @@ import { useState } from "react";
 
 type LoginFormProps = {
   brandColor?: string;
+  /**
+   * Token assinado pelo servidor que identifica o tenant da página de login
+   * (HMAC com AUTH_SECRET). É emitido por /[slug]/page.tsx e /login/page.tsx
+   * e validado no server em src/auth.ts.authorize.
+   */
+  tenantToken: string;
 };
 
-export function LoginForm({ brandColor }: LoginFormProps) {
+export function LoginForm({ brandColor, tenantToken }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
@@ -27,6 +33,7 @@ export function LoginForm({ brandColor }: LoginFormProps) {
     const res = await signIn("credentials", {
       login,
       password,
+      tenantToken,
       redirect: false,
       callbackUrl,
     });
