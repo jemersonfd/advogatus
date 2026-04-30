@@ -146,5 +146,5 @@ O projeto utiliza `prisma migrate` com provider **postgresql**. Em 10/04/2026, o
 - `/dashboard` para CLIENT renderiza `ClientPortalShell` (hub) com 7 cards: Dados, Contatos, Documentos, Contratos, Financeiro, Processos, Conta.
 - Sub-rotas em `src/app/dashboard/cliente/{dados,contatos,documentos,contratos,financeiro}/` — todas read-only, com `requireSession` + `role===CLIENT` + filtro `clientId+companyId`.
 - Card "Processos" → `/dashboard/processos/cliente`. Card "Conta" → `/dashboard/perfil`.
-- Sidebar do CLIENT só exibe "Início" (item "Meu Processo" foi removido — acesso pelo card do hub).
+- Sidebar inteiro é ocultado para CLIENT (incluindo o botão hambúrguer no mobile) — toda navegação acontece via cards do hub. Em cada subtela (e em `/dashboard/perfil`), o `ClientPortalSectionHeader` fornece o link "Voltar para o início".
 - `/api/documents/download`: para CLIENT, exige `doc.clientId === session.user.id` além do `companyId` (evita IDOR intra-tenant).

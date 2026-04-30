@@ -222,7 +222,7 @@ export function DashboardShell({
 
   return (
     <div className="flex min-h-screen bg-slate-100 dark:bg-zinc-950">
-      {sidebarOpen && (
+      {!isClient && sidebarOpen && (
         <button
           type="button"
           className="fixed inset-0 z-40 bg-black/50 md:hidden"
@@ -231,7 +231,8 @@ export function DashboardShell({
         />
       )}
 
-      {/* ── Sidebar ── */}
+      {/* ── Sidebar (oculta para CLIENT — navegação é via hub em /dashboard) ── */}
+      {!isClient && (
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex flex-col transition-all duration-200 md:sticky md:top-0 md:z-0 md:h-screen md:shrink-0 ${sidebarWidth} ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
@@ -391,6 +392,7 @@ export function DashboardShell({
           </button>
         </div>
       </aside>
+      )}
 
       {/* ── Main ── */}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -399,16 +401,18 @@ export function DashboardShell({
           style={{ background: gradient }}
         >
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className="inline-flex rounded-md p-2 text-white/60 hover:bg-white/10 hover:text-white md:hidden"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Abrir menu"
-            >
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
+            {!isClient && (
+              <button
+                type="button"
+                className="inline-flex rounded-md p-2 text-white/60 hover:bg-white/10 hover:text-white md:hidden"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Abrir menu"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-3">
             {!isClient && <NotificationBell />}

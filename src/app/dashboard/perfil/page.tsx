@@ -2,6 +2,7 @@ import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import { ProfileTabs } from "@/components/account/profile-tabs";
+import { ClientPortalSectionHeader } from "@/components/client-portal/section-header";
 
 const roleLabels: Record<string, string> = {
   [ROLES.ADMIN]: "Admin da plataforma",
@@ -41,12 +42,16 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Meu perfil</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
-          Gerencie seus dados, senha e preferências de notificação.
-        </p>
-      </header>
+      {isClient ? (
+        <ClientPortalSectionHeader title="Conta" />
+      ) : (
+        <header>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Meu perfil</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+            Gerencie seus dados, senha e preferências de notificação.
+          </p>
+        </header>
+      )}
 
       <ProfileTabs
         initial={{
