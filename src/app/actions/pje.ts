@@ -196,6 +196,31 @@ export async function addPjeProcess(
   }
 }
 
+/**
+ * Marca/desmarca uma movimentação como visível ao cliente vinculado ao
+ * processo PJe. Restrito a membros do escritório dono do processo
+ * (ADMIN/MANAGER/USER); CLIENT nunca pode chamar.
+ */
+export async function toggleMovementVisibility(formData: FormData): Promise<void> {
+  const user = await requirePjeAccess();
+  const movementId = String(formData.get("movementId") ?? "");
+  const visible = String(formData.get("visible") ?? "") === "1";
+  if (!movementId) return;
+
+  const mov = await prisma.pjeMovement.findUnique({
+    where: { id: movementId },
+    select: { pjeProcessId: true, pjeProcess: { select: { companyId: true, id: true } } },
+  });
+  if (!mov) return;
+  if (user.role !== "ADMIN" && mov.pjeProcess.companyId !== user.companyId) return;
+
+  await prisma.pjeMovement.update({
+    where: { id: movementId },
+    data: { visibleToClient: visible },
+  });
+  revalidatePath(`/dashboard/processos-pje/${mov.pjeProcess.id}`);
+}
+
 export async function deletePjeProcess(formData: FormData): Promise<void> {
   const user = await requirePjeAccess();
   const id = String(formData.get("id") ?? "").trim();
@@ -462,13 +487,15 @@ async function notifyMovements(processId: string, count: number): Promise<void> 
       })
       .catch((err) => console.error("[pje] notifications failed", err));
 
-    // E-mail best-effort para todos os destinatários: responsáveis (advogados)
-    // e cliente vinculado, quando houver e-mail e notificações ativas.
+    // E-mail best-effort para TODOS os destinatários (responsáveis +
+    // cliente vinculado). NÃO filtramos por `User.notificationsEnabled`
+    // porque esse flag default `false` e foi pensado para outras notas;
+    // movimentação processual é informação operacional crítica e o
+    // requisito da Fase 1 exige envio sempre que houver novidade.
     const emailRecipients = await prisma.user.findMany({
       where: {
         id: { in: Array.from(recipients) },
         email: { not: null },
-        notificationsEnabled: { not: false },
       },
       select: { id: true, email: true, name: true },
     });

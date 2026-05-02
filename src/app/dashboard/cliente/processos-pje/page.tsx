@@ -24,6 +24,7 @@ export default async function ClientPjePage() {
     orderBy: { updatedAt: "desc" },
     include: {
       movements: {
+        where: { visibleToClient: true },
         orderBy: { dataHora: "desc" },
         take: 5,
       },

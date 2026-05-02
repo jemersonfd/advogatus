@@ -95,6 +95,7 @@ export default async function PjeProcessDetailPage({
             codigo: m.codigo,
             nome: m.nome,
             dataHora: m.dataHora.toISOString(),
+            visibleToClient: m.visibleToClient,
           })),
         }}
         clients={clients}

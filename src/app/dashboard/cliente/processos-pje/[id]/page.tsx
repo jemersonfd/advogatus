@@ -28,7 +28,13 @@ export default async function ClientPjeDetailPage({
   const proc = await prisma.pjeProcess.findFirst({
     where: { id, clientId: userId, companyId },
     include: {
-      movements: { orderBy: { dataHora: "desc" } },
+      // Cliente só enxerga movimentações marcadas como visíveis pelo
+      // escritório (campo `visibleToClient`, default true). Movimentações
+      // ocultadas pelo advogado responsável não aparecem aqui.
+      movements: {
+        where: { visibleToClient: true },
+        orderBy: { dataHora: "desc" },
+      },
     },
   });
   if (!proc) notFound();

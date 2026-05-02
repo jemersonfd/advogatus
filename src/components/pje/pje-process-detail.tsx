@@ -1,12 +1,18 @@
 "use client";
 
-import { updatePjeProcessLinks } from "@/app/actions/pje";
+import { updatePjeProcessLinks, toggleMovementVisibility } from "@/app/actions/pje";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { formatCnj } from "@/lib/datajud";
 import { useRouter } from "next/navigation";
 
-type Movement = { id: string; codigo: number | null; nome: string; dataHora: string };
+type Movement = {
+  id: string;
+  codigo: number | null;
+  nome: string;
+  dataHora: string;
+  visibleToClient: boolean;
+};
 type Person = { id: string; name: string };
 
 export type PjeProcessFull = {
@@ -231,6 +237,31 @@ export function PjeProcessDetail({
                     </p>
                   )}
                 </div>
+                {process.clientId && (
+                  <form action={toggleMovementVisibility} className="shrink-0">
+                    <input type="hidden" name="movementId" value={m.id} />
+                    <input
+                      type="hidden"
+                      name="visible"
+                      value={m.visibleToClient ? "0" : "1"}
+                    />
+                    <button
+                      type="submit"
+                      title={
+                        m.visibleToClient
+                          ? "Ocultar esta movimentação para o cliente"
+                          : "Tornar esta movimentação visível para o cliente"
+                      }
+                      className={`rounded-lg border px-2 py-1 text-[11px] font-medium ${
+                        m.visibleToClient
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                          : "border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400"
+                      }`}
+                    >
+                      {m.visibleToClient ? "Visível ao cliente" : "Oculta do cliente"}
+                    </button>
+                  </form>
+                )}
               </li>
             ))}
           </ol>

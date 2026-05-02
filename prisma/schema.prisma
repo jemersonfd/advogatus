@@ -518,6 +518,10 @@ model PjeMovement {
   /// Data/hora em que a movimentação ocorreu no tribunal (UTC).
   dataHora     DateTime
   createdAt    DateTime   @default(now())
+  /// Quando `true`, a movimentação aparece também no portal do cliente.
+  /// O escritório pode ocultar movimentações sensíveis desmarcando o
+  /// "olho" no detalhe interno do processo.
+  visibleToClient Boolean @default(true)
 
   @@unique([pjeProcessId, contentHash])
   @@index([pjeProcessId, dataHora])
