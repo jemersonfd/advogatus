@@ -17,6 +17,21 @@ function formatEventWhen(date: Date): string {
   });
 }
 
+/**
+ * Escapa caracteres com significado em HTML para evitar injeção quando
+ * variáveis fornecidas pelo usuário (título do evento, nome do organizador,
+ * nome do convidado, etc.) são interpoladas no template do e-mail.
+ */
+function escapeHtml(value: string | null | undefined): string {
+  if (value == null) return "";
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function siteBaseUrl(): string {
   if (process.env.NEXTAUTH_URL) return process.env.NEXTAUTH_URL.replace(/\/$/, "");
   if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
@@ -93,7 +108,16 @@ async function sendInviteEmail(opts: {
   const when = formatEventWhen(opts.startAt);
   const whenEnd = opts.endAt.toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-  const greeting = opts.toName ? `Olá, ${opts.toName}!` : "Olá!";
+  // Variáveis controladas pelo usuário (nome, título do evento, nome do
+  // convidado) são escapadas antes de entrar no template HTML para evitar
+  // injeção. URLs e datas formatadas são geradas pelo servidor a partir de
+  // valores confiáveis (token assinado, env vars), então não precisam de
+  // escape — mas mantemos `escapeHtml` no token por defesa em profundidade.
+  const safeOrganizer = escapeHtml(opts.organizerName);
+  const safeTitle = escapeHtml(opts.eventTitle);
+  const safeName = escapeHtml(opts.toName);
+  const safeGreeting = safeName ? `Olá, ${safeName}!` : "Olá!";
+  const safeToken = encodeURIComponent(opts.token);
 
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -104,10 +128,10 @@ async function sendInviteEmail(opts: {
     <h1 style="color:#fff;margin:0;font-size:20px">📅 Convite para compromisso</h1>
   </div>
   <div style="padding:28px">
-    <p style="margin-top:0;color:#334155">${greeting}</p>
-    <p style="color:#334155"><strong>${opts.organizerName}</strong> convidou você para o seguinte compromisso:</p>
+    <p style="margin-top:0;color:#334155">${safeGreeting}</p>
+    <p style="color:#334155"><strong>${safeOrganizer}</strong> convidou você para o seguinte compromisso:</p>
     <div style="background:#f1f5f9;border-radius:8px;padding:16px;margin:20px 0">
-      <p style="margin:0;font-size:18px;font-weight:700;color:#0f172a">${opts.eventTitle}</p>
+      <p style="margin:0;font-size:18px;font-weight:700;color:#0f172a">${safeTitle}</p>
       <p style="margin:8px 0 0;color:#475569;font-size:14px">📆 ${when} – ${whenEnd}</p>
     </div>
     <p style="color:#334155;margin-bottom:24px">Confirme sua presença clicando em um dos botões abaixo:</p>
@@ -115,12 +139,13 @@ async function sendInviteEmail(opts: {
       <a href="${acceptUrl}" style="display:inline-block;background:#16a34a;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px">✅ Confirmar presença</a>
       <a href="${rejectUrl}" style="display:inline-block;background:#dc2626;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px">❌ Não vou poder ir</a>
     </div>
-    <p style="color:#94a3b8;font-size:12px;margin-top:32px">Ou acesse o link: ${base}/convite/${opts.token}</p>
+    <p style="color:#94a3b8;font-size:12px;margin-top:32px">Ou acesse o link: ${base}/convite/${safeToken}</p>
   </div>
 </div>
 </body>
 </html>`;
 
+  const greeting = opts.toName ? `Olá, ${opts.toName}!` : "Olá!";
   const text = `${greeting}\n\n${opts.organizerName} convidou você para:\n\n${opts.eventTitle}\n${when} – ${whenEnd}\n\nConfirmar presença: ${acceptUrl}\nNão vou poder ir: ${rejectUrl}`;
 
   try {
@@ -132,7 +157,10 @@ async function sendInviteEmail(opts: {
       text,
     });
   } catch (err) {
-    console.error("[agenda] failed to send invite email", err);
+    // Não logar `err` cru: pode conter o endereço do destinatário ou outros
+    // dados pessoais. Logamos só a classe/mensagem do erro.
+    const reason = err instanceof Error ? err.message : "erro desconhecido";
+    console.error(`[agenda] failed to send invite email: ${reason}`);
   }
 }
 
