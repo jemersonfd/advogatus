@@ -138,9 +138,11 @@ export function parseCnj(input: string): CnjParts | null {
   const tribunal = digits.slice(14, 16);
   const origem = digits.slice(16, 20);
 
-  // Validação do dígito verificador (mod 97).
-  const semDV = `${sequencial}${ano}${segmento}${tribunal}${origem}`;
-  const calcDV = (BigInt(98) - (BigInt(semDV) % BigInt(97)))
+  // Validação do dígito verificador (Resolução CNJ 65/2008, art. 4º):
+  //   N = NNNNNNN + AAAA + J + TR + OOOO + "00"   (concatena "00" no fim)
+  //   DV = 98 - (N mod 97)
+  const N = `${sequencial}${ano}${segmento}${tribunal}${origem}00`;
+  const calcDV = (BigInt(98) - (BigInt(N) % BigInt(97)))
     .toString()
     .padStart(2, "0");
   if (calcDV !== digito) return null;
