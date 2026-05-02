@@ -82,8 +82,8 @@ export default async function PjeProcessesPage() {
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
             Acompanhamento automático de processos via API Pública DataJud do
-            CNJ. As movimentações são sincronizadas diariamente, durante a
-            madrugada (22h–6h).
+            CNJ. As movimentações são sincronizadas a cada 2 horas, com
+            janela de silêncio entre 22h e 6h (horário de Brasília).
           </p>
         </div>
       </header>

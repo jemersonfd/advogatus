@@ -530,10 +530,11 @@ async function notifyMovements(processId: string, count: number): Promise<void> 
 
 /**
  * Marca o instante mínimo da próxima sincronização para evitar consultas
- * redundantes ao DataJud. A cadência alvo é de 2 horas: o cron noturno
- * (22h–06h America/Sao_Paulo) só processa registros cujo `nextSyncAt`
- * esteja vencido. Esta função NÃO força a execução fora da janela — o
- * próprio endpoint do cron aplica esse gate.
+ * redundantes ao DataJud. A cadência alvo é de 2 horas: o cron processa
+ * apenas registros cujo `nextSyncAt` esteja vencido e respeita uma
+ * **janela de silêncio** entre 22h e 06h (America/Sao_Paulo) durante a
+ * qual nada é consultado. Esta função apenas reagenda — o gate de
+ * silêncio é aplicado pelo próprio endpoint do cron.
  */
 function nextWindow(now: Date): Date {
   return new Date(now.getTime() + 2 * 60 * 60 * 1000);
