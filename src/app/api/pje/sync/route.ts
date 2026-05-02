@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { runSyncForProcess } from "@/app/actions/pje";
+import { runDatajudSyncForProcess } from "@/lib/datajud-sync";
 import { isInSilenceWindow } from "@/lib/pje-window";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
  *   NÃO consulta o DataJud (recomendação do CNJ). Nesse intervalo o
  *   endpoint responde 200 com `skipped: true` (a menos que `?force=1`
  *   venha de um ADMIN logado).
- * - Throttling: somente sincroniza processos com `nextSyncAt` no passado
- *   ou nulo, e em lotes de até 50 por execução para evitar timeout.
+ * - Throttling: somente sincroniza processos com `nextDatajudSyncAt` no
+ *   passado ou nulo, em lotes de até 50 por execução.
  */
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -31,9 +31,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // `force=1` só é honrado para ADMIN logado (debug/manual a partir do
-  // dashboard). Crons externos com `x-cron-token` SEMPRE respeitam a
-  // janela de silêncio 22h–06h (recomendação do CNJ).
   const force = isAdmin && req.nextUrl.searchParams.get("force") === "1";
   const now = new Date();
   if (!force && isInSilenceWindow(now)) {
@@ -45,12 +42,16 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const due = await prisma.pjeProcess.findMany({
+  // Apenas processos ATIVOS com CNJ reconhecido (tribunalAlias preenchido)
+  // entram no cron. O alias é calculado no momento do create/update do
+  // processo a partir do número CNJ.
+  const due = await prisma.process.findMany({
     where: {
       status: "ACTIVE",
-      OR: [{ nextSyncAt: null }, { nextSyncAt: { lte: now } }],
+      tribunalAlias: { not: null },
+      OR: [{ nextDatajudSyncAt: null }, { nextDatajudSyncAt: { lte: now } }],
     },
-    orderBy: { nextSyncAt: { sort: "asc", nulls: "first" } },
+    orderBy: { nextDatajudSyncAt: { sort: "asc", nulls: "first" } },
     take: 50,
     select: { id: true },
   });
@@ -59,7 +60,7 @@ export async function GET(req: NextRequest) {
   let okCount = 0;
   let failCount = 0;
   for (const p of due) {
-    const r = await runSyncForProcess(p.id);
+    const r = await runDatajudSyncForProcess(p.id);
     if (r.ok) okCount++;
     else failCount++;
     totalNew += r.newMovements;

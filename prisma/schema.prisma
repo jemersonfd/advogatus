@@ -27,7 +27,6 @@ model Company {
   datajudApiKey String?
   users          User[]
   processes      Process[]
-  pjeProcesses   PjeProcess[]
   deadlines      Deadline[]
   events         CalendarEvent[]
   emailConfig    EmailConfig?
@@ -91,8 +90,6 @@ model User {
   createdTasks        Task[]            @relation("TaskCreatedBy")
   processesAsClient   Process[]         @relation("ProcessClient")
   processAssignments  ProcessAssignee[]
-  pjeProcessesAsClient PjeProcess[]     @relation("PjeProcessClient")
-  pjeProcessAssignments PjeProcessAssignee[] @relation("PjeProcessAssignee")
   documents           Document[]
   contacts            Contact[]         @relation("ClientContacts")
   clientDocuments     Document[]        @relation("ClientDocuments")
@@ -191,10 +188,28 @@ model Process {
   judgmentValue    Float?
   tribunal         String?
   vara             String?
+  /// Alias DataJud (ex.: "tjsp", "trf3") deduzido do número CNJ. Quando preenchido, o processo é elegível para sincronização automática.
+  tribunalAlias    String?
+  /// Capa cacheada do DataJud — atualizada a cada sincronização.
+  pjeClasse           String?
+  pjeAssuntos         String?
+  pjeOrgaoJulgador    String?
+  pjeGrau             String?
+  pjeFormato          String?
+  pjeSistema          String?
+  pjeNivelSigilo      Int?
+  pjeDataAjuizamento  DateTime?
+  /// Última sincronização bem-sucedida com o DataJud.
+  lastDatajudSyncAt   DateTime?
+  /// Última mensagem de erro do DataJud (null quando ok).
+  lastDatajudError    String?
+  /// Próxima sincronização agendada (cadência ~2h, respeitando janela de silêncio).
+  nextDatajudSyncAt   DateTime?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
   @@index([companyId, status])
+  @@index([nextDatajudSyncAt])
 }
 
 /// Movimentação/andamento de um processo jurídico.
@@ -209,6 +224,12 @@ model ProcessStep {
   /// Se true, o cliente pode ver esta movimentação no portal (padrão: oculto)
   visibleToClient Boolean  @default(false)
   sortOrder       Int      @default(0)
+  /// Origem da movimentação: "MANUAL" (cadastrada por advogado) ou "DATAJUD" (importada da API CNJ).
+  source          String   @default("MANUAL")
+  /// Código CNJ da movimentação quando importada do DataJud.
+  externalCode    Int?
+  /// Hash de deduplicação para movimentações importadas (codigo|nome|dataHora SHA-256). Único por processId via índice parcial.
+  externalHash    String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -449,80 +470,3 @@ model ContractAgreement {
   @@index([agreementId])
 }
 
-/// Processo monitorado via API Pública DataJud (CNJ).
-/// status: ACTIVE | ARCHIVED
-model PjeProcess {
-  id              String        @id @default(cuid())
-  companyId       String
-  company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  /// Número CNJ canônico — somente dígitos (20). Garantimos unicidade
-  /// por escritório para evitar cadastro duplicado do mesmo processo.
-  numeroCnj       String
-  /// Alias do tribunal extraído do CNJ ("tjsp", "trf3", "trt2", "stf"...)
-  tribunalAlias   String
-  /// Nome amigável do tribunal ("TJSP", "TRF3"...)
-  tribunalLabel   String
-  /// Cliente vinculado (opcional — User com role=CLIENT)
-  clientId        String?
-  client          User?         @relation("PjeProcessClient", fields: [clientId], references: [id], onDelete: SetNull)
-  /// Advogados responsáveis (M2M)
-  assignees       PjeProcessAssignee[]
-  /// Capa cacheada do processo (vinda do DataJud na última sync)
-  classe          String?
-  assuntos        String?       // CSV de assuntos
-  orgaoJulgador   String?
-  grau            String?
-  formato         String?       // "Eletrônico" | "Físico"
-  sistema         String?       // "PJe", "EProc", "Apolo"...
-  nivelSigilo     Int?
-  dataAjuizamento DateTime?
-  status          String        @default("ACTIVE")
-  /// Última sincronização concluída com sucesso (UTC).
-  lastSyncedAt    DateTime?
-  /// Último erro de sincronização (texto curto, para UI).
-  lastSyncError   String?
-  /// Próxima sincronização permitida — usado para throttling do cron.
-  nextSyncAt      DateTime?
-  movements       PjeMovement[]
-  createdById     String
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  @@unique([companyId, numeroCnj])
-  @@index([companyId, status])
-  @@index([clientId])
-  @@index([nextSyncAt])
-}
-
-/// Vínculo many-to-many entre PjeProcess e User (responsáveis).
-model PjeProcessAssignee {
-  pjeProcessId String
-  userId       String
-  pjeProcess   PjeProcess @relation(fields: [pjeProcessId], references: [id], onDelete: Cascade)
-  user         User       @relation("PjeProcessAssignee", fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([pjeProcessId, userId])
-  @@index([userId])
-}
-
-/// Movimentação processual oriunda do DataJud.
-model PjeMovement {
-  id           String     @id @default(cuid())
-  pjeProcessId String
-  pjeProcess   PjeProcess @relation(fields: [pjeProcessId], references: [id], onDelete: Cascade)
-  /// Hash de conteúdo para deduplicar entre execuções do sync.
-  /// SHA-256(codigo + nome + dataHora ISO).
-  contentHash  String
-  codigo       Int?
-  nome         String
-  /// Data/hora em que a movimentação ocorreu no tribunal (UTC).
-  dataHora     DateTime
-  createdAt    DateTime   @default(now())
-  /// Quando `true`, a movimentação aparece também no portal do cliente.
-  /// O escritório pode ocultar movimentações sensíveis desmarcando o
-  /// "olho" no detalhe interno do processo.
-  visibleToClient Boolean @default(true)
-
-  @@unique([pjeProcessId, contentHash])
-  @@index([pjeProcessId, dataHora])
-}

@@ -5,8 +5,19 @@ import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { parseCnj } from "@/lib/datajud";
+import { runDatajudSyncForProcess } from "@/lib/datajud-sync";
 
 const REVALIDATE_LIST = "/dashboard/processos";
+
+/** Best-effort: dispara uma sincronização DataJud sem bloquear a request. */
+function fireAndForgetDatajudSync(processId: string): void {
+  // Não aguardamos — a primeira sync pode demorar 1–3s e não queremos
+  // travar o create/update. Erros são apenas logados.
+  void runDatajudSyncForProcess(processId).catch((err) => {
+    console.error("[processes] auto-sync DataJud falhou", err);
+  });
+}
 
 /* ── Permission helpers ── */
 
@@ -130,7 +141,11 @@ export async function createProcess(formData: FormData) {
   const assigneeIds = formData.getAll("assigneeIds").map(String).filter(Boolean);
   await validateProcessFKs(companyId, data.clientId, assigneeIds);
 
-  await prisma.process.create({
+  // Se o número for um CNJ válido, calculamos o alias DataJud para
+  // habilitar a sincronização automática deste processo no cron.
+  const cnj = data.number ? parseCnj(data.number) : null;
+
+  const created = await prisma.process.create({
     data: {
       title: data.title,
       number: data.number ?? null,
@@ -148,13 +163,16 @@ export async function createProcess(formData: FormData) {
       phase: data.phase ?? null,
       risk: data.risk ?? null,
       judgmentValue: judgmentValue,
-      tribunal: data.tribunal ?? null,
+      tribunal: data.tribunal ?? (cnj?.tribunalLabel ?? null),
       vara: data.vara ?? null,
+      tribunalAlias: cnj?.alias ?? null,
       assignees: assigneeIds.length > 0
         ? { create: assigneeIds.map((userId) => ({ userId })) }
         : undefined,
     },
+    select: { id: true },
   });
+  if (cnj) fireAndForgetDatajudSync(created.id);
   revalidatePath(REVALIDATE_LIST);
 }
 
@@ -204,6 +222,10 @@ export async function updateProcess(formData: FormData) {
   const assigneeIds = formData.getAll("assigneeIds").map(String).filter(Boolean);
   await validateProcessFKs(targetCompanyId, data.clientId, assigneeIds);
 
+  const cnj = data.number ? parseCnj(data.number) : null;
+  const numberChanged = (data.number ?? null) !== existing.number;
+  const aliasChanged = (cnj?.alias ?? null) !== existing.tribunalAlias;
+
   await prisma.process.update({
     where: { id },
     data: {
@@ -223,14 +245,18 @@ export async function updateProcess(formData: FormData) {
       phase: data.phase ?? null,
       risk: data.risk ?? null,
       judgmentValue: judgmentValue,
-      tribunal: data.tribunal ?? null,
+      tribunal: data.tribunal ?? (cnj?.tribunalLabel ?? null),
       vara: data.vara ?? null,
+      tribunalAlias: cnj?.alias ?? null,
       assignees: {
         deleteMany: {},
         create: assigneeIds.map((userId) => ({ userId })),
       },
+      // Se o CNJ mudou (ou ganhou alias), reagendamos a sync imediata.
+      ...(aliasChanged ? { nextDatajudSyncAt: null, lastDatajudError: null } : {}),
     },
   });
+  if (cnj && (numberChanged || aliasChanged)) fireAndForgetDatajudSync(id);
   revalidatePath(REVALIDATE_LIST);
   revalidatePath(`${REVALIDATE_LIST}/${id}`);
 }
@@ -298,6 +324,15 @@ export async function updateProcessStep(formData: FormData) {
 
   await requireMgr(step.process.companyId);
 
+  // Movimentações DATAJUD são read-only: o conteúdo vem da API CNJ e
+  // seria sobrescrito na próxima sincronização. Apenas a visibilidade
+  // ao cliente pode ser alternada (server action `toggleStepVisibility`).
+  if (step.source === "DATAJUD") {
+    throw new Error(
+      "Movimentações importadas do DataJud não podem ser editadas — apenas o toggle de visibilidade é permitido."
+    );
+  }
+
   const parsed = stepSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description") || undefined,
@@ -346,6 +381,16 @@ export async function deleteProcessStep(formData: FormData) {
   if (!step) return;
 
   await requireMgr(step.process.companyId);
+
+  // Movimentações DATAJUD são re-sincronizadas a cada 2h — uma exclusão
+  // manual seria recriada na próxima passada do cron. Bloqueamos no
+  // servidor para refletir o que a UI já não permite.
+  if (step.source === "DATAJUD") {
+    throw new Error(
+      "Movimentações importadas do DataJud não podem ser excluídas — desmarque a visibilidade ao cliente se desejar ocultá-la."
+    );
+  }
+
   await prisma.processStep.delete({ where: { id } });
   revalidatePath(`${REVALIDATE_LIST}/${step.processId}`);
 }

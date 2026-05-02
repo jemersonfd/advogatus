@@ -17,7 +17,9 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
     include: {
       client: { select: { name: true } },
       assignees: { include: { user: { select: { id: true, name: true } } } },
-      steps: { orderBy: { sortOrder: "asc" } },
+      // Mais recente em cima — unifica movimentações MANUAIS e DATAJUD
+      // numa única timeline cronológica.
+      steps: { orderBy: { occurredAt: "desc" } },
     },
   });
 
@@ -61,6 +63,16 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
     judgmentValue: process.judgmentValue,
     tribunal: process.tribunal,
     vara: process.vara,
+    tribunalAlias: process.tribunalAlias,
+    pjeClasse: process.pjeClasse,
+    pjeAssuntos: process.pjeAssuntos,
+    pjeOrgaoJulgador: process.pjeOrgaoJulgador,
+    pjeGrau: process.pjeGrau,
+    pjeFormato: process.pjeFormato,
+    pjeSistema: process.pjeSistema,
+    pjeDataAjuizamento: process.pjeDataAjuizamento ? process.pjeDataAjuizamento.toISOString() : null,
+    lastDatajudSyncAt: process.lastDatajudSyncAt ? process.lastDatajudSyncAt.toISOString() : null,
+    lastDatajudError: process.lastDatajudError,
     steps: process.steps.map((s) => ({
       id: s.id,
       title: s.title,
@@ -68,6 +80,7 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
       occurredAt: s.occurredAt.toISOString(),
       visibleToClient: s.visibleToClient,
       sortOrder: s.sortOrder,
+      source: s.source,
     })),
   };
 

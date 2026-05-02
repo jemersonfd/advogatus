@@ -28,6 +28,8 @@ export type StepItem = {
   occurredAt: string;
   visibleToClient: boolean;
   sortOrder: number;
+  /** "MANUAL" (editável) ou "DATAJUD" (read-only, vindo da API CNJ). */
+  source: string;
 };
 
 export type ProcessFull = {
@@ -53,6 +55,17 @@ export type ProcessFull = {
   judgmentValue: number | null;
   tribunal: string | null;
   vara: string | null;
+  /** Capa DataJud + agendamento (preenchidos quando o CNJ é reconhecido). */
+  tribunalAlias: string | null;
+  pjeClasse: string | null;
+  pjeAssuntos: string | null;
+  pjeOrgaoJulgador: string | null;
+  pjeGrau: string | null;
+  pjeFormato: string | null;
+  pjeSistema: string | null;
+  pjeDataAjuizamento: string | null;
+  lastDatajudSyncAt: string | null;
+  lastDatajudError: string | null;
   steps: StepItem[];
 };
 
@@ -90,7 +103,11 @@ export function ProcessDetail({
   const [visibilityMap, setVisibilityMap] = useState<Record<string, boolean>>({});
   const [, startTransition] = useTransition();
 
-  const steps = [...process.steps].sort((a, b) => a.sortOrder - b.sortOrder);
+  // Timeline cronológica: mais recente primeiro. Mistura MANUAIS e
+  // DATAJUD numa única lista (DATAJUD = read-only, sem editar/excluir).
+  const steps = [...process.steps].sort(
+    (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()
+  );
   const showJudgment = process.phase ? JUDGMENT_PHASES.includes(process.phase) : false;
 
   function handleToggleVisibility(stepId: string, currentVisible: boolean) {
@@ -221,6 +238,11 @@ export function ProcessDetail({
         </div>
       </div>
 
+      {/* Bloco DataJud — visível somente quando o CNJ foi reconhecido */}
+      {process.tribunalAlias && (
+        <DatajudSyncCard process={process} canEdit={canEdit} />
+      )}
+
       {/* Movimentações timeline */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
@@ -254,14 +276,20 @@ export function ProcessDetail({
             <ol className="relative border-l border-slate-200 pl-6 space-y-6">
               {steps.map((step) => {
                 const isVisible = visibilityMap[step.id] ?? step.visibleToClient;
+                const isDatajud = step.source === "DATAJUD";
                 return (
                   <li key={step.id} className="relative">
-                    <span className="absolute -left-[25px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-brand ring-1 ring-brand/30" />
+                    <span className={`absolute -left-[25px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ring-1 ${isDatajud ? "bg-indigo-500 ring-indigo-500/30" : "bg-brand ring-brand/30"}`} />
                     <div className="group rounded-xl border border-slate-100 bg-slate-50/60 p-4 transition hover:bg-white hover:shadow-sm">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="text-sm font-semibold text-slate-800">{step.title}</p>
+                            {isDatajud && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-600">
+                                DataJud
+                              </span>
+                            )}
                             {isVisible ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand">
                                 <EyeOnIcon />
@@ -291,12 +319,19 @@ export function ProcessDetail({
                             >
                               {isVisible ? <EyeOnIcon size={16} /> : <EyeOffIcon size={16} />}
                             </button>
-                            <button type="button" onClick={() => setEditingStep(step)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar movimentação">
-                              <EditIcon />
-                            </button>
-                            <button type="button" onClick={() => setDeletingStep(step)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500" title="Excluir movimentação">
-                              <TrashIcon />
-                            </button>
+                            {/* Movimentações DATAJUD são read-only: o conteúdo
+                                vem da API CNJ e é re-sincronizado a cada 2h.
+                                Editar/excluir manualmente seria sobrescrito. */}
+                            {!isDatajud && (
+                              <>
+                                <button type="button" onClick={() => setEditingStep(step)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar movimentação">
+                                  <EditIcon />
+                                </button>
+                                <button type="button" onClick={() => setDeletingStep(step)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500" title="Excluir movimentação">
+                                  <TrashIcon />
+                                </button>
+                              </>
+                            )}
                           </div>
                         )}
                       </div>
@@ -334,6 +369,136 @@ export function ProcessDetail({
           setDeletingStep(null);
         }}
       />
+    </div>
+  );
+}
+
+/* ── Bloco "Sincronização DataJud" ── */
+
+function DatajudSyncCard({
+  process,
+  canEdit,
+}: {
+  process: ProcessFull;
+  canEdit: boolean;
+}) {
+  const [syncing, setSyncing] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  async function handleSync() {
+    setSyncing(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/pje/sync/${process.id}`, { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        newMovements?: number;
+      };
+      if (data.ok) {
+        setFeedback({
+          ok: true,
+          msg:
+            data.newMovements && data.newMovements > 0
+              ? `Sincronizado · ${data.newMovements} nova(s) movimentação(ões).`
+              : "Sincronizado · sem novidades.",
+        });
+        setTimeout(() => window.location.reload(), 600);
+      } else {
+        setFeedback({ ok: false, msg: data.error ?? "Falha ao sincronizar." });
+      }
+    } catch (err) {
+      setFeedback({
+        ok: false,
+        msg: err instanceof Error ? err.message : "Falha ao sincronizar.",
+      });
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  const lastSyncLabel = process.lastDatajudSyncAt
+    ? new Date(process.lastDatajudSyncAt).toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "nunca";
+
+  const ajuizLabel = process.pjeDataAjuizamento
+    ? new Date(process.pjeDataAjuizamento).toLocaleDateString("pt-BR")
+    : null;
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-indigo-100 bg-indigo-50/30 shadow-sm">
+      <div className="flex items-start justify-between gap-3 border-b border-indigo-100/70 px-6 py-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500 text-white">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                <path d="M21 12a9 9 0 11-3-6.7" />
+                <path d="M21 4v5h-5" />
+              </svg>
+            </span>
+            <h2 className="text-base font-semibold text-slate-900">Sincronização DataJud (CNJ)</h2>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            {process.tribunalAlias?.toUpperCase()} · Última atualização: {lastSyncLabel}
+            {" · "}Cadência automática a cada ~2h (pausada das 22h às 06h).
+          </p>
+        </div>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={handleSync}
+            disabled={syncing}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
+          >
+            {syncing ? (
+              <>
+                <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+                  <path d="M21 12a9 9 0 11-9-9" strokeLinecap="round" />
+                </svg>
+                Sincronizando…
+              </>
+            ) : (
+              <>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
+                  <path d="M21 12a9 9 0 11-3-6.7" />
+                  <path d="M21 4v5h-5" />
+                </svg>
+                Sincronizar agora
+              </>
+            )}
+          </button>
+        )}
+      </div>
+
+      {feedback && (
+        <div className={`px-6 py-2 text-xs ${feedback.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
+          {feedback.msg}
+        </div>
+      )}
+
+      {process.lastDatajudError && !feedback?.ok && (
+        <div className="px-6 py-2 text-xs bg-amber-50 text-amber-800">
+          Última falha: {process.lastDatajudError}
+        </div>
+      )}
+
+      {(process.pjeClasse || process.pjeAssuntos || process.pjeOrgaoJulgador || process.pjeGrau || process.pjeFormato || process.pjeSistema || ajuizLabel) && (
+        <div className="grid gap-4 px-6 py-4 sm:grid-cols-2">
+          {process.pjeClasse && <InfoRow label="Classe" value={process.pjeClasse} />}
+          {process.pjeOrgaoJulgador && <InfoRow label="Órgão julgador" value={process.pjeOrgaoJulgador} />}
+          {process.pjeAssuntos && <InfoRow label="Assuntos" value={process.pjeAssuntos} />}
+          {process.pjeGrau && <InfoRow label="Grau" value={process.pjeGrau} />}
+          {process.pjeFormato && <InfoRow label="Formato" value={process.pjeFormato} />}
+          {process.pjeSistema && <InfoRow label="Sistema" value={process.pjeSistema} />}
+          {ajuizLabel && <InfoRow label="Ajuizamento" value={ajuizLabel} />}
+        </div>
+      )}
     </div>
   );
 }

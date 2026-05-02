@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
-import { runSyncForProcess } from "@/app/actions/pje";
+import { runDatajudSyncForProcess } from "@/lib/datajud-sync";
 
 export const dynamic = "force-dynamic";
 
@@ -25,16 +25,22 @@ export async function POST(
   }
 
   const { id } = await params;
-  const proc = await prisma.pjeProcess.findUnique({
+  const proc = await prisma.process.findUnique({
     where: { id },
-    select: { id: true, companyId: true },
+    select: { id: true, companyId: true, tribunalAlias: true },
   });
   if (!proc) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
   if (user.role !== ROLES.ADMIN && proc.companyId !== user.companyId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  if (!proc.tribunalAlias) {
+    return NextResponse.json(
+      { ok: false, error: "Processo sem CNJ válido para o DataJud.", newMovements: 0 },
+      { status: 200 }
+    );
+  }
 
-  const result = await runSyncForProcess(proc.id);
+  const result = await runDatajudSyncForProcess(proc.id);
   if (!result.ok) {
     return NextResponse.json(
       { ok: false, error: result.error, newMovements: 0 },

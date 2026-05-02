@@ -195,7 +195,6 @@ export function DashboardShell({
     { href: "/dashboard/agenda", label: "Agenda", icon: CalendarIcon },
     ...(canSeeTasks ? [{ href: "/dashboard/tarefas", label: "Tarefas", icon: KanbanIcon }] : []),
     ...(canSeeTasks ? [{ href: "/dashboard/processos", label: "Processos", icon: ProcessIcon }] : []),
-    ...(canSeeTasks ? [{ href: "/dashboard/processos-pje", label: "Processos (PJe)", icon: ProcessIcon }] : []),
     // Cliente acessa "Meu Processo" pelo card do hub em /dashboard, não pelo sidebar.
     ...(isAdmin ? [{ href: "/dashboard/empresas", label: "Escritórios", icon: BuildingIcon }] : []),
     ...(canManageUsers ? [{ href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon }] : []),
