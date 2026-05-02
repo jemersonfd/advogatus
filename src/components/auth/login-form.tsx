@@ -111,7 +111,7 @@ export function LoginForm({ brandColor, tenantToken }: LoginFormProps) {
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 rounded-lg py-2.5 text-sm font-medium text-white disabled:opacity-60"
+        className="mt-2 rounded-lg bg-brand-700 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-800 disabled:opacity-60"
         style={
           brandColor
             ? {
