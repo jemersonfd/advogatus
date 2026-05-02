@@ -260,6 +260,27 @@ export async function fetchDatajudByCnj(params: {
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
+    // Mapeia falhas previsíveis para mensagens em português estáveis.
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(
+        "Chave de acesso ao DataJud inválida ou sem permissão. Atualize a chave em Configurações → Integração PJe."
+      );
+    }
+    if (res.status === 404) {
+      throw new Error(
+        `Tribunal "${cnj.alias}" não disponível na API Pública do DataJud no momento.`
+      );
+    }
+    if (res.status === 429) {
+      throw new Error(
+        "Limite de requisições do DataJud atingido. A próxima sincronização será reagendada automaticamente."
+      );
+    }
+    if (res.status >= 500) {
+      throw new Error(
+        `DataJud está indisponível agora (HTTP ${res.status}). Tente novamente em alguns minutos.`
+      );
+    }
     throw new Error(
       `DataJud retornou HTTP ${res.status} (${cnj.alias}): ${text.slice(0, 200)}`
     );
