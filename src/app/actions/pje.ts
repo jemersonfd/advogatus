@@ -512,15 +512,3 @@ function nextWindow(now: Date): Date {
   return new Date(now.getTime() + 2 * 60 * 60 * 1000);
 }
 
-/** Indica se o horário de São Paulo está dentro da janela 22h–06h. */
-export function isInSyncWindow(date: Date = new Date()): boolean {
-  const fmt = new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    hour12: false,
-    timeZone: "America/Sao_Paulo",
-  });
-  const hourStr = fmt.format(date);
-  const hour = Number(hourStr);
-  // 22, 23, 0, 1, 2, 3, 4, 5
-  return hour >= 22 || hour < 6;
-}

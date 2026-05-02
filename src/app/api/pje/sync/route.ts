@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { isInSyncWindow, runSyncForProcess } from "@/app/actions/pje";
+import { runSyncForProcess } from "@/app/actions/pje";
+import { isInSyncWindow } from "@/lib/pje-window";
 
 export const dynamic = "force-dynamic";
 
