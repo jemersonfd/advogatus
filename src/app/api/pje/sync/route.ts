@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { runSyncForProcess } from "@/app/actions/pje";
-import { isInSyncWindow } from "@/lib/pje-window";
+import { isInSilenceWindow } from "@/lib/pje-window";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +11,10 @@ export const dynamic = "force-dynamic";
  *
  * - Acesso restrito: header `x-cron-token` == `INTERNAL_CRON_TOKEN` OU
  *   sessão de ADMIN logada (para disparo manual a partir do dashboard).
- * - Janela permitida: 22h–06h (horário de São Paulo). Fora dela, retorna
- *   200 sem fazer nada (a menos que `?force=1` venha de um ADMIN).
+ * - Janela de silêncio: entre 22h e 06h (horário de São Paulo) o cron
+ *   NÃO consulta o DataJud (recomendação do CNJ). Nesse intervalo o
+ *   endpoint responde 200 com `skipped: true` (a menos que `?force=1`
+ *   venha de um ADMIN logado).
  * - Throttling: somente sincroniza processos com `nextSyncAt` no passado
  *   ou nulo, e em lotes de até 50 por execução para evitar timeout.
  */
@@ -31,15 +33,15 @@ export async function GET(req: NextRequest) {
 
   // `force=1` só é honrado para ADMIN logado (debug/manual a partir do
   // dashboard). Crons externos com `x-cron-token` SEMPRE respeitam a
-  // janela 22h–06h (caso contrário um cron mal configurado sincronizaria
-  // a cada chamada, esgotando a cota do CNJ).
+  // janela de silêncio 22h–06h (recomendação do CNJ).
   const force = isAdmin && req.nextUrl.searchParams.get("force") === "1";
   const now = new Date();
-  if (!force && !isInSyncWindow(now)) {
+  if (!force && isInSilenceWindow(now)) {
     return NextResponse.json({
       ok: true,
       skipped: true,
-      reason: "Fora da janela 22h–06h (America/Sao_Paulo).",
+      reason:
+        "Janela de silêncio 22h–06h (America/Sao_Paulo). Sincronização não executada.",
     });
   }
 
