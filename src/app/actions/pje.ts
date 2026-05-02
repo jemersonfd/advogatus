@@ -16,7 +16,6 @@ import {
   type CnjParts,
   type DatajudHit,
 } from "@/lib/datajud";
-import { createNotificationsForUsers } from "@/lib/notifications";
 import { sendCompanyEmail } from "@/lib/email";
 import crypto from "node:crypto";
 
@@ -463,32 +462,38 @@ async function notifyMovements(processId: string, count: number): Promise<void> 
       })
       .catch((err) => console.error("[pje] notifications failed", err));
 
-    // Best-effort: também envia e-mail ao cliente, se possível.
-    if (proc.clientId) {
-      const client = await prisma.user.findUnique({
-        where: { id: proc.clientId },
-        select: { email: true, notificationsEnabled: true },
-      });
-      if (client?.email && client.notificationsEnabled !== false) {
-        const html = `<p>Olá!</p><p>${message}</p><p>Processo: <strong>${proc.numeroCnj}</strong> (${proc.tribunalLabel}).</p><p>Acesse o portal do escritório para ver os detalhes.</p>`;
-        const text = `${message} Processo ${proc.numeroCnj} (${proc.tribunalLabel}).`;
-        try {
-          await sendCompanyEmail({
-            companyId: proc.companyId,
-            to: client.email,
-            subject: title,
-            html,
-            text,
-          });
-        } catch (err) {
-          console.error("[pje] e-mail ao cliente falhou", err);
-        }
-      }
-    }
+    // E-mail best-effort para todos os destinatários: responsáveis (advogados)
+    // e cliente vinculado, quando houver e-mail e notificações ativas.
+    const emailRecipients = await prisma.user.findMany({
+      where: {
+        id: { in: Array.from(recipients) },
+        email: { not: null },
+        notificationsEnabled: { not: false },
+      },
+      select: { id: true, email: true, name: true },
+    });
 
-    // Também duplica em formato createNotificationsForUsers para manter consistência
-    // com outras telas que escutam a mesma helper (se houver). Inofensivo.
-    void createNotificationsForUsers;
+    if (emailRecipients.length > 0) {
+      const html = `<p>Olá!</p><p>${message}</p><p>Processo: <strong>${proc.numeroCnj}</strong> (${proc.tribunalLabel}).</p><p>Acesse o portal do escritório para ver os detalhes.</p>`;
+      const text = `${message} Processo ${proc.numeroCnj} (${proc.tribunalLabel}).`;
+
+      await Promise.all(
+        emailRecipients.map(async (u) => {
+          if (!u.email) return;
+          try {
+            await sendCompanyEmail({
+              companyId: proc.companyId,
+              to: u.email,
+              subject: title,
+              html,
+              text,
+            });
+          } catch (err) {
+            console.error(`[pje] e-mail para ${u.id} falhou`, err);
+          }
+        })
+      );
+    }
   } catch (err) {
     console.error("[pje] notifyMovements falhou", err);
   }
@@ -497,16 +502,14 @@ async function notifyMovements(processId: string, count: number): Promise<void> 
 /* ─────────── Janela de execução do cron ─────────── */
 
 /**
- * Define a próxima janela de sincronização permitida (cron). O DataJud
- * recomenda execução fora de horário comercial — usamos 22h às 06h
- * (America/Sao_Paulo). Se já estamos na janela, agenda para +12h;
- * caso contrário, agenda para a próxima 22h.
+ * Marca o instante mínimo da próxima sincronização para evitar consultas
+ * redundantes ao DataJud. A cadência alvo é de 2 horas: o cron noturno
+ * (22h–06h America/Sao_Paulo) só processa registros cujo `nextSyncAt`
+ * esteja vencido. Esta função NÃO força a execução fora da janela — o
+ * próprio endpoint do cron aplica esse gate.
  */
 function nextWindow(now: Date): Date {
-  // Próxima janela: simplesmente +20h. O cron real é o gate (a janela
-  // 22h–06h é checada no endpoint), aqui apenas marcamos para evitar
-  // resync agressivo no mesmo dia.
-  return new Date(now.getTime() + 20 * 60 * 60 * 1000);
+  return new Date(now.getTime() + 2 * 60 * 60 * 1000);
 }
 
 /** Indica se o horário de São Paulo está dentro da janela 22h–06h. */

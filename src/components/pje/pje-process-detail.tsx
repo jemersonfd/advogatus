@@ -117,6 +117,18 @@ export function PjeProcessDetail({
             >
               {editing ? "Cancelar" : "Editar vínculos"}
             </button>
+            {/* Stub Fase 2 (peticionamento via MNI/SOAP + ICP-Brasil) */}
+            <button
+              type="button"
+              disabled
+              title="Disponível na Fase 2 da integração PJe (MNI / ICP-Brasil)."
+              className="inline-flex items-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-2 text-sm font-semibold text-slate-400 dark:border-zinc-700 dark:text-zinc-500"
+            >
+              Peticionar via MNI
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:bg-amber-500/20 dark:text-amber-200">
+                Em breve
+              </span>
+            </button>
           </div>
         </div>
 

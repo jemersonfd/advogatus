@@ -70,9 +70,12 @@ export default async function ClientPjePage() {
                     {p.tribunalLabel}
                     {p.grau && ` · ${p.grau}`}
                   </p>
-                  <h2 className="mt-0.5 font-mono text-sm font-semibold text-slate-900 dark:text-white">
+                  <Link
+                    href={`/dashboard/cliente/processos-pje/${p.id}`}
+                    className="mt-0.5 block font-mono text-sm font-semibold text-slate-900 hover:text-brand dark:text-white"
+                  >
                     {formatCnj(p.numeroCnj)}
-                  </h2>
+                  </Link>
                   {p.classe && (
                     <p className="mt-1 text-sm text-slate-700 dark:text-zinc-300">
                       {p.classe}
@@ -84,9 +87,17 @@ export default async function ClientPjePage() {
                     </p>
                   )}
                 </div>
-                <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-                  {p.status === "ACTIVE" ? "Em andamento" : p.status}
-                </span>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    {p.status === "ACTIVE" ? "Em andamento" : p.status}
+                  </span>
+                  <Link
+                    href={`/dashboard/cliente/processos-pje/${p.id}`}
+                    className="text-[11px] font-semibold text-brand hover:underline"
+                  >
+                    Ver linha do tempo →
+                  </Link>
+                </div>
               </div>
 
               {p.movements.length > 0 && (
