@@ -42,6 +42,7 @@ export function ClientPortalShell({
     contracts: number;
     agreements: number;
     processes: number;
+    pjeProcesses: number;
   };
 }) {
   const sections: SectionDef[] = [
@@ -91,6 +92,14 @@ export function ClientPortalShell({
       count: counts.processes,
       icon: ProcessIcon,
       iconBubble: "bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400",
+    },
+    {
+      href: "/dashboard/cliente/processos-pje",
+      title: "Processos (PJe)",
+      description: "Acompanhamento automático via API pública do CNJ",
+      count: counts.pjeProcesses,
+      icon: ProcessIcon,
+      iconBubble: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400",
     },
     {
       href: "/dashboard/perfil",

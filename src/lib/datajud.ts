@@ -140,7 +140,9 @@ export function parseCnj(input: string): CnjParts | null {
 
   // Validação do dígito verificador (mod 97).
   const semDV = `${sequencial}${ano}${segmento}${tribunal}${origem}`;
-  const calcDV = (98n - (BigInt(semDV) % 97n)).toString().padStart(2, "0");
+  const calcDV = (BigInt(98) - (BigInt(semDV) % BigInt(97)))
+    .toString()
+    .padStart(2, "0");
   if (calcDV !== digito) return null;
 
   const resolved = resolveAlias(segmento, tribunal);
@@ -209,25 +211,50 @@ export async function fetchDatajudByCnj(params: {
   cnj: CnjParts;
   apiKey: string;
   size?: number;
+  /** Timeout em ms (default 15s). Aborta a requisição via AbortController. */
+  timeoutMs?: number;
   signal?: AbortSignal;
 }): Promise<DatajudResult> {
-  const { cnj, apiKey, size = 10, signal } = params;
+  const { cnj, apiKey, size = 10, timeoutMs = 15_000, signal } = params;
   const url = `${BASE}/api_publica_${cnj.alias}/_search`;
   const body = {
     size,
     query: { match: { numeroProcesso: cnj.numeroCnj } },
   };
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: buildAuthHeader(apiKey),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-    signal,
-    cache: "no-store",
-  });
+  // Encadeia o signal externo (se houver) com nosso timeout interno, para
+  // garantir que a requisição não fique pendurada indefinidamente.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(new Error("timeout")), timeoutMs);
+  const onAbort = () => ctrl.abort(signal?.reason);
+  if (signal) {
+    if (signal.aborted) ctrl.abort(signal.reason);
+    else signal.addEventListener("abort", onAbort, { once: true });
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: buildAuthHeader(apiKey),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+      cache: "no-store",
+    });
+  } catch (err) {
+    if (err instanceof Error && (err.name === "AbortError" || ctrl.signal.aborted)) {
+      throw new Error(
+        `DataJud não respondeu em ${Math.round(timeoutMs / 1000)}s (${cnj.alias}).`
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", onAbort);
+  }
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");

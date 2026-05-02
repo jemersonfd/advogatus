@@ -15,7 +15,7 @@ export default async function DashboardPage() {
     // usuário, exigimos `companyId` da empresa dele. Isso evita vazamento se
     // algum dado legado tiver o cliente vinculado a outra empresa.
     const companyId = session.user.companyId ?? "__none__";
-    const [user, contacts, documents, contracts, agreements, processes] = await Promise.all([
+    const [user, contacts, documents, contracts, agreements, processes, pjeProcesses] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
         include: { company: { select: { name: true } } },
@@ -25,6 +25,7 @@ export default async function DashboardPage() {
       prisma.contract.count({ where: { clientId: userId, companyId } }),
       prisma.financialAgreement.count({ where: { clientId: userId, companyId } }),
       prisma.process.count({ where: { clientId: userId, companyId } }),
+      prisma.pjeProcess.count({ where: { clientId: userId, companyId } }),
     ]);
 
     if (!user) {
@@ -53,6 +54,7 @@ export default async function DashboardPage() {
             contracts,
             agreements,
             processes,
+            pjeProcesses,
           }}
         />
       </div>

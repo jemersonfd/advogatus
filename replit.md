@@ -48,8 +48,10 @@ Inspirada no design LegalPoint (teal-navy). Definida em `src/app/globals.css` vi
 
 ## Variáveis de ambiente necessárias
 
-- `AUTH_SECRET` — segredo para assinar tokens JWT do NextAuth (já configurado nos Secrets do Replit)
+- `AUTH_SECRET` — segredo para assinar tokens JWT do NextAuth (já configurado nos Secrets do Replit). **Também é a fonte da chave AES-256-GCM usada por `src/lib/crypto.ts`**, então rotacioná-lo invalidará segredos em repouso (hoje: chave DataJud por escritório).
 - `DATABASE_URL` — string de conexão PostgreSQL (já configurada)
+- `INTERNAL_CRON_TOKEN` — opcional; quando definido, libera o endpoint `GET /api/push/send-reminders` e `GET /api/pje/sync` para crons externos via header `x-cron-token`.
+- `DATAJUD_API_KEY_DEFAULT` — opcional; chave pública do CNJ usada como fallback quando o escritório ainda não cadastrou a sua em Configurações → Integração PJe.
 
 ## Sessão de autenticação
 
@@ -101,6 +103,13 @@ src/
 - **Contratos & Acordos Financeiros** — `Contract` agora guarda apenas dados jurídicos (nome, data inicial, documento opcional). Os dados financeiros (valor total, entrada, parcelas) ficam em `FinancialAgreement` + `AgreementInstallment`, ligados ao contrato via `ContractAgreement` (M2M — um acordo cobre vários contratos e o mesmo contrato pode compor vários acordos). Detalhe do cliente tem 6 abas: Dados, Contatos, Documentos, Contratos, **Acordo Financeiro** (`/dashboard/clientes/[id]/acordo-financeiro`) e **Processos** (`/dashboard/clientes/[id]/processos`). A aba Processos é somente leitura (lista `Process` cujo `clientId` é o cliente), com link para `/dashboard/processos/[id]` para edição completa. Componente: `src/components/dashboard/client-processes-panel.tsx`. A tela de Contratos exibe os acordos vinculados como badges (somente leitura). Server actions: `src/app/actions/agreements.ts` (createAgreement/updateAgreement/deleteAgreement) e `contracts.ts` (sem campos financeiros). Helper de geração de parcelas em `src/lib/installments.ts`.
 
   > **Migração de dados**: a fonte canônica é `prisma/migrations/20260428000000_financial_agreements/migration.sql` — cria as 3 tabelas, copia dados do Contract antigo (em bloco PL/pgSQL idempotente, no-op em DBs novos) e dropa as colunas/tabela antigas. O arquivo `scripts/migrate-contracts-to-agreements.ts` está **arquivado** (não execute) — só serviu de primeira passada no dev e referencia campos hoje removidos.
+
+- **Integração PJe — DataJud (Fase 1)** — consulta automática de processos via API Pública do CNJ (https://datajud-wiki.cnj.jus.br). Models `PjeProcess` (capa cacheada) + `PjeProcessAssignee` + `PjeMovement` (histórico, dedup por `contentHash` SHA-256). `Company.datajudApiKey` armazena a chave do escritório **cifrada com AES-256-GCM** (helper `src/lib/crypto.ts`); a chave pública padrão do CNJ pode ser definida em `DATAJUD_API_KEY_DEFAULT` como fallback. Cliente HTTP em `src/lib/datajud.ts` resolve o alias do tribunal a partir do número CNJ (TJxx, TRFx, TRTx, TREx, STF, STJ, STM, TST, TSE, TJDFT, TJM-SP/MG/RS) e faz a query Elasticsearch (`POST /api_publica_<alias>/_search` com `{"query":{"match":{"numeroProcesso":...}}}`). Telas: **Configurações → Integração PJe** (`/dashboard/configuracoes/pje`) com campo de chave (mascarada após salvar) + bloco "Em breve" para MNI/ICP-Brasil; **Processos (PJe)** (`/dashboard/processos-pje`) com listagem, criação por número CNJ, vínculo com cliente e responsáveis, sincronização manual (`POST /api/pje/sync/[id]`); detalhe com timeline de movimentações. Cron noturno `GET /api/pje/sync` autorizado por `INTERNAL_CRON_TOKEN` ou ADMIN logado, restrito à janela 22h–06h America/Sao_Paulo (parâmetro `?force=1` para ADMIN). Notificações: tipo `PJE_MOVEMENT` é criado para responsáveis e cliente vinculado quando há novidades; e-mail best-effort enviado ao cliente via `sendCompanyEmail`. Cliente CLIENT vê suas próprias movimentações em `/dashboard/cliente/processos-pje` (somente leitura, sem botão de sync nem erros) e via novo card "Processos (PJe)" no hub.
+
+  > **Notas de segurança**:
+  > - A chave do DataJud é cifrada antes de ir ao banco. O resto dos segredos legados (ex.: `EmailConfig.smtpPassword`) continuam em texto puro — TODO: migrar para `encryptSecret`/`decryptSecret`.
+  > - O `runSyncForProcess` agenda `nextSyncAt = now+20h` após qualquer execução (sucesso ou falha), evitando ressincronização agressiva. O cron processa lotes de até 50 processos por chamada.
+  > - O endpoint `_search` do DataJud é público (read-only), mas a chave pode ser revogada pelo CNJ a qualquer momento — a UI tem instruções para o sócio reatualizar a chave a partir da wiki.
 
 ## Contas demo (senha: `senha123`)
 
