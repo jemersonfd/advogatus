@@ -185,12 +185,12 @@ export function ProcessesList({
         </div>
       </div>
 
-      {/* Mobile card grid */}
-      <div className="md:hidden">
+      {/* Card grid (telas que não comportam a tabela) */}
+      <div className="lg:hidden">
         {filtered.length === 0 ? (
           <EmptyState canEdit={canEdit} empty={processes.length === 0} />
         ) : (
-          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:grid-cols-2">
             {filtered.map((p) => (
               <div
                 key={p.id}
@@ -275,7 +275,7 @@ export function ProcessesList({
       </div>
 
       {/* Desktop table */}
-      <div className="hidden overflow-x-auto md:block">
+      <div className="hidden overflow-x-auto lg:block">
         <table className="min-w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100">
