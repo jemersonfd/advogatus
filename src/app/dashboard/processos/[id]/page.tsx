@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import { notFound, redirect } from "next/navigation";
 import { ProcessDetail, type ProcessFull, type PersonOption } from "@/components/processos/process-detail";
+import type { MniIntimationItem, MniOperationItem } from "@/components/processos/mni-process-panel";
+import { MNI_TRIBUNAIS } from "@/lib/mni";
 
 export default async function ProcessoDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -50,6 +52,56 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
 
   const clients: PersonOption[] = usersInCompany.filter((u) => u.role === ROLES.CLIENT);
   const lawyers: PersonOption[] = usersInCompany.filter((u) => u.role !== ROLES.CLIENT);
+
+  // ── MNI: credencial do escritório para o tribunal do processo + intimações + histórico
+  const [mniCredential, mniIntimationsRaw, mniOperationsRaw] = await Promise.all([
+    process.tribunalAlias
+      ? prisma.mniCredential.findUnique({
+          where: {
+            companyId_tribunalAlias: {
+              companyId: process.companyId,
+              tribunalAlias: process.tribunalAlias,
+            },
+          },
+          select: { id: true },
+        })
+      : Promise.resolve(null),
+    prisma.mniIntimation.findMany({
+      where: { processId: id },
+      orderBy: { receivedAt: "desc" },
+      take: 25,
+    }),
+    prisma.mniOperation.findMany({
+      where: { processId: id },
+      orderBy: { createdAt: "desc" },
+      take: 15,
+      include: { performedBy: { select: { name: true } } },
+    }),
+  ]);
+
+  const mniIntimations: MniIntimationItem[] = mniIntimationsRaw.map((i) => ({
+    id: i.id,
+    subject: i.subject,
+    receivedAt: i.receivedAt.toISOString(),
+    dueAt: i.dueAt ? i.dueAt.toISOString() : null,
+    readAt: i.readAt ? i.readAt.toISOString() : null,
+    acknowledgedAt: i.acknowledgedAt ? i.acknowledgedAt.toISOString() : null,
+    status: i.status,
+  }));
+  const mniOperations: MniOperationItem[] = mniOperationsRaw.map((o) => ({
+    id: o.id,
+    type: o.type,
+    status: o.status,
+    message: o.message,
+    createdAt: o.createdAt.toISOString(),
+    performedByName: o.performedBy?.name ?? null,
+  }));
+
+  const tribunalLabel =
+    process.tribunal ??
+    (process.tribunalAlias
+      ? MNI_TRIBUNAIS.find((t) => t.alias === process.tribunalAlias)?.label ?? null
+      : null);
 
   const processFull: ProcessFull = {
     id: process.id,
@@ -100,5 +152,19 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
     })),
   };
 
-  return <ProcessDetail process={processFull} clients={clients} lawyers={lawyers} canEdit={canEdit} canUploadStepDocs={canUploadStepDocs} />;
+  return (
+    <ProcessDetail
+      process={processFull}
+      clients={clients}
+      lawyers={lawyers}
+      canEdit={canEdit}
+      canUploadStepDocs={canUploadStepDocs}
+      mni={{
+        hasCredential: !!mniCredential,
+        tribunalLabel,
+        intimations: mniIntimations,
+        operations: mniOperations,
+      }}
+    />
+  );
 }

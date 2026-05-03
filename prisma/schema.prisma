@@ -37,6 +37,9 @@ model Company {
   kanbanColumns  KanbanColumn[]
   contracts      Contract[]
   agreements     FinancialAgreement[]
+  mniCredentials MniCredential[]
+  mniOperations  MniOperation[]
+  mniIntimations MniIntimation[]
 }
 
 /// Contato avulso vinculado ao escritório (não é usuário do sistema)
@@ -98,6 +101,112 @@ model User {
   notifications       Notification[]
   contracts           Contract[]            @relation("ClientContracts")
   agreements          FinancialAgreement[]  @relation("ClientAgreements")
+  mniOperations       MniOperation[]        @relation("MniOperationPerformer")
+}
+
+/// Credencial de acesso ao MNI (Modelo Nacional de Interoperabilidade)
+/// por escritório e tribunal. O MNI é o protocolo SOAP padronizado pelo
+/// CNJ (Resolução 185/2013) que permite consulta processual completa,
+/// peticionamento eletrônico e juntada de documentos a partir de um
+/// certificado digital ICP-Brasil. Cada tribunal expõe seu próprio
+/// endpoint WSDL.
+///
+/// authType: CERT_A1 (certificado .pfx + senha) | USER_PASS (login PJe).
+/// status:   PENDING | CONFIGURED | INVALID.
+model MniCredential {
+  id             String    @id @default(cuid())
+  companyId      String
+  company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Alias normalizado do tribunal (mesmo do DataJud — ex.: "tjsp", "trf3", "trt2").
+  tribunalAlias  String
+  /// Rótulo amigável para exibir na UI (ex.: "TJSP", "TRF3").
+  tribunalLabel  String
+  /// CERT_A1 | USER_PASS
+  authType       String    @default("CERT_A1")
+  /// Endpoint WSDL do MNI no tribunal (ex.: https://pje.tjsp.jus.br/pje/intercomunicacao?wsdl).
+  endpointUrl    String?
+  /// Login PJe (cifrado AES-256-GCM) — usado quando authType=USER_PASS.
+  username       String?
+  /// Senha PJe ou senha do certificado (cifrada AES-256-GCM).
+  passwordEnc    String?
+  /// Nome original do arquivo .pfx/.p12 enviado (não armazenamos o binário do certificado).
+  certFileName   String?
+  /// Fingerprint (SHA-256) do certificado para identificação visual.
+  certFingerprint String?
+  /// Validade do certificado, informada pelo escritório no upload.
+  certValidUntil DateTime?
+  /// PENDING | CONFIGURED | INVALID
+  status         String    @default("PENDING")
+  /// Última verificação de saúde da credencial.
+  lastCheckedAt  DateTime?
+  /// Última mensagem de erro retornada pelo handshake (null quando ok).
+  lastError      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  operations     MniOperation[]
+
+  @@unique([companyId, tribunalAlias])
+  @@index([companyId])
+}
+
+/// Operação MNI executada (ou enfileirada) sobre um processo.
+/// type:
+///   CONSULT_FULL          — consulta processual completa autenticada
+///   PETITION              — protocolo de petição eletrônica
+///   ATTACH                — juntada de documento avulso
+///   FETCH_INTIMATIONS     — coleta de intimações eletrônicas
+///   ACK_INTIMATION        — ciência (acknowledge) de intimação
+/// status: QUEUED | RUNNING | SUCCESS | FAILED
+model MniOperation {
+  id             String         @id @default(cuid())
+  processId      String
+  process        Process        @relation(fields: [processId], references: [id], onDelete: Cascade)
+  companyId      String
+  company        Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  credentialId   String?
+  credential     MniCredential? @relation(fields: [credentialId], references: [id], onDelete: SetNull)
+  type           String
+  status         String         @default("QUEUED")
+  /// Mensagem amigável ao usuário (sucesso ou erro).
+  message        String?
+  /// Payload enviado (JSON serializado, sem segredos).
+  requestJson    String?
+  /// Resposta resumida do tribunal (JSON serializado).
+  responseJson   String?
+  performedById  String?
+  performedBy    User?          @relation("MniOperationPerformer", fields: [performedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime       @default(now())
+  completedAt    DateTime?
+
+  @@index([processId, createdAt])
+  @@index([companyId, createdAt])
+}
+
+/// Intimação eletrônica recebida via MNI para um processo.
+/// status: PENDING | READ | ACKNOWLEDGED | EXPIRED
+model MniIntimation {
+  id             String   @id @default(cuid())
+  processId      String
+  process        Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
+  companyId      String
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Identificador da intimação no tribunal (quando disponível).
+  externalId     String?
+  subject        String
+  bodyHtml       String?
+  receivedAt     DateTime @default(now())
+  /// Prazo legal para ciência/manifestação.
+  dueAt          DateTime?
+  readAt         DateTime?
+  acknowledgedAt DateTime?
+  /// PENDING | READ | ACKNOWLEDGED | EXPIRED
+  status         String   @default("PENDING")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([processId, externalId])
+  @@index([processId, status])
+  @@index([companyId, status, receivedAt])
 }
 
 model CalendarEvent {
@@ -205,6 +314,8 @@ model Process {
   nextDatajudSyncAt   DateTime?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
+  mniOperations    MniOperation[]
+  mniIntimations   MniIntimation[]
 
   @@index([companyId, status])
   @@index([nextDatajudSyncAt])

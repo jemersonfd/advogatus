@@ -10,6 +10,11 @@ import {
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { StepDetailModal, type StepDocumentItem } from "@/components/processos/step-detail-modal";
+import {
+  MniProcessPanel,
+  type MniIntimationItem,
+  type MniOperationItem,
+} from "@/components/processos/mni-process-panel";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
@@ -92,6 +97,7 @@ export function ProcessDetail({
   lawyers,
   canEdit,
   canUploadStepDocs,
+  mni,
 }: {
   process: ProcessFull;
   clients: PersonOption[];
@@ -99,6 +105,13 @@ export function ProcessDetail({
   canEdit: boolean;
   /** Permissão de upload/exclusão de docs da etapa (ADMIN/MANAGER/USER). */
   canUploadStepDocs: boolean;
+  /** Dados da integração MNI para este processo (credencial, intimações, histórico). */
+  mni: {
+    hasCredential: boolean;
+    tribunalLabel: string | null;
+    intimations: MniIntimationItem[];
+    operations: MniOperationItem[];
+  };
 }) {
   const [openEditProcess, setOpenEditProcess] = useState(false);
   const [openCreateStep, setOpenCreateStep] = useState(false);
@@ -239,6 +252,18 @@ export function ProcessDetail({
       {process.tribunalAlias && (
         <DatajudSyncCard process={process} canEdit={canEdit} />
       )}
+
+      {/* Bloco MNI — peticionamento e consulta autenticada */}
+      <MniProcessPanel
+        processId={process.id}
+        hasCnj={!!process.number}
+        tribunalAlias={process.tribunalAlias}
+        tribunalLabel={mni.tribunalLabel}
+        hasCredential={mni.hasCredential}
+        canEdit={canEdit}
+        intimations={mni.intimations}
+        operations={mni.operations}
+      />
 
       {/* Movimentações timeline */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
