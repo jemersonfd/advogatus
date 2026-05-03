@@ -82,7 +82,7 @@ function parseMoney(raw: FormDataEntryValue | null): number | null {
 
 const processSchema = z.object({
   title: z.string().min(2, "Título deve ter ao menos 2 caracteres"),
-  number: z.string().optional(),
+  number: z.string().trim().min(1, "Número do processo é obrigatório"),
   description: z.string().optional(),
   status: z.enum(["ACTIVE", "CLOSED", "ARCHIVED"]).default("ACTIVE"),
   clientId: z.string().min(1).optional(),

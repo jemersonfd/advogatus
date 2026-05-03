@@ -881,8 +881,8 @@ function ProcessForm({
           <input name="title" required minLength={2} defaultValue={process?.title ?? ""} className={inputCls} placeholder="Ex: Ação de cobrança — João Silva" />
         </div>
         <div>
-          <label className={labelCls}>Número (opcional)</label>
-          <input name="number" defaultValue={process?.number ?? ""} className={inputCls} placeholder="0000000-00.0000.0.00.0000" />
+          <label className={labelCls}>Número *</label>
+          <input name="number" required minLength={1} defaultValue={process?.number ?? ""} className={inputCls} placeholder="0000000-00.0000.0.00.0000" />
         </div>
         <div>
           <label className={labelCls}>Status</label>
