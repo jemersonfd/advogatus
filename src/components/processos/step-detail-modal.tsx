@@ -168,6 +168,9 @@ export function StepDetailModal({ open, onClose, step, canUpload }: Props) {
         </div>
       </div>
 
+      {/* Altura fixa para o modal não "saltar" ao trocar de aba e caber
+          confortavelmente pelo menos 3 documentos (upload bar + 3 linhas). */}
+      <div className="min-h-[440px]">
       {tab === "info" ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -294,6 +297,7 @@ export function StepDetailModal({ open, onClose, step, canUpload }: Props) {
           )}
         </div>
       )}
+      </div>
     </AppModal>
   );
 }
