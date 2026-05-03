@@ -20,6 +20,8 @@ import {
   RISK_COLORS,
   LEGAL_AREAS,
   JUDGMENT_PHASES,
+  PartiesPicker,
+  type PartyItem,
 } from "./processes-list";
 
 export type StepItem = {
@@ -45,10 +47,7 @@ export type ProcessFull = {
   clientName: string | null;
   assignees: { id: string; name: string }[];
   createdAt: string;
-  authorName: string | null;
-  authorDocument: string | null;
-  defendantName: string | null;
-  defendantDocument: string | null;
+  parties: PartyItem[];
   legalArea: string | null;
   caseValue: number | null;
   caseValueVisible: boolean;
@@ -171,16 +170,8 @@ export function ProcessDetail({
         {/* Info grid */}
         <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
           {/* Partes */}
-          <InfoRow label="Autor (polo ativo)" value={
-            process.authorName
-              ? `${process.authorName}${process.authorDocument ? ` · ${process.authorDocument}` : ""}`
-              : null
-          } />
-          <InfoRow label="Réu (polo passivo)" value={
-            process.defendantName
-              ? `${process.defendantName}${process.defendantDocument ? ` · ${process.defendantDocument}` : ""}`
-              : null
-          } />
+          <PartiesBlock label="Polo ativo (autores)" parties={process.parties.filter((p) => p.pole === "ACTIVE")} />
+          <PartiesBlock label="Polo passivo (réus)" parties={process.parties.filter((p) => p.pole === "PASSIVE")} />
 
           {/* Jurídico */}
           <InfoRow
@@ -745,91 +736,24 @@ function ComboboxPicker({
   );
 }
 
-/* ── Party picker ── */
+/* ── Parties display block (read-only) ── */
 
-function PartyPicker({
-  nameField,
-  documentField,
-  initial,
-  clients,
-  label,
-}: {
-  nameField: string;
-  documentField: string;
-  initial: { name?: string | null; document?: string | null };
-  clients: PersonOption[];
-  label: string;
-}) {
-  const [mode, setMode] = useState<"CLIENT" | "MANUAL">(
-    initial.name ? "MANUAL" : "CLIENT"
-  );
-  const [name, setName] = useState(initial.name ?? "");
-  const [document, setDocument] = useState(initial.document ?? "");
-  const [selectedClientId, setSelectedClientId] = useState(
-    clients.find((c) => c.name === (initial.name ?? ""))?.id ?? ""
-  );
-
-  function handleClientSelect(opt: { id: string; name: string } | null) {
-    setSelectedClientId(opt?.id ?? "");
-    setName(opt?.name ?? "");
-    setDocument("");
-  }
-
+function PartiesBlock({ label, parties }: { label: string; parties: PartyItem[] }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-      <div className="flex items-center gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-        <div className="ml-auto flex rounded-lg border border-slate-200 bg-white overflow-hidden text-[11px] font-semibold">
-          <button
-            type="button"
-            onClick={() => { setMode("CLIENT"); setName(""); setDocument(""); setSelectedClientId(""); }}
-            className={`px-2.5 py-1 transition ${mode === "CLIENT" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
-          >
-            Cliente
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("MANUAL")}
-            className={`px-2.5 py-1 transition ${mode === "MANUAL" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
-          >
-            Manual
-          </button>
-        </div>
-      </div>
-
-      {mode === "CLIENT" ? (
-        clients.length === 0 ? (
-          <p className="text-xs text-slate-400 px-1">Nenhum cliente disponível</p>
-        ) : (
-          <ComboboxPicker
-            options={clients}
-            selectedId={selectedClientId}
-            onSelect={handleClientSelect}
-            emptyLabel="Nenhum"
-            placeholder="Selecionar cliente…"
-          />
-        )
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
+      {parties.length === 0 ? (
+        <p className="mt-0.5 text-sm text-slate-300">—</p>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            type="text"
-            placeholder="Nome completo"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={inputCls}
-          />
-          <input
-            type="text"
-            placeholder="CPF / CNPJ"
-            value={document}
-            onChange={(e) => setDocument(maskCpfCnpj(e.target.value))}
-            className={inputCls}
-          />
-        </div>
+        <ul className="mt-0.5 space-y-0.5">
+          {parties.map((p, i) => (
+            <li key={i} className="text-sm text-slate-800">
+              {p.name}
+              {p.document ? <span className="text-slate-400"> · {p.document}</span> : null}
+            </li>
+          ))}
+        </ul>
       )}
-
-      <input type="hidden" name={nameField} value={name} />
-      <input type="hidden" name={documentField} value={document} />
     </div>
   );
 }
@@ -890,21 +814,21 @@ function EditProcessForm({
       {/* Partes */}
       <SectionDivider title="Partes" />
       <div className="sm:col-span-2">
-        <PartyPicker
-          label="Autor (polo ativo)"
-          nameField="authorName"
-          documentField="authorDocument"
-          initial={{ name: process.authorName, document: process.authorDocument }}
-          clients={clients}
+        <PartiesPicker
+          pole="ACTIVE"
+          label="Polo ativo (autores)"
+          fieldName="partiesActiveJson"
+          initial={process.parties.filter((p) => p.pole === "ACTIVE")}
+          clients={clients.map((c) => ({ id: c.id, name: c.name, companyId: "" }))}
         />
       </div>
       <div className="sm:col-span-2">
-        <PartyPicker
-          label="Réu (polo passivo)"
-          nameField="defendantName"
-          documentField="defendantDocument"
-          initial={{ name: process.defendantName, document: process.defendantDocument }}
-          clients={clients}
+        <PartiesPicker
+          pole="PASSIVE"
+          label="Polo passivo (réus)"
+          fieldName="partiesPassiveJson"
+          initial={process.parties.filter((p) => p.pole === "PASSIVE")}
+          clients={clients.map((c) => ({ id: c.id, name: c.name, companyId: "" }))}
         />
       </div>
 

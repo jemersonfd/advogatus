@@ -23,10 +23,7 @@ export type ProcessItem = {
   createdAt: string;
   stepCount: number;
   lastStepAt: string | null;
-  authorName: string | null;
-  authorDocument: string | null;
-  defendantName: string | null;
-  defendantDocument: string | null;
+  parties: PartyItem[];
   legalArea: string | null;
   caseValue: number | null;
   caseValueVisible: boolean;
@@ -39,6 +36,7 @@ export type ProcessItem = {
 
 export type PersonOption = { id: string; name: string; companyId: string };
 export type CompanyOption = { id: string; name: string };
+export type PartyItem = { pole: "ACTIVE" | "PASSIVE"; name: string; document: string | null };
 
 /* ── Constants ── */
 
@@ -501,91 +499,156 @@ function ComboboxPicker({
   );
 }
 
-/* ── Party picker (Autor / Réu) ── */
+/* ── Parties picker (suporta múltiplas partes por polo) ── */
 
-function PartyPicker({
-  nameField,
-  documentField,
+type PartyRow = {
+  key: string;
+  mode: "CLIENT" | "MANUAL";
+  name: string;
+  document: string;
+  selectedClientId: string;
+};
+
+function makeKey() {
+  return `p_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
+}
+
+export function PartiesPicker({
+  pole,
+  label,
   initial,
   clients,
-  label,
+  fieldName,
 }: {
-  nameField: string;
-  documentField: string;
-  initial: { name?: string | null; document?: string | null };
-  clients: PersonOption[];
+  pole: "ACTIVE" | "PASSIVE";
   label: string;
+  initial: { name: string; document: string | null }[];
+  clients: PersonOption[];
+  /** Nome do hidden input que carrega o JSON serializado */
+  fieldName: string;
 }) {
-  const [mode, setMode] = useState<"CLIENT" | "MANUAL">(
-    initial.name ? "MANUAL" : "CLIENT"
-  );
-  const [name, setName] = useState(initial.name ?? "");
-  const [document, setDocument] = useState(initial.document ?? "");
-  const [selectedClientId, setSelectedClientId] = useState(
-    clients.find((c) => c.name === (initial.name ?? ""))?.id ?? ""
+  const [rows, setRows] = useState<PartyRow[]>(() =>
+    initial.length === 0
+      ? []
+      : initial.map((p) => {
+          const matched = clients.find((c) => c.name === p.name);
+          return {
+            key: makeKey(),
+            mode: matched ? "CLIENT" : "MANUAL",
+            name: p.name,
+            document: p.document ?? "",
+            selectedClientId: matched?.id ?? "",
+          };
+        })
   );
 
-  function handleClientSelect(opt: { id: string; name: string } | null) {
-    setSelectedClientId(opt?.id ?? "");
-    setName(opt?.name ?? "");
-    setDocument("");
+  function update(key: string, patch: Partial<PartyRow>) {
+    setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   }
+  function remove(key: string) {
+    setRows((prev) => prev.filter((r) => r.key !== key));
+  }
+  function add() {
+    setRows((prev) => [
+      ...prev,
+      { key: makeKey(), mode: "CLIENT", name: "", document: "", selectedClientId: "" },
+    ]);
+  }
+
+  const json = JSON.stringify(
+    rows
+      .map((r) => ({ name: r.name.trim(), document: r.document.trim() }))
+      .filter((r) => r.name.length > 0)
+  );
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
       <div className="flex items-center gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-        <div className="ml-auto flex rounded-lg border border-slate-200 bg-white overflow-hidden text-[11px] font-semibold">
-          <button
-            type="button"
-            onClick={() => { setMode("CLIENT"); setName(""); setDocument(""); setSelectedClientId(""); }}
-            className={`px-2.5 py-1 transition ${mode === "CLIENT" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
-          >
-            Cliente
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("MANUAL")}
-            className={`px-2.5 py-1 transition ${mode === "MANUAL" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
-          >
-            Manual
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={add}
+          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-brand/20 bg-white px-2.5 py-1 text-[11px] font-semibold text-brand transition hover:bg-brand-50"
+        >
+          <PlusIcon /> Adicionar
+        </button>
       </div>
 
-      {mode === "CLIENT" ? (
-        clients.length === 0 ? (
-          <p className="text-xs text-slate-400 px-1">Nenhum cliente disponível</p>
-        ) : (
-          <ComboboxPicker
-            options={clients}
-            selectedId={selectedClientId}
-            onSelect={handleClientSelect}
-            emptyLabel="Nenhum"
-            placeholder="Selecionar cliente…"
-          />
-        )
+      {rows.length === 0 ? (
+        <p className="px-1 text-xs text-slate-400">Nenhuma parte adicionada.</p>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            type="text"
-            placeholder="Nome completo"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={inputCls}
-          />
-          <input
-            type="text"
-            placeholder="CPF / CNPJ"
-            value={document}
-            onChange={(e) => setDocument(maskCpfCnpj(e.target.value))}
-            className={inputCls}
-          />
+        <div className="space-y-2">
+          {rows.map((row) => (
+            <div key={row.key} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="flex rounded-lg border border-slate-200 overflow-hidden text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => update(row.key, { mode: "CLIENT", name: "", document: "", selectedClientId: "" })}
+                    className={`px-2.5 py-1 transition ${row.mode === "CLIENT" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
+                  >
+                    Cliente
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => update(row.key, { mode: "MANUAL" })}
+                    className={`px-2.5 py-1 transition ${row.mode === "MANUAL" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
+                  >
+                    Manual
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => remove(row.key)}
+                  className="ml-auto rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
+                  title="Remover parte"
+                >
+                  <TrashIcon />
+                </button>
+              </div>
+
+              {row.mode === "CLIENT" ? (
+                clients.length === 0 ? (
+                  <p className="px-1 text-xs text-slate-400">Nenhum cliente disponível</p>
+                ) : (
+                  <ComboboxPicker
+                    options={clients}
+                    selectedId={row.selectedClientId}
+                    onSelect={(opt) =>
+                      update(row.key, {
+                        selectedClientId: opt?.id ?? "",
+                        name: opt?.name ?? "",
+                        document: "",
+                      })
+                    }
+                    emptyLabel="Nenhum"
+                    placeholder="Selecionar cliente…"
+                  />
+                )
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Nome completo"
+                    value={row.name}
+                    onChange={(e) => update(row.key, { name: e.target.value })}
+                    className={inputCls}
+                  />
+                  <input
+                    type="text"
+                    placeholder="CPF / CNPJ"
+                    value={row.document}
+                    onChange={(e) => update(row.key, { document: maskCpfCnpj(e.target.value) })}
+                    className={inputCls}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       )}
 
-      <input type="hidden" name={nameField} value={name} />
-      <input type="hidden" name={documentField} value={document} />
+      <input type="hidden" name={fieldName} value={json} data-pole={pole} />
     </div>
   );
 }
@@ -913,20 +976,20 @@ function ProcessForm({
       {/* ── Step 1: Partes ── */}
       <div data-wizard-step="1" className={`grid gap-4 sm:grid-cols-2 ${step === 1 ? "" : "hidden"}`}>
         <div className="sm:col-span-2">
-          <PartyPicker
-            label="Autor (polo ativo)"
-            nameField="authorName"
-            documentField="authorDocument"
-            initial={{ name: process?.authorName, document: process?.authorDocument }}
+          <PartiesPicker
+            pole="ACTIVE"
+            label="Polo ativo (autores)"
+            fieldName="partiesActiveJson"
+            initial={(process?.parties ?? []).filter((p) => p.pole === "ACTIVE")}
             clients={filteredClients}
           />
         </div>
         <div className="sm:col-span-2">
-          <PartyPicker
-            label="Réu (polo passivo)"
-            nameField="defendantName"
-            documentField="defendantDocument"
-            initial={{ name: process?.defendantName, document: process?.defendantDocument }}
+          <PartiesPicker
+            pole="PASSIVE"
+            label="Polo passivo (réus)"
+            fieldName="partiesPassiveJson"
+            initial={(process?.parties ?? []).filter((p) => p.pole === "PASSIVE")}
             clients={filteredClients}
           />
         </div>

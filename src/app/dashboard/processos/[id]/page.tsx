@@ -17,6 +17,7 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
     include: {
       client: { select: { name: true } },
       assignees: { include: { user: { select: { id: true, name: true } } } },
+      parties: { orderBy: [{ pole: "asc" }, { sortOrder: "asc" }] },
       // Mais recente em cima — unifica movimentações MANUAIS e DATAJUD
       // numa única timeline cronológica. Inclui anexos (documentos da etapa).
       steps: {
@@ -61,10 +62,7 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
     clientName: process.client?.name ?? null,
     assignees: process.assignees.map((a) => ({ id: a.userId, name: a.user.name })),
     createdAt: process.createdAt.toISOString(),
-    authorName: process.authorName,
-    authorDocument: process.authorDocument,
-    defendantName: process.defendantName,
-    defendantDocument: process.defendantDocument,
+    parties: process.parties.map((pp) => ({ pole: pp.pole as "ACTIVE" | "PASSIVE", name: pp.name, document: pp.document })),
     legalArea: process.legalArea,
     caseValue: process.caseValue,
     caseValueVisible: process.caseValueVisible,

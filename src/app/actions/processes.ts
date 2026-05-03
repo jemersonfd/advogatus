@@ -86,16 +86,48 @@ const processSchema = z.object({
   description: z.string().optional(),
   status: z.enum(["ACTIVE", "CLOSED", "ARCHIVED"]).default("ACTIVE"),
   clientId: z.string().min(1).optional(),
-  authorName: z.string().optional(),
-  authorDocument: z.string().optional(),
-  defendantName: z.string().optional(),
-  defendantDocument: z.string().optional(),
   legalArea: z.string().optional(),
   phase: z.string().optional(),
   risk: z.string().optional(),
   tribunal: z.string().optional(),
   vara: z.string().optional(),
 });
+
+type PartyInput = { pole: "ACTIVE" | "PASSIVE"; name: string; document: string | null };
+
+function parsePartiesFromForm(formData: FormData): PartyInput[] {
+  const parseList = (raw: FormDataEntryValue | null, pole: "ACTIVE" | "PASSIVE"): PartyInput[] => {
+    // Campo ausente => sem partes informadas (lista vazia legítima).
+    if (raw === null) return [];
+    const text = String(raw).trim();
+    if (text === "") return [];
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      // Payload presente mas inválido => não silencia (evita wipe acidental).
+      throw new Error("Formato inválido para partes do processo");
+    }
+    if (!Array.isArray(parsed)) {
+      throw new Error("Formato inválido para partes do processo (esperado array)");
+    }
+    return parsed
+      .map((p, idx) => {
+        if (typeof p !== "object" || p === null) {
+          throw new Error(`Parte #${idx + 1}: formato inválido`);
+        }
+        const rec = p as Record<string, unknown>;
+        const name = typeof rec.name === "string" ? rec.name.trim() : "";
+        const doc = typeof rec.document === "string" ? rec.document.trim() : "";
+        return { pole, name, document: doc.length > 0 ? doc : null };
+      })
+      .filter((p) => p.name.length > 0);
+  };
+  return [
+    ...parseList(formData.get("partiesActiveJson"), "ACTIVE"),
+    ...parseList(formData.get("partiesPassiveJson"), "PASSIVE"),
+  ];
+}
 
 const stepSchema = z.object({
   title: z.string().min(2, "Título deve ter ao menos 2 caracteres"),
@@ -121,10 +153,6 @@ export async function createProcess(formData: FormData) {
     description: formData.get("description") || undefined,
     status: formData.get("status") || "ACTIVE",
     clientId: formData.get("clientId") || undefined,
-    authorName: formData.get("authorName") || undefined,
-    authorDocument: formData.get("authorDocument") || undefined,
-    defendantName: formData.get("defendantName") || undefined,
-    defendantDocument: formData.get("defendantDocument") || undefined,
     legalArea: formData.get("legalArea") || undefined,
     phase: formData.get("phase") || undefined,
     risk: formData.get("risk") || undefined,
@@ -137,6 +165,7 @@ export async function createProcess(formData: FormData) {
   const caseValue = parseMoney(formData.get("caseValue"));
   const caseValueVisible = formData.get("caseValueVisible") === "on";
   const judgmentValue = parseMoney(formData.get("judgmentValue"));
+  const parties = parsePartiesFromForm(formData);
 
   const assigneeIds = formData.getAll("assigneeIds").map(String).filter(Boolean);
   await validateProcessFKs(companyId, data.clientId, assigneeIds);
@@ -153,10 +182,6 @@ export async function createProcess(formData: FormData) {
       status: data.status,
       companyId,
       clientId: data.clientId ?? null,
-      authorName: data.authorName ?? null,
-      authorDocument: data.authorDocument ?? null,
-      defendantName: data.defendantName ?? null,
-      defendantDocument: data.defendantDocument ?? null,
       legalArea: data.legalArea ?? null,
       caseValue: caseValue,
       caseValueVisible,
@@ -168,6 +193,9 @@ export async function createProcess(formData: FormData) {
       tribunalAlias: cnj?.alias ?? null,
       assignees: assigneeIds.length > 0
         ? { create: assigneeIds.map((userId) => ({ userId })) }
+        : undefined,
+      parties: parties.length > 0
+        ? { create: parties.map((p, idx) => ({ pole: p.pole, name: p.name, document: p.document, sortOrder: idx })) }
         : undefined,
     },
     select: { id: true },
@@ -202,10 +230,6 @@ export async function updateProcess(formData: FormData) {
     description: formData.get("description") || undefined,
     status: formData.get("status") || "ACTIVE",
     clientId: formData.get("clientId") || undefined,
-    authorName: formData.get("authorName") || undefined,
-    authorDocument: formData.get("authorDocument") || undefined,
-    defendantName: formData.get("defendantName") || undefined,
-    defendantDocument: formData.get("defendantDocument") || undefined,
     legalArea: formData.get("legalArea") || undefined,
     phase: formData.get("phase") || undefined,
     risk: formData.get("risk") || undefined,
@@ -218,6 +242,7 @@ export async function updateProcess(formData: FormData) {
   const caseValue = parseMoney(formData.get("caseValue"));
   const caseValueVisible = formData.get("caseValueVisible") === "on";
   const judgmentValue = parseMoney(formData.get("judgmentValue"));
+  const parties = parsePartiesFromForm(formData);
 
   const assigneeIds = formData.getAll("assigneeIds").map(String).filter(Boolean);
   await validateProcessFKs(targetCompanyId, data.clientId, assigneeIds);
@@ -235,10 +260,6 @@ export async function updateProcess(formData: FormData) {
       status: data.status,
       companyId: targetCompanyId,
       clientId: data.clientId ?? null,
-      authorName: data.authorName ?? null,
-      authorDocument: data.authorDocument ?? null,
-      defendantName: data.defendantName ?? null,
-      defendantDocument: data.defendantDocument ?? null,
       legalArea: data.legalArea ?? null,
       caseValue: caseValue,
       caseValueVisible,
@@ -251,6 +272,10 @@ export async function updateProcess(formData: FormData) {
       assignees: {
         deleteMany: {},
         create: assigneeIds.map((userId) => ({ userId })),
+      },
+      parties: {
+        deleteMany: {},
+        create: parties.map((p, idx) => ({ pole: p.pole, name: p.name, document: p.document, sortOrder: idx })),
       },
       // Se o CNJ mudou (ou ganhou alias), reagendamos a sync imediata.
       ...(aliasChanged ? { nextDatajudSyncAt: null, lastDatajudError: null } : {}),
