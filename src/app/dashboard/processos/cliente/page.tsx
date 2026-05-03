@@ -21,6 +21,12 @@ export default async function MeuProcessoPage() {
       steps: {
         where: { visibleToClient: true },
         orderBy: { sortOrder: "asc" },
+        include: {
+          documents: {
+            orderBy: { createdAt: "desc" },
+            include: { uploadedBy: { select: { name: true } } },
+          },
+        },
       },
     },
   });
@@ -44,6 +50,14 @@ export default async function MeuProcessoPage() {
       occurredAt: s.occurredAt.toISOString(),
       visibleToClient: s.visibleToClient,
       sortOrder: s.sortOrder,
+      documents: s.documents.map((d) => ({
+        id: d.id,
+        name: d.name,
+        mimeType: d.mimeType,
+        size: d.size,
+        createdAt: d.createdAt.toISOString(),
+        uploadedByName: d.uploadedBy?.name ?? null,
+      })),
     })),
   }));
 

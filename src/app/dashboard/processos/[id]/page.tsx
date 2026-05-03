@@ -18,8 +18,16 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
       client: { select: { name: true } },
       assignees: { include: { user: { select: { id: true, name: true } } } },
       // Mais recente em cima — unifica movimentações MANUAIS e DATAJUD
-      // numa única timeline cronológica.
-      steps: { orderBy: { occurredAt: "desc" } },
+      // numa única timeline cronológica. Inclui anexos (documentos da etapa).
+      steps: {
+        orderBy: { occurredAt: "desc" },
+        include: {
+          documents: {
+            orderBy: { createdAt: "desc" },
+            include: { uploadedBy: { select: { name: true } } },
+          },
+        },
+      },
     },
   });
 
@@ -27,6 +35,8 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
   if (role !== ROLES.ADMIN && process.companyId !== userCompanyId) notFound();
 
   const canEdit = role === ROLES.ADMIN || role === ROLES.MANAGER;
+  // Documentos da etapa: requisito permite ADMIN/MANAGER/USER (advogados) subir/excluir.
+  const canUploadStepDocs = role === ROLES.ADMIN || role === ROLES.MANAGER || role === ROLES.USER;
 
   const usersInCompany = await prisma.user.findMany({
     where: {
@@ -81,8 +91,16 @@ export default async function ProcessoDetailPage({ params }: { params: Promise<{
       visibleToClient: s.visibleToClient,
       sortOrder: s.sortOrder,
       source: s.source,
+      documents: s.documents.map((d) => ({
+        id: d.id,
+        name: d.name,
+        mimeType: d.mimeType,
+        size: d.size,
+        createdAt: d.createdAt.toISOString(),
+        uploadedByName: d.uploadedBy?.name ?? null,
+      })),
     })),
   };
 
-  return <ProcessDetail process={processFull} clients={clients} lawyers={lawyers} canEdit={canEdit} />;
+  return <ProcessDetail process={processFull} clients={clients} lawyers={lawyers} canEdit={canEdit} canUploadStepDocs={canUploadStepDocs} />;
 }

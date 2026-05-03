@@ -9,6 +9,7 @@ import {
 } from "@/app/actions/processes";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import { StepDetailModal, type StepDocumentItem } from "@/components/processos/step-detail-modal";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
@@ -30,6 +31,7 @@ export type StepItem = {
   sortOrder: number;
   /** "MANUAL" (editável) ou "DATAJUD" (read-only, vindo da API CNJ). */
   source: string;
+  documents: StepDocumentItem[];
 };
 
 export type ProcessFull = {
@@ -90,16 +92,20 @@ export function ProcessDetail({
   clients,
   lawyers,
   canEdit,
+  canUploadStepDocs,
 }: {
   process: ProcessFull;
   clients: PersonOption[];
   lawyers: PersonOption[];
   canEdit: boolean;
+  /** Permissão de upload/exclusão de docs da etapa (ADMIN/MANAGER/USER). */
+  canUploadStepDocs: boolean;
 }) {
   const [openEditProcess, setOpenEditProcess] = useState(false);
   const [openCreateStep, setOpenCreateStep] = useState(false);
   const [editingStep, setEditingStep] = useState<StepItem | null>(null);
   const [deletingStep, setDeletingStep] = useState<StepItem | null>(null);
+  const [openStep, setOpenStep] = useState<StepItem | null>(null);
   const [visibilityMap, setVisibilityMap] = useState<Record<string, boolean>>({});
   const [, startTransition] = useTransition();
 
@@ -280,7 +286,13 @@ export function ProcessDetail({
                 return (
                   <li key={step.id} className="relative">
                     <span className={`absolute -left-[25px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ring-1 ${isDatajud ? "bg-indigo-500 ring-indigo-500/30" : "bg-brand ring-brand/30"}`} />
-                    <div className="group rounded-xl border border-slate-100 bg-slate-50/60 p-4 transition hover:bg-white hover:shadow-sm">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setOpenStep(step)}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpenStep(step); } }}
+                      className="group cursor-pointer rounded-xl border border-slate-100 bg-slate-50/60 p-4 transition hover:bg-white hover:shadow-sm"
+                    >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -309,8 +321,14 @@ export function ProcessDetail({
                             <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{step.description}</p>
                           )}
                         </div>
+                        {step.documents.length > 0 && (
+                          <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600" title={`${step.documents.length} documento(s) anexado(s)`}>
+                            <PaperclipIcon />
+                            {step.documents.length}
+                          </span>
+                        )}
                         {canEdit && (
-                          <div className="flex shrink-0 gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
+                          <div className="flex shrink-0 gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               onClick={() => handleToggleVisibility(step.id, isVisible)}
@@ -356,6 +374,13 @@ export function ProcessDetail({
       <AppModal open={!!editingStep} onClose={() => setEditingStep(null)} title="Editar movimentação">
         {editingStep && <StepForm step={editingStep} processId={process.id} onSubmitted={() => setEditingStep(null)} />}
       </AppModal>
+
+      <StepDetailModal
+        open={!!openStep}
+        onClose={() => setOpenStep(null)}
+        step={openStep}
+        canUpload={canUploadStepDocs}
+      />
 
       <ConfirmDeleteModal
         open={!!deletingStep}
@@ -1067,6 +1092,7 @@ const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate
 
 /* ── Icons ── */
 function PlusIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>; }
+function PaperclipIcon() { return <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 1 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>; }
 function EditIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" /></svg>; }
 function TrashIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>; }
 function ChevronLeftIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M15 18l-6-6 6-6" /></svg>; }

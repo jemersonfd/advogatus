@@ -93,6 +93,7 @@ model User {
   documents           Document[]
   contacts            Contact[]         @relation("ClientContacts")
   clientDocuments     Document[]        @relation("ClientDocuments")
+  stepDocuments       ProcessStepDocument[] @relation("StepDocumentUploader")
   pushSubscriptions   PushSubscription[]
   notifications       Notification[]
   contracts           Contract[]            @relation("ClientContracts")
@@ -232,8 +233,28 @@ model ProcessStep {
   externalHash    String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  documents       ProcessStepDocument[]
 
   @@index([processId, sortOrder])
+}
+
+/// Documento anexado a uma movimentação (etapa) de processo. Apenas
+/// ADMIN/MANAGER/USER da empresa podem fazer upload/excluir; CLIENT só
+/// consegue baixar quando a etapa está visibleToClient=true.
+model ProcessStepDocument {
+  id           String      @id @default(cuid())
+  stepId       String
+  step         ProcessStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  name         String
+  objectKey    String
+  fileUrl      String      @default("")
+  mimeType     String      @default("application/octet-stream")
+  size         Int         @default(0)
+  uploadedById String
+  uploadedBy   User        @relation("StepDocumentUploader", fields: [uploadedById], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+
+  @@index([stepId, createdAt])
 }
 
 /// Vínculo many-to-many entre Process e User (responsáveis pelo processo)

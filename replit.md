@@ -157,3 +157,12 @@ O projeto utiliza `prisma migrate` com provider **postgresql**. Em 10/04/2026, o
 - Card "Processos" → `/dashboard/processos/cliente`. Card "Conta" → `/dashboard/perfil`.
 - Sidebar inteiro é ocultado para CLIENT (incluindo o botão hambúrguer no mobile) — toda navegação acontece via cards do hub. Em cada subtela (e em `/dashboard/perfil`), o `ClientPortalSectionHeader` fornece o link "Voltar para o início".
 - `/api/documents/download`: para CLIENT, exige `doc.clientId === session.user.id` além do `companyId` (evita IDOR intra-tenant).
+
+## Documentos por movimentação (ProcessStep)
+
+- Modelo `ProcessStepDocument` (id, stepId→ProcessStep cascade, name, objectKey, fileUrl, mimeType, size, uploadedById, createdAt). Migration `20260503000000_process_step_documents`.
+- Clicar em qualquer movimentação na timeline (escritório ou portal do cliente) abre o `StepDetailModal` com 2 abas: "Dados da Movimentação" e "Documentos".
+- Upload/exclusão: somente ADMIN/MANAGER/USER da empresa do processo. CLIENT recebe 403 nos endpoints de upload/delete.
+- Download: ADMIN global; MANAGER/USER por empresa; CLIENT só baixa se for `process.clientId` AND a etapa estiver `visibleToClient=true`.
+- Endpoints: `POST /api/process-steps/[stepId]/documents/request-url` (presigned PUT), `GET /api/process-step-documents/[id]` (presigned download), `DELETE /api/process-step-documents/[id]`. Server action `saveStepDocument` cria o registro após o PUT presigned terminar.
+- Documentos podem ser anexados também a etapas DATAJUD (são metadados extras do escritório, não são sobrescritos pelo sync CNJ).

@@ -1,3 +1,8 @@
+"use client";
+
+import { useState } from "react";
+import { StepDetailModal, type StepDocumentItem } from "@/components/processos/step-detail-modal";
+
 export type ClientStepItem = {
   id: string;
   title: string;
@@ -5,6 +10,7 @@ export type ClientStepItem = {
   occurredAt: string;
   visibleToClient: boolean;
   sortOrder: number;
+  documents: StepDocumentItem[];
 };
 
 export type ClientProcessItem = {
@@ -61,6 +67,8 @@ function fmtBRL(value: number) {
 }
 
 export function ClientProcessView({ processes }: { processes: ClientProcessItem[] }) {
+  const [openStep, setOpenStep] = useState<ClientStepItem | null>(null);
+
   if (processes.length === 0) {
     return (
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -121,18 +129,33 @@ export function ClientProcessView({ processes }: { processes: ClientProcessItem[
                 {proc.steps.map((step) => (
                   <li key={step.id} className="relative">
                     <span className="absolute -left-[25px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-brand ring-1 ring-brand/30" />
-                    <div className="rounded-xl bg-slate-50 p-4">
-                      <p className="text-sm font-semibold text-slate-800">{step.title}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">
-                        {new Date(step.occurredAt).toLocaleDateString("pt-BR", {
-                          day: "2-digit",
-                          month: "long",
-                          year: "numeric",
-                        })}
-                      </p>
-                      {step.description && (
-                        <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{step.description}</p>
-                      )}
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setOpenStep(step)}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpenStep(step); } }}
+                      className="cursor-pointer rounded-xl bg-slate-50 p-4 transition hover:bg-white hover:shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-slate-800">{step.title}</p>
+                          <p className="mt-0.5 text-xs text-slate-400">
+                            {new Date(step.occurredAt).toLocaleDateString("pt-BR", {
+                              day: "2-digit",
+                              month: "long",
+                              year: "numeric",
+                            })}
+                          </p>
+                          {step.description && (
+                            <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{step.description}</p>
+                          )}
+                        </div>
+                        {step.documents.length > 0 && (
+                          <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600" title={`${step.documents.length} documento(s)`}>
+                            📎 {step.documents.length}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </li>
                 ))}
@@ -141,6 +164,13 @@ export function ClientProcessView({ processes }: { processes: ClientProcessItem[
           </div>
         </div>
       ))}
+
+      <StepDetailModal
+        open={!!openStep}
+        onClose={() => setOpenStep(null)}
+        step={openStep ? { ...openStep, source: "MANUAL" } : null}
+        canUpload={false}
+      />
     </div>
   );
 }
