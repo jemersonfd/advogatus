@@ -22,6 +22,7 @@ export type ProcessItem = {
   assignees: { id: string; name: string }[];
   createdAt: string;
   stepCount: number;
+  lastStepAt: string | null;
   authorName: string | null;
   authorDocument: string | null;
   defendantName: string | null;
@@ -252,11 +253,19 @@ export function ProcessesList({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between border-t border-slate-100 pt-2.5">
-                  <span className="flex items-center gap-1 text-xs text-slate-400">
-                    <StepsIcon />
-                    {p.stepCount} {p.stepCount === 1 ? "movimentação" : "movimentações"}
-                  </span>
+                <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                  <div className="flex min-w-0 flex-col gap-0.5 text-xs text-slate-400">
+                    <span className="flex items-center gap-1">
+                      <StepsIcon />
+                      {p.stepCount} {p.stepCount === 1 ? "movimentação" : "movimentações"}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <ClockIcon />
+                      {p.lastStepAt
+                        ? `Última: ${new Date(p.lastStepAt).toLocaleDateString("pt-BR")}`
+                        : "Sem movimentações"}
+                    </span>
+                  </div>
                   {canEdit && (
                     <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <button type="button" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar">
@@ -1092,6 +1101,7 @@ function HashIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" vi
 function PersonIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" /></svg>; }
 function BriefcaseIcon({ className }: { className?: string }) { return <svg className={`h-3 w-3 text-slate-400 ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /></svg>; }
 function StepsIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l3-9 4 18 3-9h4" /></svg>; }
+function ClockIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>; }
 function ScaleIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v18M3 9l9-6 9 6M5 19h14M7 14l-3 5M17 14l3 5M7 14h10" /></svg>; }
 function LayersIcon() { return <svg className="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>; }
 
