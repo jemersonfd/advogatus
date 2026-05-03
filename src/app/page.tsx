@@ -396,7 +396,6 @@ export default function LandingPage() {
 
           <div className="pt-8 border-t border-slate-800 text-sm text-center flex flex-col md:flex-row justify-between items-center gap-4">
             <p>© {new Date().getFullYear()} Jurídico Online · Todos os direitos reservados</p>
-            <p className="text-slate-600">White label para escritórios de advocacia</p>
           </div>
         </div>
       </footer>
