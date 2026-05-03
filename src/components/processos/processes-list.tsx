@@ -766,10 +766,6 @@ function ProcessForm({
   defaultCompanyId: string | null;
   onSubmitted: () => void;
 }) {
-  const action = process
-    ? async (fd: FormData) => { await updateProcess(fd); onSubmitted(); }
-    : async (fd: FormData) => { await createProcess(fd); onSubmitted(); };
-
   const initialCompanyId = process?.companyId ?? defaultCompanyId ?? "";
   const [step, setStep] = useState(0);
   const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId);
@@ -778,6 +774,50 @@ function ProcessForm({
   );
   const [selectedClientId, setSelectedClientId] = useState(process?.clientId ?? "");
   const [phase, setPhase] = useState(process?.phase ?? "");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const action = async (fd: FormData) => {
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      if (process) {
+        await updateProcess(fd);
+      } else {
+        await createProcess(fd);
+      }
+      onSubmitted();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao salvar o processo.";
+      setErrorMsg(msg);
+      setSubmitting(false);
+    }
+  };
+
+  /** Valida os campos obrigatórios do passo atual antes de avançar.
+   *  Os campos required ficam ocultos via `display:none` quando o passo
+   *  não está visível, e o navegador bloqueia silenciosamente o submit
+   *  ao tentar focar um inválido. Para evitar isso, validamos por etapa
+   *  e usamos `noValidate` no form. */
+  function tryAdvance(formEl: HTMLFormElement | null) {
+    if (!formEl) {
+      setStep((s) => s + 1);
+      return;
+    }
+    const visible = formEl.querySelectorAll<HTMLElement>(
+      `[data-wizard-step="${step}"] :is(input, select, textarea)`
+    );
+    for (const el of Array.from(visible)) {
+      const input = el as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+      if (typeof input.checkValidity === "function" && !input.checkValidity()) {
+        if (typeof (input as HTMLInputElement).reportValidity === "function") {
+          (input as HTMLInputElement).reportValidity();
+        }
+        return;
+      }
+    }
+    setStep((s) => s + 1);
+  }
 
   const filteredClients = canSelectCompany && selectedCompanyId
     ? clients.filter((c) => c.companyId === selectedCompanyId)
@@ -795,7 +835,7 @@ function ProcessForm({
   const showJudgment = JUDGMENT_PHASES.includes(phase);
 
   return (
-    <form action={action} className="flex flex-col gap-0">
+    <form action={action} noValidate className="flex flex-col gap-0">
       {/* Always-present hidden fields */}
       {process && <input type="hidden" name="id" value={process.id} />}
       {!canSelectCompany && <input type="hidden" name="companyId" value={initialCompanyId} />}
@@ -804,7 +844,7 @@ function ProcessForm({
       <WizardStepIndicator current={step} />
 
       {/* ── Step 0: Identificação ── */}
-      <div className={`grid gap-4 sm:grid-cols-2 ${step === 0 ? "" : "hidden"}`}>
+      <div data-wizard-step="0" className={`grid gap-4 sm:grid-cols-2 ${step === 0 ? "" : "hidden"}`}>
         {canSelectCompany && (
           <div className="sm:col-span-2">
             <label className={labelCls}>Escritório *</label>
@@ -855,7 +895,7 @@ function ProcessForm({
       </div>
 
       {/* ── Step 1: Partes ── */}
-      <div className={`grid gap-4 sm:grid-cols-2 ${step === 1 ? "" : "hidden"}`}>
+      <div data-wizard-step="1" className={`grid gap-4 sm:grid-cols-2 ${step === 1 ? "" : "hidden"}`}>
         <div className="sm:col-span-2">
           <PartyPicker
             label="Autor (polo ativo)"
@@ -877,7 +917,7 @@ function ProcessForm({
       </div>
 
       {/* ── Step 2: Jurídico & Financeiro ── */}
-      <div className={`grid gap-4 sm:grid-cols-2 ${step === 2 ? "" : "hidden"}`}>
+      <div data-wizard-step="2" className={`grid gap-4 sm:grid-cols-2 ${step === 2 ? "" : "hidden"}`}>
         <SectionDivider title="Dados jurídicos" />
         <div>
           <label className={labelCls}>Área do direito</label>
@@ -957,13 +997,21 @@ function ProcessForm({
         </div>
       </div>
 
+      {/* Erro do servidor */}
+      {errorMsg && (
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          {errorMsg}
+        </div>
+      )}
+
       {/* Navigation */}
       <div className="flex items-center justify-between pt-5">
         {step > 0 ? (
           <button
             type="button"
             onClick={() => setStep((s) => s - 1)}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+            disabled={submitting}
+            className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
             Voltar
@@ -975,7 +1023,7 @@ function ProcessForm({
           <button
             key="btn-next"
             type="button"
-            onClick={() => setStep((s) => s + 1)}
+            onClick={(e) => tryAdvance(e.currentTarget.form)}
             className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
           >
             Próximo
@@ -985,10 +1033,13 @@ function ProcessForm({
           <button
             key="btn-submit"
             type="submit"
-            className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
+            disabled={submitting}
+            className="flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-50"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
-            {process ? "Salvar alterações" : "Criar processo"}
+            {submitting
+              ? (process ? "Salvando..." : "Criando...")
+              : (process ? "Salvar alterações" : "Criar processo")}
           </button>
         )}
       </div>
