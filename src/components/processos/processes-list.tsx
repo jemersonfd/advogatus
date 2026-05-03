@@ -253,7 +253,7 @@ export function ProcessesList({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
                   <div className="flex min-w-0 flex-col gap-0.5 text-xs text-slate-400">
                     <span className="flex items-center gap-1">
                       <StepsIcon />
