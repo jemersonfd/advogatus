@@ -3,6 +3,7 @@
 import { createProcess, deleteProcess, updateProcess } from "@/app/actions/processes";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -115,6 +116,7 @@ export function ProcessesList({
   canSelectCompany: boolean;
   defaultCompanyId: string | null;
 }) {
+  const router = useRouter();
   const [openCreate, setOpenCreate] = useState(false);
   const [editing, setEditing] = useState<ProcessItem | null>(null);
   const [deleting, setDeleting] = useState<ProcessItem | null>(null);
@@ -190,15 +192,22 @@ export function ProcessesList({
         ) : (
           <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
             {filtered.map((p) => (
-              <div key={p.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+              <div
+                key={p.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => router.push(`/dashboard/processos/${p.id}`)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); router.push(`/dashboard/processos/${p.id}`); } }}
+                className="flex cursor-pointer flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand">
                       <FolderIcon />
                     </div>
-                    <Link href={`/dashboard/processos/${p.id}`} className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 hover:text-brand">
+                    <span className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900">
                       {p.title}
-                    </Link>
+                    </span>
                   </div>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
                     {STATUS_LABELS[p.status] ?? p.status}
@@ -248,21 +257,16 @@ export function ProcessesList({
                     <StepsIcon />
                     {p.stepCount} {p.stepCount === 1 ? "movimentação" : "movimentações"}
                   </span>
-                  <div className="flex items-center gap-1">
-                    <Link href={`/dashboard/processos/${p.id}`} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Ver detalhes">
-                      <EyeIcon />
-                    </Link>
-                    {canEdit && (
-                      <>
-                        <button type="button" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar">
-                          <EditIcon />
-                        </button>
-                        <button type="button" onClick={() => setDeleting(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500" title="Excluir">
-                          <TrashIcon />
-                        </button>
-                      </>
-                    )}
-                  </div>
+                  {canEdit && (
+                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                      <button type="button" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar">
+                        <EditIcon />
+                      </button>
+                      <button type="button" onClick={() => setDeleting(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500" title="Excluir">
+                        <TrashIcon />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -293,14 +297,18 @@ export function ProcessesList({
               </tr>
             )}
             {filtered.map((p) => (
-              <tr key={p.id} className="group border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70">
+              <tr
+                key={p.id}
+                onClick={() => router.push(`/dashboard/processos/${p.id}`)}
+                className="group cursor-pointer border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70"
+              >
                 <td className="px-6 py-3.5 text-slate-500">
                   {p.number ? <span className="font-mono text-xs">{p.number}</span> : <span className="text-slate-300">—</span>}
                 </td>
                 <td className="px-6 py-3.5">
-                  <Link href={`/dashboard/processos/${p.id}`} className="font-medium text-slate-900 hover:text-brand">
+                  <span className="font-medium text-slate-900 group-hover:text-brand">
                     {p.title}
-                  </Link>
+                  </span>
                 </td>
                 <td className="px-6 py-3.5 text-slate-500">
                   {p.clientName ?? <span className="text-slate-300">—</span>}
@@ -325,11 +333,8 @@ export function ProcessesList({
                   </span>
                 </td>
                 <td className="px-6 py-3.5">
-                  <div className="flex items-center justify-end gap-1">
-                    <Link href={`/dashboard/processos/${p.id}`} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Ver detalhes">
-                      <EyeIcon />
-                    </Link>
-                    {canEdit && (
+                  <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                    {canEdit ? (
                       <>
                         <button type="button" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar">
                           <EditIcon />
@@ -338,6 +343,8 @@ export function ProcessesList({
                           <TrashIcon />
                         </button>
                       </>
+                    ) : (
+                      <span className="text-slate-300">—</span>
                     )}
                   </div>
                 </td>
