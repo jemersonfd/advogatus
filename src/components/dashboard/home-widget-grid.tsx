@@ -212,7 +212,7 @@ export function HomeWidgetGrid({ userId, role }: { userId: string; role: string 
       setVisibleIds(sanitize(loaded));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, role]);
 
   const [customizing, setCustomizing] = useState(false);
 
