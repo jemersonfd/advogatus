@@ -191,7 +191,7 @@ export function DashboardShell({
   }, [configGroupActive]);
 
   const nav = [
-    { href: "/dashboard", label: "Visão geral", icon: HomeIcon },
+    { href: "/dashboard", label: "Página Inicial", icon: HomeIcon },
     { href: "/dashboard/agenda", label: "Agenda", icon: CalendarIcon },
     ...(canSeeTasks ? [{ href: "/dashboard/tarefas", label: "Tarefas", icon: KanbanIcon }] : []),
     ...(canSeeTasks ? [{ href: "/dashboard/processos", label: "Processos", icon: ProcessIcon }] : []),
