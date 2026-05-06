@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import type { HomeWidgetData } from "@/lib/home-widget-data";
 
 type NavIconProps = { className?: string };
 
@@ -9,6 +10,7 @@ export type WidgetId =
   | "agenda"
   | "tarefas"
   | "processos"
+  | "prazos"
   | "clientes"
   | "documentos"
   | "contatos"
@@ -29,40 +31,59 @@ type WidgetDef = {
   href: string;
   icon: (props: NavIconProps) => React.ReactElement;
   roles: string[];
+  wide?: boolean;
+  live?: boolean;
 };
 
 const ALL_WIDGETS: WidgetDef[] = [
   {
     id: "agenda",
-    label: "Agenda",
-    description: "Compromissos e eventos",
+    label: "Agenda do Dia",
+    description: "Seus compromissos de hoje",
     href: "/dashboard/agenda",
     icon: CalendarIcon,
     roles: ["ADMIN", "MANAGER", "USER"],
+    wide: true,
+    live: true,
   },
   {
     id: "tarefas",
     label: "Tarefas",
-    description: "Quadro Kanban",
+    description: "Resumo do quadro Kanban",
     href: "/dashboard/tarefas",
     icon: KanbanIcon,
     roles: ["ADMIN", "MANAGER", "USER"],
+    wide: true,
+    live: true,
   },
   {
     id: "processos",
     label: "Processos",
-    description: "Gestão de processos",
+    description: "Ativos por nível de risco",
     href: "/dashboard/processos",
     icon: ProcessIcon,
     roles: ["ADMIN", "MANAGER", "USER"],
+    wide: true,
+    live: true,
+  },
+  {
+    id: "prazos",
+    label: "Prazos Próximos",
+    description: "Vencimentos nos próximos 30 dias",
+    href: "/dashboard/agenda",
+    icon: ClockIcon,
+    roles: ["ADMIN", "MANAGER", "USER"],
+    wide: true,
+    live: true,
   },
   {
     id: "clientes",
     label: "Clientes",
-    description: "Cadastro de clientes",
+    description: "Total e crescimento do mês",
     href: "/dashboard/clientes",
     icon: ClientIcon,
     roles: ["ADMIN", "MANAGER", "USER"],
+    live: true,
   },
   {
     id: "documentos",
@@ -155,18 +176,18 @@ const ALL_WIDGETS: WidgetDef[] = [
 ];
 
 const DEFAULTS_BY_ROLE: Record<string, WidgetId[]> = {
-  ADMIN: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "usuarios", "empresas", "novo-processo", "novo-compromisso"],
-  MANAGER: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "usuarios", "salas", "novo-processo", "novo-compromisso"],
-  USER: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "salas", "novo-processo", "novo-compromisso", "novo-cliente"],
+  ADMIN: ["agenda", "tarefas", "processos", "prazos", "clientes", "documentos", "contatos", "empresas"],
+  MANAGER: ["agenda", "tarefas", "processos", "prazos", "clientes", "documentos", "contatos", "usuarios"],
+  USER: ["agenda", "tarefas", "processos", "prazos", "clientes", "documentos", "contatos", "salas"],
 };
 
 function storageKey(userId: string) {
-  return `home-widgets-v1-${userId}`;
+  return `home-widgets-v2-${userId}`;
 }
 
 const MAX_WIDGETS = 10;
 
-function loadPrefs(userId: string, role: string): WidgetId[] | null {
+function loadPrefs(userId: string): WidgetId[] | null {
   try {
     const raw = localStorage.getItem(storageKey(userId));
     if (raw !== null) {
@@ -187,10 +208,17 @@ function savePrefs(userId: string, ids: WidgetId[]) {
   }
 }
 
-export function HomeWidgetGrid({ userId, role }: { userId: string; role: string }) {
+export function HomeWidgetGrid({
+  userId,
+  role,
+  data,
+}: {
+  userId: string;
+  role: string;
+  data: HomeWidgetData;
+}) {
   const available = ALL_WIDGETS.filter((w) => w.roles.includes(role));
   const defaults = DEFAULTS_BY_ROLE[role] ?? DEFAULTS_BY_ROLE.MANAGER;
-
   const availIds = new Set(available.map((w) => w.id));
 
   function sanitize(ids: WidgetId[]) {
@@ -199,19 +227,14 @@ export function HomeWidgetGrid({ userId, role }: { userId: string; role: string 
 
   const [visibleIds, setVisibleIds] = useState<WidgetId[]>(() => {
     if (typeof window === "undefined") return sanitize(defaults);
-    const loaded = loadPrefs(userId, role);
-    if (loaded === null) return sanitize(defaults);
-    return sanitize(loaded);
+    const loaded = loadPrefs(userId);
+    return loaded === null ? sanitize(defaults) : sanitize(loaded);
   });
 
   useEffect(() => {
-    const loaded = loadPrefs(userId, role);
-    if (loaded === null) {
-      setVisibleIds(sanitize(defaults));
-    } else {
-      setVisibleIds(sanitize(loaded));
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    const loaded = loadPrefs(userId);
+    setVisibleIds(loaded === null ? sanitize(defaults) : sanitize(loaded));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, role]);
 
   const [customizing, setCustomizing] = useState(false);
@@ -237,7 +260,9 @@ export function HomeWidgetGrid({ userId, role }: { userId: string; role: string 
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Página Inicial</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">Seus atalhos rápidos. Personalize como quiser.</p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+            Resumo atualizado do escritório.
+          </p>
         </div>
         <button
           type="button"
@@ -251,20 +276,24 @@ export function HomeWidgetGrid({ userId, role }: { userId: string; role: string 
 
       {visibleWidgets.length === 0 ? (
         <div className="mt-10 flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900/50">
-          <p className="text-sm text-slate-500 dark:text-zinc-400">Nenhum atalho visível. Clique em "Personalizar" para adicionar.</p>
+          <p className="text-sm text-slate-500 dark:text-zinc-400">
+            Nenhum widget visível. Clique em "Personalizar" para adicionar.
+          </p>
           <button
             type="button"
             onClick={() => setCustomizing(true)}
             className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90"
           >
             <GearIcon className="h-4 w-4" />
-            Personalizar atalhos
+            Personalizar widgets
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
           {visibleWidgets.map((w) => (
-            <WidgetCard key={w.id} widget={w} onHide={() => hide(w.id)} />
+            <div key={w.id} className={w.wide ? "col-span-2" : "col-span-1"}>
+              <WidgetRenderer widget={w} data={data} onHide={() => hide(w.id)} />
+            </div>
           ))}
         </div>
       )}
@@ -282,35 +311,403 @@ export function HomeWidgetGrid({ userId, role }: { userId: string; role: string 
   );
 }
 
-function WidgetCard({ widget, onHide }: { widget: WidgetDef; onHide: () => void }) {
-  const Icon = widget.icon;
+/* ── Widget Renderer ── */
+function WidgetRenderer({
+  widget,
+  data,
+  onHide,
+}: {
+  widget: WidgetDef;
+  data: HomeWidgetData;
+  onHide: () => void;
+}) {
+  switch (widget.id) {
+    case "agenda":
+      return <AgendaCard events={data.agenda} href={widget.href} onHide={onHide} />;
+    case "tarefas":
+      return <TasksCard columns={data.tasks} href={widget.href} onHide={onHide} />;
+    case "processos":
+      return <ProcessesCard risk={data.processes} href={widget.href} onHide={onHide} />;
+    case "prazos":
+      return <DeadlinesCard items={data.deadlines} href={widget.href} onHide={onHide} />;
+    case "clientes":
+      return <ClientsCard clients={data.clients} href={widget.href} onHide={onHide} />;
+    default:
+      return <SimpleCard widget={widget} onHide={onHide} />;
+  }
+}
+
+/* ── Hide Button ── */
+function HideButton({ onHide, label }: { onHide: () => void; label: string }) {
   return (
-    <div className="group relative">
-      <Link
-        href={widget.href}
-        className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand/30 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand/40"
-      >
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand dark:bg-brand/20">
-          <Icon className="h-6 w-6" />
-        </div>
-        <div className="text-center">
-          <p className="text-sm font-semibold leading-tight text-slate-800 dark:text-zinc-100">{widget.label}</p>
-          <p className="mt-0.5 text-[11px] leading-tight text-slate-400 dark:text-zinc-500">{widget.description}</p>
-        </div>
-      </Link>
-      <button
-        type="button"
-        onClick={(e) => { e.preventDefault(); onHide(); }}
-        title="Ocultar atalho"
-        aria-label={`Ocultar ${widget.label}`}
-        className="absolute right-1.5 top-1.5 hidden h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-slate-400 opacity-0 transition hover:bg-red-100 hover:text-red-500 group-hover:flex group-hover:opacity-100 dark:bg-zinc-800 dark:text-zinc-500 dark:hover:bg-red-500/20 dark:hover:text-red-400"
-      >
-        <XIcon className="h-3 w-3" />
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault();
+        onHide();
+      }}
+      title={`Ocultar ${label}`}
+      aria-label={`Ocultar ${label}`}
+      className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-slate-400 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 hover:bg-red-50 hover:text-red-500 dark:bg-zinc-800/80 dark:text-zinc-500 dark:hover:bg-red-500/20 dark:hover:text-red-400"
+    >
+      <XIcon className="h-3 w-3" />
+    </button>
   );
 }
 
+/* ── Card shell ── */
+function CardShell({
+  href,
+  children,
+  className = "",
+}: {
+  href: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`group relative block h-full rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-brand/30 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand/40 ${className}`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/* ── Agenda Card ── */
+function AgendaCard({
+  events,
+  href,
+  onHide,
+}: {
+  events: HomeWidgetData["agenda"];
+  href: string;
+  onHide: () => void;
+}) {
+  function fmtTime(iso: string) {
+    return new Date(iso).toLocaleTimeString("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
+  return (
+    <CardShell href={href}>
+      <HideButton onHide={onHide} label="Agenda do Dia" />
+      <div className="p-5">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20">
+            <CalendarIcon className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-slate-800 dark:text-zinc-100">Agenda do Dia</p>
+            <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+              {new Date().toLocaleDateString("pt-BR", {
+                timeZone: "America/Sao_Paulo",
+                weekday: "long",
+                day: "2-digit",
+                month: "long",
+              })}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          {events.length === 0 ? (
+            <p className="py-4 text-center text-sm text-slate-400 dark:text-zinc-500">
+              Nenhum compromisso hoje
+            </p>
+          ) : (
+            events.map((ev) => (
+              <div
+                key={ev.id}
+                className="flex items-start gap-3 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-zinc-800/50"
+              >
+                <span className="mt-0.5 shrink-0 text-xs font-semibold tabular-nums text-brand dark:text-brand">
+                  {fmtTime(ev.startAt)}
+                </span>
+                <span className="line-clamp-1 text-sm text-slate-700 dark:text-zinc-200">
+                  {ev.title}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          <span className="text-xs font-medium text-brand hover:underline">
+            Ver agenda completa →
+          </span>
+        </div>
+      </div>
+    </CardShell>
+  );
+}
+
+/* ── Tasks Card ── */
+function TasksCard({
+  columns,
+  href,
+  onHide,
+}: {
+  columns: HomeWidgetData["tasks"];
+  href: string;
+  onHide: () => void;
+}) {
+  const total = columns.reduce((s, c) => s + c.count, 0);
+
+  const statusColor: Record<string, string> = {
+    PLANNED: "bg-slate-400",
+    READY: "bg-blue-400",
+    IN_PROGRESS: "bg-brand",
+    IN_REVIEW: "bg-violet-500",
+    DONE: "bg-emerald-500",
+  };
+
+  return (
+    <CardShell href={href}>
+      <HideButton onHide={onHide} label="Tarefas" />
+      <div className="p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20">
+              <KanbanIcon className="h-4 w-4" />
+            </div>
+            <p className="text-sm font-semibold text-slate-800 dark:text-zinc-100">Tarefas</p>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-zinc-800 dark:text-zinc-400">
+            {total} total
+          </span>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          {columns.length === 0 ? (
+            <p className="py-3 text-center text-sm text-slate-400 dark:text-zinc-500">
+              Nenhuma tarefa cadastrada
+            </p>
+          ) : (
+            columns.map((col) => (
+              <div key={col.status}>
+                <div className="mb-1 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`h-2 w-2 rounded-full ${statusColor[col.status] ?? "bg-slate-400"}`}
+                    />
+                    <span className="text-xs text-slate-600 dark:text-zinc-400">{col.label}</span>
+                  </div>
+                  <span className="text-xs font-semibold tabular-nums text-slate-700 dark:text-zinc-300">
+                    {col.count}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+                  <div
+                    className={`h-full rounded-full transition-all ${statusColor[col.status] ?? "bg-slate-400"}`}
+                    style={{ width: total > 0 ? `${Math.round((col.count / total) * 100)}%` : "0%" }}
+                  />
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          <span className="text-xs font-medium text-brand hover:underline">Ver tarefas →</span>
+        </div>
+      </div>
+    </CardShell>
+  );
+}
+
+/* ── Processes Card ── */
+function ProcessesCard({
+  risk,
+  href,
+  onHide,
+}: {
+  risk: HomeWidgetData["processes"];
+  href: string;
+  onHide: () => void;
+}) {
+  const rows = [
+    { label: "Alto / Muito Alto", count: risk.alto, color: "bg-red-500", textColor: "text-red-600 dark:text-red-400", bgColor: "bg-red-50 dark:bg-red-500/10" },
+    { label: "Médio", count: risk.medio, color: "bg-amber-400", textColor: "text-amber-600 dark:text-amber-400", bgColor: "bg-amber-50 dark:bg-amber-500/10" },
+    { label: "Baixo / Muito Baixo", count: risk.baixo, color: "bg-emerald-500", textColor: "text-emerald-700 dark:text-emerald-400", bgColor: "bg-emerald-50 dark:bg-emerald-500/10" },
+    { label: "Sem classificação", count: risk.semRisco, color: "bg-slate-300 dark:bg-zinc-600", textColor: "text-slate-500 dark:text-zinc-400", bgColor: "bg-slate-50 dark:bg-zinc-800/50" },
+  ].filter((r) => r.count > 0);
+
+  return (
+    <CardShell href={href}>
+      <HideButton onHide={onHide} label="Processos" />
+      <div className="p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20">
+              <ProcessIcon className="h-4 w-4" />
+            </div>
+            <p className="text-sm font-semibold text-slate-800 dark:text-zinc-100">Processos Ativos</p>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-zinc-800 dark:text-zinc-400">
+            {risk.total} total
+          </span>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          {risk.total === 0 ? (
+            <p className="py-3 text-center text-sm text-slate-400 dark:text-zinc-500">
+              Nenhum processo ativo
+            </p>
+          ) : (
+            rows.map((row) => (
+              <div
+                key={row.label}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${row.bgColor}`}
+              >
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${row.color}`} />
+                <span className={`flex-1 text-sm ${row.textColor}`}>{row.label}</span>
+                <span className={`text-sm font-bold tabular-nums ${row.textColor}`}>{row.count}</span>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          <span className="text-xs font-medium text-brand hover:underline">Ver processos →</span>
+        </div>
+      </div>
+    </CardShell>
+  );
+}
+
+/* ── Deadlines Card ── */
+function DeadlinesCard({
+  items,
+  href,
+  onHide,
+}: {
+  items: HomeWidgetData["deadlines"];
+  href: string;
+  onHide: () => void;
+}) {
+  function daysUntil(iso: string) {
+    const diff = new Date(iso).getTime() - Date.now();
+    return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+  }
+
+  function urgencyStyle(days: number) {
+    if (days <= 7) return { dot: "bg-red-500", text: "text-red-600 dark:text-red-400", badge: "bg-red-50 dark:bg-red-500/10" };
+    if (days <= 15) return { dot: "bg-amber-400", text: "text-amber-600 dark:text-amber-400", badge: "bg-amber-50 dark:bg-amber-500/10" };
+    return { dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-400", badge: "bg-emerald-50 dark:bg-emerald-500/10" };
+  }
+
+  return (
+    <CardShell href={href}>
+      <HideButton onHide={onHide} label="Prazos Próximos" />
+      <div className="p-5">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20">
+            <ClockIcon className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-slate-800 dark:text-zinc-100">Prazos Próximos</p>
+            <p className="text-[11px] text-slate-400 dark:text-zinc-500">Próximos 30 dias</p>
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          {items.length === 0 ? (
+            <p className="py-4 text-center text-sm text-slate-400 dark:text-zinc-500">
+              Nenhum prazo nos próximos 30 dias
+            </p>
+          ) : (
+            items.map((item) => {
+              const days = daysUntil(item.dueDate);
+              const style = urgencyStyle(days);
+              return (
+                <div
+                  key={item.id}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${style.badge}`}
+                >
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
+                  <span className="min-w-0 flex-1 truncate text-sm text-slate-700 dark:text-zinc-200">
+                    {item.title}
+                  </span>
+                  <span className={`shrink-0 text-xs font-semibold ${style.text}`}>
+                    {days === 0 ? "Hoje" : days === 1 ? "Amanhã" : `${days}d`}
+                  </span>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          <span className="text-xs font-medium text-brand hover:underline">Ver agenda →</span>
+        </div>
+      </div>
+    </CardShell>
+  );
+}
+
+/* ── Clients Card ── */
+function ClientsCard({
+  clients,
+  href,
+  onHide,
+}: {
+  clients: HomeWidgetData["clients"];
+  href: string;
+  onHide: () => void;
+}) {
+  return (
+    <CardShell href={href}>
+      <HideButton onHide={onHide} label="Clientes" />
+      <div className="flex h-full flex-col items-center justify-center p-5 text-center">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20">
+          <ClientIcon className="h-4 w-4" />
+        </div>
+        <p className="mt-3 text-4xl font-bold tabular-nums text-slate-900 dark:text-white">
+          {clients.total}
+        </p>
+        <p className="text-xs text-slate-400 dark:text-zinc-500">clientes ativos</p>
+        {clients.newThisMonth > 0 && (
+          <p className="mt-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            +{clients.newThisMonth} este mês
+          </p>
+        )}
+        <span className="mt-4 text-xs font-medium text-brand hover:underline">
+          Ver clientes →
+        </span>
+      </div>
+    </CardShell>
+  );
+}
+
+/* ── Simple Shortcut Card ── */
+function SimpleCard({ widget, onHide }: { widget: WidgetDef; onHide: () => void }) {
+  const Icon = widget.icon;
+  return (
+    <CardShell href={widget.href}>
+      <HideButton onHide={onHide} label={widget.label} />
+      <div className="flex flex-col items-center gap-3 p-5 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand dark:bg-brand/20">
+          <Icon className="h-6 w-6" />
+        </div>
+        <div>
+          <p className="text-sm font-semibold leading-tight text-slate-800 dark:text-zinc-100">
+            {widget.label}
+          </p>
+          <p className="mt-0.5 text-[11px] leading-tight text-slate-400 dark:text-zinc-500">
+            {widget.description}
+          </p>
+        </div>
+      </div>
+    </CardShell>
+  );
+}
+
+/* ── Customization Panel ── */
 function CustomizePanel({
   available,
   current,
@@ -326,6 +723,7 @@ function CustomizePanel({
 }) {
   const [selected, setSelected] = useState<WidgetId[]>([...current]);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const availableIds = new Set(available.map((w) => w.id));
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -361,8 +759,6 @@ function CustomizePanel({
     });
   }
 
-  const availableIds = new Set(available.map((w) => w.id));
-
   function restoreDefaults() {
     setSelected(defaults.filter((id) => availableIds.has(id)).slice(0, MAX_WIDGETS));
   }
@@ -373,14 +769,19 @@ function CustomizePanel({
     <div
       ref={backdropRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={(e) => { if (e.target === backdropRef.current) onClose(); }}
+      onClick={(e) => {
+        if (e.target === backdropRef.current) onClose();
+      }}
     >
       <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-900">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-zinc-800">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Personalizar atalhos</h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">Escolha até {MAX_WIDGETS} atalhos e defina a ordem.</p>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              Personalizar widgets
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
+              Escolha até {MAX_WIDGETS} widgets e defina a ordem.
+            </p>
           </div>
           <button
             type="button"
@@ -392,13 +793,14 @@ function CustomizePanel({
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {/* Visíveis + ordenação */}
           {selected.length > 0 && (
             <div className="px-6 pt-4">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-500">
                 Visíveis ({selected.length}/{MAX_WIDGETS})
                 {selected.length >= MAX_WIDGETS && (
-                  <span className="ml-2 font-normal normal-case text-amber-500 dark:text-amber-400">Limite atingido</span>
+                  <span className="ml-2 font-normal normal-case text-amber-500 dark:text-amber-400">
+                    Limite atingido
+                  </span>
                 )}
               </p>
               <ul className="space-y-1">
@@ -407,11 +809,23 @@ function CustomizePanel({
                   if (!w) return null;
                   const Icon = w.icon;
                   return (
-                    <li key={id} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-800/50">
+                    <li
+                      key={id}
+                      className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-800/50"
+                    >
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20">
                         <Icon className="h-4 w-4" />
                       </div>
-                      <span className="flex-1 text-sm font-medium text-slate-800 dark:text-zinc-200">{w.label}</span>
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="text-sm font-medium text-slate-800 dark:text-zinc-200">
+                          {w.label}
+                        </span>
+                        {w.live && (
+                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">
+                            Ao vivo
+                          </span>
+                        )}
+                      </div>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
@@ -447,24 +861,39 @@ function CustomizePanel({
             </div>
           )}
 
-          {/* Não selecionados */}
           {notSelected.length > 0 && (
             <div className="px-6 pb-4 pt-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Ocultos</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-500">
+                Ocultos
+              </p>
               <ul className="space-y-1">
                 {notSelected.map((w) => {
                   const Icon = w.icon;
                   return (
-                    <li key={w.id} className="flex items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-slate-50 dark:hover:bg-zinc-800/50">
+                    <li
+                      key={w.id}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-slate-50 dark:hover:bg-zinc-800/50"
+                    >
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-500">
                         <Icon className="h-4 w-4" />
                       </div>
-                      <span className="flex-1 text-sm text-slate-500 dark:text-zinc-400">{w.label}</span>
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="text-sm text-slate-500 dark:text-zinc-400">{w.label}</span>
+                        {w.live && (
+                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">
+                            Ao vivo
+                          </span>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onClick={() => toggle(w.id)}
                         disabled={selected.length >= MAX_WIDGETS}
-                        title={selected.length >= MAX_WIDGETS ? `Máximo de ${MAX_WIDGETS} atalhos atingido` : "Adicionar"}
+                        title={
+                          selected.length >= MAX_WIDGETS
+                            ? `Máximo de ${MAX_WIDGETS} widgets atingido`
+                            : "Adicionar"
+                        }
                         className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-brand dark:hover:text-brand"
                       >
                         Adicionar
@@ -477,7 +906,6 @@ function CustomizePanel({
           )}
         </div>
 
-        {/* Footer */}
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-6 py-4 dark:border-zinc-800">
           <button
             type="button"
@@ -532,6 +960,14 @@ function ProcessIcon({ className = "h-4 w-4" }: NavIconProps) {
       <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
       <rect x="9" y="3" width="6" height="4" rx="1" />
       <path d="M9 12h6M9 16h4" />
+    </svg>
+  );
+}
+function ClockIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 3" />
     </svg>
   );
 }

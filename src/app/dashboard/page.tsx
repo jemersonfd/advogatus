@@ -3,12 +3,11 @@ import { ROLES } from "@/lib/roles";
 import { prisma } from "@/lib/prisma";
 import { ClientPortalShell } from "@/components/dashboard/client-portal-shell";
 import { HomeWidgetGrid } from "@/components/dashboard/home-widget-grid";
+import { getHomeWidgetData } from "@/lib/home-widget-data";
 
 export default async function DashboardPage() {
   const session = await requireSession();
 
-  // Cliente vê o "hub" do portal: cabeçalho com seus dados + grade de cards
-  // (Dados, Contatos, Documentos, Contratos, Financeiro, Processos, Conta).
   if (session.user.role === ROLES.CLIENT) {
     const userId = session.user.id;
     const companyId = session.user.companyId ?? "__none__";
@@ -50,6 +49,7 @@ export default async function DashboardPage() {
     );
   }
 
-  // Admin / Manager / User: nova Página Inicial com widgets personalizáveis.
-  return <HomeWidgetGrid userId={session.user.id} role={session.user.role} />;
+  const widgetData = await getHomeWidgetData(session);
+
+  return <HomeWidgetGrid userId={session.user.id} role={session.user.role} data={widgetData} />;
 }
