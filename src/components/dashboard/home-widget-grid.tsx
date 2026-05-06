@@ -126,7 +126,7 @@ const ALL_WIDGETS: WidgetDef[] = [
     description: "Cadastrar cliente",
     href: "/dashboard/clientes?new=1",
     icon: NewClientIcon,
-    roles: ["ADMIN", "MANAGER"],
+    roles: ["ADMIN", "MANAGER", "USER"],
   },
   {
     id: "config-email",
@@ -157,7 +157,7 @@ const ALL_WIDGETS: WidgetDef[] = [
 const DEFAULTS_BY_ROLE: Record<string, WidgetId[]> = {
   ADMIN: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "usuarios", "empresas", "novo-processo", "novo-compromisso"],
   MANAGER: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "usuarios", "salas", "novo-processo", "novo-compromisso"],
-  USER: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "usuarios", "salas", "novo-processo", "novo-compromisso"],
+  USER: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "salas", "novo-processo", "novo-compromisso", "novo-cliente"],
 };
 
 function storageKey(userId: string) {
