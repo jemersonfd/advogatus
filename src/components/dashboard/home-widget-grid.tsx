@@ -164,17 +164,19 @@ function storageKey(userId: string) {
   return `home-widgets-v1-${userId}`;
 }
 
-function loadPrefs(userId: string, role: string): WidgetId[] {
+const MAX_WIDGETS = 10;
+
+function loadPrefs(userId: string, role: string): WidgetId[] | null {
   try {
     const raw = localStorage.getItem(storageKey(userId));
-    if (raw) {
+    if (raw !== null) {
       const parsed = JSON.parse(raw) as WidgetId[];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch {
     // ignore
   }
-  return DEFAULTS_BY_ROLE[role] ?? DEFAULTS_BY_ROLE.MANAGER;
+  return null;
 }
 
 function savePrefs(userId: string, ids: WidgetId[]) {
@@ -192,13 +194,17 @@ export function HomeWidgetGrid({ userId, role }: { userId: string; role: string 
   const [visibleIds, setVisibleIds] = useState<WidgetId[]>(() => {
     if (typeof window === "undefined") return defaults;
     const loaded = loadPrefs(userId, role);
+    if (loaded === null) return defaults;
     return loaded.filter((id) => available.some((w) => w.id === id));
   });
 
   useEffect(() => {
     const loaded = loadPrefs(userId, role);
-    const filtered = loaded.filter((id) => available.some((w) => w.id === id));
-    setVisibleIds(filtered.length > 0 ? filtered : defaults);
+    if (loaded === null) {
+      setVisibleIds(defaults);
+    } else {
+      setVisibleIds(loaded.filter((id) => available.some((w) => w.id === id)));
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
@@ -324,9 +330,11 @@ function CustomizePanel({
   }, [onClose]);
 
   function toggle(id: WidgetId) {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setSelected((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= MAX_WIDGETS) return prev;
+      return [...prev, id];
+    });
   }
 
   function moveUp(idx: number) {
@@ -364,7 +372,7 @@ function CustomizePanel({
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-zinc-800">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">Personalizar atalhos</h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">Escolha quais atalhos aparecem e em que ordem.</p>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">Escolha até {MAX_WIDGETS} atalhos e defina a ordem.</p>
           </div>
           <button
             type="button"
@@ -379,7 +387,12 @@ function CustomizePanel({
           {/* Visíveis + ordenação */}
           {selected.length > 0 && (
             <div className="px-6 pt-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-500">Visíveis ({selected.length})</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-500">
+                Visíveis ({selected.length}/{MAX_WIDGETS})
+                {selected.length >= MAX_WIDGETS && (
+                  <span className="ml-2 font-normal normal-case text-amber-500 dark:text-amber-400">Limite atingido</span>
+                )}
+              </p>
               <ul className="space-y-1">
                 {selected.map((id, idx) => {
                   const w = available.find((x) => x.id === id);
@@ -442,7 +455,9 @@ function CustomizePanel({
                       <button
                         type="button"
                         onClick={() => toggle(w.id)}
-                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-brand hover:text-brand dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-brand dark:hover:text-brand"
+                        disabled={selected.length >= MAX_WIDGETS}
+                        title={selected.length >= MAX_WIDGETS ? `Máximo de ${MAX_WIDGETS} atalhos atingido` : "Adicionar"}
+                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-brand dark:hover:text-brand"
                       >
                         Adicionar
                       </button>
