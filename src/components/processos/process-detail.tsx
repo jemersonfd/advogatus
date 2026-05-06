@@ -253,17 +253,7 @@ export function ProcessDetail({
         <DatajudSyncCard process={process} canEdit={canEdit} />
       )}
 
-      {/* Bloco MNI — peticionamento e consulta autenticada */}
-      <MniProcessPanel
-        processId={process.id}
-        hasCnj={!!process.number}
-        tribunalAlias={process.tribunalAlias}
-        tribunalLabel={mni.tribunalLabel}
-        hasCredential={mni.hasCredential}
-        canEdit={canEdit}
-        intimations={mni.intimations}
-        operations={mni.operations}
-      />
+      {/* Bloco MNI — oculto */}
 
       {/* Movimentações timeline */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
