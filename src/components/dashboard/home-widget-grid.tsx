@@ -157,7 +157,7 @@ const ALL_WIDGETS: WidgetDef[] = [
 const DEFAULTS_BY_ROLE: Record<string, WidgetId[]> = {
   ADMIN: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "usuarios", "empresas", "novo-processo", "novo-compromisso"],
   MANAGER: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "usuarios", "salas", "novo-processo", "novo-compromisso"],
-  USER: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "salas", "novo-processo", "novo-compromisso", "novo-cliente"],
+  USER: ["agenda", "tarefas", "processos", "clientes", "documentos", "contatos", "usuarios", "salas", "novo-processo", "novo-compromisso"],
 };
 
 function storageKey(userId: string) {
@@ -191,19 +191,25 @@ export function HomeWidgetGrid({ userId, role }: { userId: string; role: string 
   const available = ALL_WIDGETS.filter((w) => w.roles.includes(role));
   const defaults = DEFAULTS_BY_ROLE[role] ?? DEFAULTS_BY_ROLE.MANAGER;
 
+  const availIds = new Set(available.map((w) => w.id));
+
+  function sanitize(ids: WidgetId[]) {
+    return ids.filter((id) => availIds.has(id)).slice(0, MAX_WIDGETS);
+  }
+
   const [visibleIds, setVisibleIds] = useState<WidgetId[]>(() => {
-    if (typeof window === "undefined") return defaults;
+    if (typeof window === "undefined") return sanitize(defaults);
     const loaded = loadPrefs(userId, role);
-    if (loaded === null) return defaults;
-    return loaded.filter((id) => available.some((w) => w.id === id));
+    if (loaded === null) return sanitize(defaults);
+    return sanitize(loaded);
   });
 
   useEffect(() => {
     const loaded = loadPrefs(userId, role);
     if (loaded === null) {
-      setVisibleIds(defaults);
+      setVisibleIds(sanitize(defaults));
     } else {
-      setVisibleIds(loaded.filter((id) => available.some((w) => w.id === id)));
+      setVisibleIds(sanitize(loaded));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
@@ -355,8 +361,10 @@ function CustomizePanel({
     });
   }
 
+  const availableIds = new Set(available.map((w) => w.id));
+
   function restoreDefaults() {
-    setSelected([...defaults]);
+    setSelected(defaults.filter((id) => availableIds.has(id)).slice(0, MAX_WIDGETS));
   }
 
   const notSelected = available.filter((w) => !selected.includes(w.id));
