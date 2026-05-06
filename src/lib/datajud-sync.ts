@@ -198,7 +198,11 @@ export async function runDatajudSyncForProcess(processId: string): Promise<SyncR
         pjeFormato: hit.formato?.nome ?? null,
         pjeSistema: hit.sistema?.nome ?? null,
         pjeNivelSigilo: hit.nivelSigilo ?? null,
-        pjeDataAjuizamento: hit.dataAjuizamento ? new Date(hit.dataAjuizamento) : null,
+        pjeDataAjuizamento: (() => {
+          if (!hit.dataAjuizamento) return null;
+          const d = new Date(hit.dataAjuizamento);
+          return isNaN(d.getTime()) ? null : d;
+        })(),
         lastDatajudSyncAt: new Date(),
         lastDatajudError: null,
         nextDatajudSyncAt: nextWindow(new Date()),
