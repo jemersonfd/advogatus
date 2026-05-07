@@ -578,8 +578,6 @@ const GRID_HEIGHT_PX = PIXELS_PER_HOUR * HOURS_COUNT;
 
 const SNAP_MINUTES = 15;
 const SLOT_CLICK_DURATION_MIN = 30;
-const DOUBLE_TAP_MS = 350;
-const DOUBLE_TAP_MAX_DIST_PX = 48;
 const DECK_STACK_PX = 8;
 
 function snapMinutes(minutes: number, step: number) {
@@ -657,8 +655,6 @@ function TimeGrid({
   const activeDragIdRef = useRef<string | null>(null);
   /** Distância do mouse ao topo do card no início do arrasto (referência = topo do card). */
   const dragPointerOffsetYRef = useRef(0);
-  /** Duplo toque na grade (pointer touch). */
-  const lastSlotTapRef = useRef<{ time: number; x: number; y: number; key: string } | null>(null);
   const [expandedDeckKey, setExpandedDeckKey] = useState<string | null>(null);
   /** Rotação do baralho (carrossel): deslocamento em relação à ordem por horário. */
   const [deckCarouselRotation, setDeckCarouselRotation] = useState<Record<string, number>>({});
@@ -913,33 +909,11 @@ function TimeGrid({
                 onSlotClick(newStart.toISOString(), newEnd.toISOString());
               };
 
-              const handleSlotDoubleClick = (ev: React.MouseEvent) => {
+              const handleSlotClick = (ev: React.MouseEvent) => {
                 ev.preventDefault();
                 const col = (ev.currentTarget as HTMLElement).closest("[data-day-column]") as HTMLElement | null;
                 if (!col) return;
                 openSlotAtClientY(ev.clientY, col);
-              };
-
-              const handleSlotPointerUp = (ev: React.PointerEvent) => {
-                if (ev.pointerType !== "touch") return;
-                const col = (ev.currentTarget as HTMLElement).closest("[data-day-column]") as HTMLElement | null;
-                if (!col) return;
-                const now = Date.now();
-                const prev = lastSlotTapRef.current;
-                const dist = prev
-                  ? Math.hypot(ev.clientX - prev.x, ev.clientY - prev.y)
-                  : DOUBLE_TAP_MAX_DIST_PX + 1;
-                if (
-                  prev &&
-                  prev.key === key &&
-                  now - prev.time < DOUBLE_TAP_MS &&
-                  dist < DOUBLE_TAP_MAX_DIST_PX
-                ) {
-                  lastSlotTapRef.current = null;
-                  openSlotAtClientY(ev.clientY, col);
-                } else {
-                  lastSlotTapRef.current = { time: now, x: ev.clientX, y: ev.clientY, key };
-                }
               };
 
               const isToday =
@@ -1011,10 +985,9 @@ function TimeGrid({
                   </div>
                   <button
                     type="button"
-                    aria-label="Duplo clique ou duplo toque para criar compromisso de 30 minutos na hora cheia (ex.: 10:00 a 10:30)"
+                    aria-label="Clique para criar um compromisso nesta hora"
                     className="absolute inset-0 z-[2] cursor-cell touch-manipulation bg-transparent"
-                    onDoubleClick={handleSlotDoubleClick}
-                    onPointerUp={handleSlotPointerUp}
+                    onClick={handleSlotClick}
                   />
                   <div className="pointer-events-none relative z-[5] min-h-0">
                     {clusterOverlappingEvents(list, day, pixelsPerHour).map((cluster) => {
