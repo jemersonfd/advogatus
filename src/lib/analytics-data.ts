@@ -166,7 +166,7 @@ export async function getProcessGrowth(scope: CompanyScope): Promise<MonthPoint[
       COUNT(*)::int                          AS count
     FROM "Process" p
     WHERE p."status" = 'ACTIVE'
-      AND p."createdAt" >= NOW() - INTERVAL '24 months'
+      AND p."createdAt" >= NOW() - INTERVAL '12 months'
       ${pWhere}
     GROUP BY 1, 2
     ORDER BY 1, 2
@@ -181,7 +181,7 @@ export async function getProcessGrowth(scope: CompanyScope): Promise<MonthPoint[
 
 /**
  * Clientes distintos com processos ATIVOS, agrupados por mês de criação
- * do processo, nos últimos 24 meses.
+ * do processo, nos últimos 12 meses.
  */
 export async function getClientGrowth(scope: CompanyScope): Promise<MonthPoint[]> {
   const pWhere = processWhere(scope);
@@ -194,7 +194,7 @@ export async function getClientGrowth(scope: CompanyScope): Promise<MonthPoint[]
     FROM "Process" p
     WHERE p."status" = 'ACTIVE'
       AND p."clientId" IS NOT NULL
-      AND p."createdAt" >= NOW() - INTERVAL '24 months'
+      AND p."createdAt" >= NOW() - INTERVAL '12 months'
       ${pWhere}
     GROUP BY 1, 2
     ORDER BY 1, 2
