@@ -251,6 +251,18 @@ export function HomeWidgetGrid({
     setCustomizing(false);
   }
 
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+
+  function reorder(from: number, to: number) {
+    if (from === to) return;
+    const next = [...visibleIds];
+    const [removed] = next.splice(from, 1);
+    next.splice(to, 0, removed);
+    setVisibleIds(next);
+    savePrefs(userId, next);
+  }
+
   const visibleWidgets = visibleIds
     .map((id) => available.find((w) => w.id === id))
     .filter(Boolean) as WidgetDef[];
@@ -290,11 +302,49 @@ export function HomeWidgetGrid({
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
-          {visibleWidgets.map((w) => (
-            <div key={w.id} className={w.wide ? "col-span-2" : "col-span-1"}>
-              <WidgetRenderer widget={w} data={data} onHide={() => hide(w.id)} />
-            </div>
-          ))}
+          {visibleWidgets.map((w, idx) => {
+            const isDragging = dragIndex === idx;
+            const isDropTarget = dropIndex === idx && dragIndex !== null && dragIndex !== idx;
+            return (
+              <div
+                key={w.id}
+                draggable
+                onDragStart={(e) => {
+                  setDragIndex(idx);
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dropIndex !== idx) setDropIndex(idx);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragIndex !== null) reorder(dragIndex, idx);
+                  setDragIndex(null);
+                  setDropIndex(null);
+                }}
+                onDragEnd={() => {
+                  setDragIndex(null);
+                  setDropIndex(null);
+                }}
+                className={[
+                  "group/drag relative cursor-grab active:cursor-grabbing",
+                  w.wide ? "col-span-2" : "col-span-1",
+                  isDragging ? "opacity-40 scale-[0.98]" : "transition-[opacity,transform] duration-150",
+                  isDropTarget ? "outline outline-2 outline-offset-2 outline-brand/50 rounded-2xl" : "",
+                ].join(" ")}
+              >
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute left-2.5 top-2.5 z-20 opacity-0 transition-opacity group-hover/drag:opacity-100"
+                >
+                  <GripIcon className="h-3.5 w-3.5 text-slate-300 dark:text-zinc-600" />
+                </div>
+                <WidgetRenderer widget={w} data={data} onHide={() => hide(w.id)} />
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -1102,6 +1152,18 @@ function ChevronDownIcon({ className = "h-4 w-4" }: NavIconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+function GripIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="8.5" cy="6" r="1.5" />
+      <circle cx="15.5" cy="6" r="1.5" />
+      <circle cx="8.5" cy="12" r="1.5" />
+      <circle cx="15.5" cy="12" r="1.5" />
+      <circle cx="8.5" cy="18" r="1.5" />
+      <circle cx="15.5" cy="18" r="1.5" />
     </svg>
   );
 }

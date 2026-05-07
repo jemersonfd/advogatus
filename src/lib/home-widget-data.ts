@@ -159,11 +159,13 @@ export async function getHomeWidgetData(session: {
     })),
     tasks,
     processes: { alto, medio, baixo, semRisco, total },
-    deadlines: deadlinesRaw.map((d) => ({
-      id: d.id,
-      title: d.title,
-      dueDate: d.dueDate.toISOString(),
-    })),
+    deadlines: deadlinesRaw
+      .filter((d) => d.dueDate !== null)
+      .map((d) => ({
+        id: d.id,
+        title: d.title,
+        dueDate: d.dueDate!.toISOString(),
+      })),
     clients: { total: totalClients, newThisMonth: newClients },
   };
 }
