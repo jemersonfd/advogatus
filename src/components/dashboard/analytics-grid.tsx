@@ -18,10 +18,9 @@ import type { AnalyticsData } from "@/lib/analytics-data";
 const MONTHS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
 const RISK_COLORS: Record<string, string> = {
-  alto: "#ef4444",
-  medio: "#f59e0b",
-  baixo: "#22c55e",
-  sem: "#94a3b8",
+  em_risco: "#ef4444",
+  ativo: "#22c55e",
+  outros: "#94a3b8",
 };
 
 function fmtBRL(value: number) {
@@ -140,13 +139,13 @@ function InstallmentsChart({ installments }: { installments: AnalyticsData["inst
       const found = installments.find((d) => d.year === selectedYear && d.month === month);
       return {
         label,
-        "Vencidas": found?.pastAmount ?? 0,
-        "A vencer": found?.futureAmount ?? 0,
+        "Histórico": found?.historicoAmount ?? 0,
+        "Projeção": found?.projecaoAmount ?? 0,
       };
     });
   }, [installments, selectedYear]);
 
-  const hasData = chartData.some((d) => d["Vencidas"] > 0 || d["A vencer"] > 0);
+  const hasData = chartData.some((d) => d["Histórico"] > 0 || d["Projeção"] > 0);
 
   return (
     <CardShell
@@ -199,8 +198,8 @@ function InstallmentsChart({ installments }: { installments: AnalyticsData["inst
               }}
             />
             <Legend wrapperStyle={{ fontSize: "12px" }} />
-            <Bar dataKey="Vencidas" stackId="a" fill="#1a4f7e" radius={[0, 0, 0, 0]} />
-            <Bar dataKey="A vencer" stackId="a" fill="#7eb4e0" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="Histórico" stackId="a" fill="#1a4f7e" radius={[0, 0, 0, 0]} />
+            <Bar dataKey="Projeção" stackId="a" fill="#7eb4e0" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       )}

@@ -2,8 +2,10 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { ROLES } from "@/lib/roles";
 
+/* ─── Types ─── */
+
 export type FinancialProjectionItem = {
-  key: string;
+  key: "ativo" | "em_risco" | "outros";
   label: string;
   value: number;
   count: number;
@@ -17,8 +19,10 @@ export type FinancialProjectionData = {
 export type InstallmentPoint = {
   year: number;
   month: number;
-  pastAmount: number;
-  futureAmount: number;
+  /** Parcelas vencidas (dueDate < agora) — histórico */
+  historicoAmount: number;
+  /** Parcelas a vencer (dueDate >= agora) — projeção */
+  projecaoAmount: number;
 };
 
 export type MonthPoint = {
@@ -33,6 +37,177 @@ export type AnalyticsData = {
   processGrowth: MonthPoint[];
   clientGrowth: MonthPoint[];
 };
+
+/* ─── Helpers ─── */
+
+type CompanyScope = { companyId?: string | null; isAdmin: boolean };
+
+function processWhere(scope: CompanyScope) {
+  return scope.isAdmin && !scope.companyId
+    ? Prisma.empty
+    : Prisma.sql`AND p."companyId" = ${scope.companyId!}`;
+}
+
+function installmentWhere(scope: CompanyScope) {
+  return scope.isAdmin && !scope.companyId
+    ? Prisma.empty
+    : Prisma.sql`AND fa."companyId" = ${scope.companyId!}`;
+}
+
+function companyFilter(scope: CompanyScope) {
+  return scope.isAdmin && !scope.companyId ? {} : { companyId: scope.companyId! };
+}
+
+/* ─── Query functions ─── */
+
+/**
+ * Projeção financeira: soma de Process.caseValue para processos ATIVOS,
+ * agrupados em três buckets:
+ *   - Ativo     : risco null | MUITO_BAIXO | BAIXO (sem exposição significativa)
+ *   - Em Risco  : risco ALTO | MUITO_ALTO
+ *   - Outros    : risco MEDIO
+ */
+export async function getFinancialProjection(
+  scope: CompanyScope,
+): Promise<FinancialProjectionData> {
+  const groups = await prisma.process.groupBy({
+    by: ["risk"],
+    where: { ...companyFilter(scope), status: "ACTIVE", caseValue: { gt: 0 } },
+    _sum: { caseValue: true },
+    _count: { _all: true },
+  });
+
+  const buckets: Record<"ativo" | "em_risco" | "outros", { value: number; count: number }> = {
+    ativo: { value: 0, count: 0 },
+    em_risco: { value: 0, count: 0 },
+    outros: { value: 0, count: 0 },
+  };
+
+  for (const g of groups) {
+    const sum = g._sum.caseValue ?? 0;
+    const cnt = g._count._all;
+    const risk = g.risk ?? "NULL";
+    if (risk === "ALTO" || risk === "MUITO_ALTO") {
+      buckets.em_risco.value += sum;
+      buckets.em_risco.count += cnt;
+    } else if (risk === "MEDIO") {
+      buckets.outros.value += sum;
+      buckets.outros.count += cnt;
+    } else {
+      // NULL | MUITO_BAIXO | BAIXO
+      buckets.ativo.value += sum;
+      buckets.ativo.count += cnt;
+    }
+  }
+
+  const LABELS: Record<string, string> = {
+    ativo: "Ativo",
+    em_risco: "Em Risco",
+    outros: "Outros",
+  };
+
+  const total = Object.values(buckets).reduce((s, b) => s + b.value, 0);
+  const items = (["em_risco", "ativo", "outros"] as const)
+    .filter((k) => buckets[k].count > 0)
+    .map((k) => ({ key: k, label: LABELS[k], ...buckets[k] }));
+
+  return { total, items };
+}
+
+/**
+ * Parcelas de acordos financeiros agrupadas por ano/mês.
+ * Divide em histórico (dueDate passado) e projeção (dueDate futuro).
+ * Retorna todos os anos disponíveis para que o componente client possa
+ * oferecer seletor de ano sem precisar de um novo fetch.
+ */
+export async function getInstallmentsByMonth(
+  scope: CompanyScope,
+): Promise<InstallmentPoint[]> {
+  const iWhere = installmentWhere(scope);
+
+  const rows = await prisma.$queryRaw<
+    Array<{
+      year: number;
+      month: number;
+      historico_amount: number;
+      projecao_amount: number;
+    }>
+  >`
+    SELECT
+      EXTRACT(YEAR  FROM i."dueDate")::int  AS year,
+      EXTRACT(MONTH FROM i."dueDate")::int  AS month,
+      SUM(CASE WHEN i."dueDate" <  NOW() THEN i."amount" ELSE 0 END)::float AS historico_amount,
+      SUM(CASE WHEN i."dueDate" >= NOW() THEN i."amount" ELSE 0 END)::float AS projecao_amount
+    FROM "AgreementInstallment" i
+    JOIN "FinancialAgreement" fa ON fa.id = i."agreementId"
+    WHERE 1=1 ${iWhere}
+    GROUP BY 1, 2
+    ORDER BY 1, 2
+  `;
+
+  return rows.map((r) => ({
+    year: Number(r.year),
+    month: Number(r.month),
+    historicoAmount: Number(r.historico_amount),
+    projecaoAmount: Number(r.projecao_amount),
+  }));
+}
+
+/**
+ * Processos ATIVOS criados por mês nos últimos 24 meses.
+ */
+export async function getProcessGrowth(scope: CompanyScope): Promise<MonthPoint[]> {
+  const pWhere = processWhere(scope);
+
+  const rows = await prisma.$queryRaw<Array<{ year: number; month: number; count: number }>>`
+    SELECT
+      EXTRACT(YEAR  FROM p."createdAt")::int AS year,
+      EXTRACT(MONTH FROM p."createdAt")::int AS month,
+      COUNT(*)::int                          AS count
+    FROM "Process" p
+    WHERE p."status" = 'ACTIVE'
+      AND p."createdAt" >= NOW() - INTERVAL '24 months'
+      ${pWhere}
+    GROUP BY 1, 2
+    ORDER BY 1, 2
+  `;
+
+  return rows.map((r) => ({
+    year: Number(r.year),
+    month: Number(r.month),
+    count: Number(r.count),
+  }));
+}
+
+/**
+ * Clientes distintos com processos ATIVOS, agrupados por mês de criação
+ * do processo, nos últimos 24 meses.
+ */
+export async function getClientGrowth(scope: CompanyScope): Promise<MonthPoint[]> {
+  const pWhere = processWhere(scope);
+
+  const rows = await prisma.$queryRaw<Array<{ year: number; month: number; count: number }>>`
+    SELECT
+      EXTRACT(YEAR  FROM p."createdAt")::int AS year,
+      EXTRACT(MONTH FROM p."createdAt")::int AS month,
+      COUNT(DISTINCT p."clientId")::int      AS count
+    FROM "Process" p
+    WHERE p."status" = 'ACTIVE'
+      AND p."clientId" IS NOT NULL
+      AND p."createdAt" >= NOW() - INTERVAL '24 months'
+      ${pWhere}
+    GROUP BY 1, 2
+    ORDER BY 1, 2
+  `;
+
+  return rows.map((r) => ({
+    year: Number(r.year),
+    month: Number(r.month),
+    count: Number(r.count),
+  }));
+}
+
+/* ─── Composed entry-point ─── */
 
 const EMPTY: AnalyticsData = {
   financialProjection: { total: 0, items: [] },
@@ -49,110 +224,14 @@ export async function getAnalyticsData(session: {
 
   if (!isAdmin && !companyId) return EMPTY;
 
-  const companyFilter = isAdmin && !companyId ? {} : { companyId: companyId! };
-  const processWhere = companyId ? Prisma.sql`AND p."companyId" = ${companyId}` : Prisma.empty;
-  const installmentWhere = companyId ? Prisma.sql`AND fa."companyId" = ${companyId}` : Prisma.empty;
+  const scope: CompanyScope = { companyId, isAdmin };
 
-  const [projectionGroups, installmentRows, processRows, clientRows] = await Promise.all([
-    prisma.process.groupBy({
-      by: ["risk"],
-      where: { ...companyFilter, status: "ACTIVE", caseValue: { gt: 0 } },
-      _sum: { caseValue: true },
-      _count: { _all: true },
-    }),
-
-    prisma.$queryRaw<Array<{ year: number; month: number; past_amount: number; future_amount: number }>>`
-      SELECT
-        EXTRACT(YEAR FROM i."dueDate")::int            AS year,
-        EXTRACT(MONTH FROM i."dueDate")::int           AS month,
-        SUM(CASE WHEN i."dueDate" < NOW() THEN i."amount" ELSE 0 END)::float AS past_amount,
-        SUM(CASE WHEN i."dueDate" >= NOW() THEN i."amount" ELSE 0 END)::float AS future_amount
-      FROM "AgreementInstallment" i
-      JOIN "FinancialAgreement" fa ON fa.id = i."agreementId"
-      WHERE 1=1 ${installmentWhere}
-      GROUP BY 1, 2
-      ORDER BY 1, 2
-    `,
-
-    prisma.$queryRaw<Array<{ year: number; month: number; count: number }>>`
-      SELECT
-        EXTRACT(YEAR FROM p."createdAt")::int AS year,
-        EXTRACT(MONTH FROM p."createdAt")::int AS month,
-        COUNT(*)::int                          AS count
-      FROM "Process" p
-      WHERE p."status" = 'ACTIVE'
-        AND p."createdAt" >= NOW() - INTERVAL '24 months'
-        ${processWhere}
-      GROUP BY 1, 2
-      ORDER BY 1, 2
-    `,
-
-    prisma.$queryRaw<Array<{ year: number; month: number; count: number }>>`
-      SELECT
-        EXTRACT(YEAR FROM p."createdAt")::int  AS year,
-        EXTRACT(MONTH FROM p."createdAt")::int AS month,
-        COUNT(DISTINCT p."clientId")::int      AS count
-      FROM "Process" p
-      WHERE p."status" = 'ACTIVE'
-        AND p."clientId" IS NOT NULL
-        AND p."createdAt" >= NOW() - INTERVAL '24 months'
-        ${processWhere}
-      GROUP BY 1, 2
-      ORDER BY 1, 2
-    `,
+  const [financialProjection, installments, processGrowth, clientGrowth] = await Promise.all([
+    getFinancialProjection(scope),
+    getInstallmentsByMonth(scope),
+    getProcessGrowth(scope),
+    getClientGrowth(scope),
   ]);
 
-  const buckets: Record<string, { value: number; count: number }> = {
-    alto: { value: 0, count: 0 },
-    medio: { value: 0, count: 0 },
-    baixo: { value: 0, count: 0 },
-    sem: { value: 0, count: 0 },
-  };
-
-  for (const g of projectionGroups) {
-    const sum = g._sum.caseValue ?? 0;
-    const cnt = g._count._all;
-    const risk = g.risk ?? "NULL";
-    if (risk === "MUITO_ALTO" || risk === "ALTO") {
-      buckets.alto.value += sum; buckets.alto.count += cnt;
-    } else if (risk === "MEDIO") {
-      buckets.medio.value += sum; buckets.medio.count += cnt;
-    } else if (risk === "BAIXO" || risk === "MUITO_BAIXO") {
-      buckets.baixo.value += sum; buckets.baixo.count += cnt;
-    } else {
-      buckets.sem.value += sum; buckets.sem.count += cnt;
-    }
-  }
-
-  const LABELS: Record<string, string> = {
-    alto: "Alto risco",
-    medio: "Médio risco",
-    baixo: "Baixo risco",
-    sem: "Sem classificação",
-  };
-
-  const total = Object.values(buckets).reduce((s, b) => s + b.value, 0);
-  const items = Object.entries(buckets)
-    .filter(([, b]) => b.count > 0)
-    .map(([k, b]) => ({ key: k, label: LABELS[k], ...b }));
-
-  return {
-    financialProjection: { total, items },
-    installments: installmentRows.map((r) => ({
-      year: Number(r.year),
-      month: Number(r.month),
-      pastAmount: Number(r.past_amount),
-      futureAmount: Number(r.future_amount),
-    })),
-    processGrowth: processRows.map((r) => ({
-      year: Number(r.year),
-      month: Number(r.month),
-      count: Number(r.count),
-    })),
-    clientGrowth: clientRows.map((r) => ({
-      year: Number(r.year),
-      month: Number(r.month),
-      count: Number(r.count),
-    })),
-  };
+  return { financialProjection, installments, processGrowth, clientGrowth };
 }
