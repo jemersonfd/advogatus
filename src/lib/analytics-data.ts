@@ -154,7 +154,7 @@ export async function getInstallmentsByMonth(
 }
 
 /**
- * Processos ATIVOS criados por mês nos últimos 24 meses.
+ * Processos ATIVOS criados por mês nos últimos 12 meses.
  */
 export async function getProcessGrowth(scope: CompanyScope): Promise<MonthPoint[]> {
   const pWhere = processWhere(scope);
