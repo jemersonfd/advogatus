@@ -69,8 +69,8 @@ const ALL_WIDGETS: WidgetDef[] = [
   {
     id: "prazos",
     label: "Prazos Próximos",
-    description: "Vencimentos nos próximos 30 dias",
-    href: "/dashboard/agenda",
+    description: "Tarefas com prazo nos próximos 30 dias",
+    href: "/dashboard/tarefas",
     icon: ClockIcon,
     roles: ["ADMIN", "MANAGER", "USER"],
     wide: true,
@@ -643,7 +643,7 @@ function DeadlinesCard({
         </div>
 
         <div className="mt-4 flex justify-end">
-          <span className="text-xs font-medium text-brand hover:underline">Ver agenda →</span>
+          <span className="text-xs font-medium text-brand hover:underline">Ver tarefas →</span>
         </div>
       </div>
     </CardShell>

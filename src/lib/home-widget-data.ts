@@ -117,10 +117,11 @@ export async function getHomeWidgetData(session: {
         _count: { _all: true },
       }),
 
-      prisma.deadline.findMany({
+      prisma.task.findMany({
         where: {
           ...companyFilter,
           dueDate: { gte: now, lte: next30days },
+          status: { not: "DONE" },
         },
         orderBy: { dueDate: "asc" },
         take: 5,
