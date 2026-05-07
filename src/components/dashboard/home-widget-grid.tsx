@@ -822,7 +822,7 @@ function CustomizePanel({
                         </span>
                         {w.live && (
                           <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">
-                            Ao vivo
+                            Resumo
                           </span>
                         )}
                       </div>
@@ -881,7 +881,7 @@ function CustomizePanel({
                         <span className="text-sm text-slate-500 dark:text-zinc-400">{w.label}</span>
                         {w.live && (
                           <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">
-                            Ao vivo
+                            Resumo
                           </span>
                         )}
                       </div>
