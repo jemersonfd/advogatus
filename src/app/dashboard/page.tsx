@@ -2,8 +2,9 @@ import { requireSession } from "@/lib/auth-helpers";
 import { ROLES } from "@/lib/roles";
 import { prisma } from "@/lib/prisma";
 import { ClientPortalShell } from "@/components/dashboard/client-portal-shell";
-import { HomeWidgetGrid } from "@/components/dashboard/home-widget-grid";
+import { HomeTabs } from "@/components/dashboard/home-tabs";
 import { getHomeWidgetData } from "@/lib/home-widget-data";
+import { getAnalyticsData } from "@/lib/analytics-data";
 
 export default async function DashboardPage() {
   const session = await requireSession();
@@ -49,7 +50,17 @@ export default async function DashboardPage() {
     );
   }
 
-  const widgetData = await getHomeWidgetData(session);
+  const [widgetData, analyticsData] = await Promise.all([
+    getHomeWidgetData(session),
+    getAnalyticsData(session),
+  ]);
 
-  return <HomeWidgetGrid userId={session.user.id} role={session.user.role} data={widgetData} />;
+  return (
+    <HomeTabs
+      userId={session.user.id}
+      role={session.user.role}
+      widgetData={widgetData}
+      analyticsData={analyticsData}
+    />
+  );
 }
