@@ -996,8 +996,10 @@ function TimeGrid({
             {days.map((day) => {
               const key = keyDay(day);
               const list = eventsByDay.get(key) ?? [];
+              const isBlocked = !!blockForDay(key);
 
               const handleDragOver = (ev: React.DragEvent) => {
+                if (isBlocked) { ev.preventDefault(); ev.dataTransfer.dropEffect = "none"; return; }
                 ev.preventDefault();
                 ev.dataTransfer.dropEffect = "move";
                 setDropTargetKey(key);
@@ -1023,6 +1025,7 @@ function TimeGrid({
 
               const performDrop = (ev: React.DragEvent) => {
                 ev.preventDefault();
+                if (isBlocked) return;
                 setDropTargetKey(null);
                 setDragPreview(null);
                 const id = ev.dataTransfer.getData("text/plain");
@@ -1055,6 +1058,7 @@ function TimeGrid({
 
               const handleSlotClick = (ev: React.MouseEvent) => {
                 ev.preventDefault();
+                if (isBlocked) return;
                 const col = (ev.currentTarget as HTMLElement).closest("[data-day-column]") as HTMLElement | null;
                 if (!col) return;
                 openSlotAtClientY(ev.clientY, col);
@@ -1069,7 +1073,11 @@ function TimeGrid({
                 <div
                   key={key}
                   className={`relative overflow-hidden border-l border-slate-200 first:border-l-0 dark:border-zinc-800 ${
-                    dropTargetKey === key ? "ring-2 ring-inset ring-blue-400/80 dark:ring-blue-500/60" : ""
+                    isBlocked
+                      ? "bg-red-50/60 dark:bg-red-950/20"
+                      : dropTargetKey === key
+                      ? "ring-2 ring-inset ring-blue-400/80 dark:ring-blue-500/60"
+                      : ""
                   }`}
                   style={{ height: (HOURS_COUNT - collapsedBefore) * pixelsPerHour }}
                 >
@@ -1122,15 +1130,33 @@ function TimeGrid({
                     {hours.map((h) => (
                       <div
                         key={h}
-                        className="box-border border-t border-slate-200/90 dark:border-zinc-600"
+                        className={`box-border border-t ${
+                          isBlocked
+                            ? "border-red-300/70 dark:border-red-800/60"
+                            : "border-slate-200/90 dark:border-zinc-600"
+                        }`}
                         style={{ height: pixelsPerHour }}
                       />
                     ))}
                   </div>
+                  {isBlocked && (
+                    <div
+                      className="pointer-events-none absolute inset-0 z-[3] flex flex-col items-center justify-center gap-1"
+                      aria-hidden="true"
+                    >
+                      <svg className="h-5 w-5 text-red-300 dark:text-red-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" />
+                        <path d="M7 11V7a5 5 0 0110 0v4" />
+                      </svg>
+                      <span className="text-[9px] font-semibold uppercase tracking-widest text-red-300 dark:text-red-700">
+                        {blockForDay(key)?.label ?? "Fechado"}
+                      </span>
+                    </div>
+                  )}
                   <button
                     type="button"
                     aria-label="Clique para criar um compromisso nesta hora"
-                    className="absolute inset-0 z-[2] cursor-cell touch-manipulation bg-transparent"
+                    className={`absolute inset-0 z-[2] touch-manipulation bg-transparent ${isBlocked ? "cursor-not-allowed" : "cursor-cell"}`}
                     onClick={handleSlotClick}
                   />
                   <div className="pointer-events-none relative z-[5] min-h-0">
