@@ -1,6 +1,6 @@
 "use client";
 
-import { createAgendaEvent, createAgendaBlock, deleteAgendaBlock, deleteAgendaEvent, moveAgendaEvent, updateAgendaEvent } from "@/app/actions/agenda";
+import { createAgendaEvent, createAgendaBlock, deleteAgendaBlock, deleteAgendaEvent, moveAgendaEvent, updateAgendaEvent, openAgendaBlockDay } from "@/app/actions/agenda";
 import { respondEventInvite } from "@/app/actions/event-invite";
 import {
   agendaChipClasses,
@@ -84,6 +84,7 @@ export function OfficeAgenda({
   const [openBlock, setOpenBlock] = useState(false);
   const [blockError, setBlockError] = useState<string | null>(null);
   const [blockDefaultDate, setBlockDefaultDate] = useState<string | null>(null);
+  const [confirmOpenDay, setConfirmOpenDay] = useState<{ blockId: string; dayKey: string } | null>(null);
   const [editing, setEditing] = useState<EventItem | null>(null);
   const [deleting, setDeleting] = useState<EventItem | null>(null);
   const [selectedMonthDay, setSelectedMonthDay] = useState<Date | null>(null);
@@ -182,15 +183,14 @@ export function OfficeAgenda({
     }
   }
 
-  async function handleDeleteBlock(id: string) {
+  async function handleOpenDay(blockId: string, dayKey: string) {
     const fd = new FormData();
-    fd.set("id", id);
-    const result = await deleteAgendaBlock(fd);
-    if (result?.error) {
-      setMoveError(result.error);
-    } else {
-      router.refresh();
-    }
+    fd.set("id", blockId);
+    fd.set("dayKey", dayKey);
+    const result = await openAgendaBlockDay(fd);
+    if (result?.error) setMoveError(result.error);
+    else router.refresh();
+    setConfirmOpenDay(null);
   }
 
   /** Retorna o bloco que cobre o dia (dayKey = YYYY-MM-DD), ou null. */
@@ -385,7 +385,7 @@ export function OfficeAgenda({
           onBlockPeriod={createBlockingEvent}
           blockForDay={blockForDay}
           canManageBlocks={canManageBlocks}
-          onDeleteBlock={handleDeleteBlock}
+          onDeleteBlock={(id, dayKey) => setConfirmOpenDay({ blockId: id, dayKey })}
           onOpenBlockPeriod={(dayKey) => {
             setBlockDefaultDate(dayKey);
             setBlockError(null);
@@ -411,7 +411,7 @@ export function OfficeAgenda({
           onBlockPeriod={createBlockingEvent}
           blockForDay={blockForDay}
           canManageBlocks={canManageBlocks}
-          onDeleteBlock={handleDeleteBlock}
+          onDeleteBlock={(id, dayKey) => setConfirmOpenDay({ blockId: id, dayKey })}
           onOpenBlockPeriod={(dayKey) => {
             setBlockDefaultDate(dayKey);
             setBlockError(null);
@@ -456,8 +456,8 @@ export function OfficeAgenda({
                       {blockItem && canManageBlocks && (
                         <button
                           type="button"
-                          onClick={() => handleDeleteBlock(blockItem.id)}
-                          title="Remover bloqueio"
+                          onClick={() => setConfirmOpenDay({ blockId: blockItem.id, dayKey: key })}
+                          title="Abrir este dia"
                           className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-red-400 hover:bg-red-200 hover:text-red-700 dark:hover:bg-red-800 dark:hover:text-red-300"
                         >
                           <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round">
@@ -647,6 +647,21 @@ export function OfficeAgenda({
         }}
       />
 
+      <ConfirmDeleteModal
+        open={!!confirmOpenDay}
+        description={
+          confirmOpenDay
+            ? `Deseja abrir o dia ${confirmOpenDay.dayKey.split("-").reverse().join("/")}?`
+            : ""
+        }
+        confirmLabel="Abrir dia"
+        onCancel={() => setConfirmOpenDay(null)}
+        onConfirm={() => {
+          if (!confirmOpenDay) return;
+          void handleOpenDay(confirmOpenDay.blockId, confirmOpenDay.dayKey);
+        }}
+      />
+
       <AppModal open={openBlock} onClose={() => { setOpenBlock(false); setBlockDefaultDate(null); }} title="Fechar período">
         <BlockPeriodForm
           defaultStart={blockDefaultDate}
@@ -752,7 +767,7 @@ function TimeGrid({
   onBlockPeriod: (dayKey: string, period: "day" | "morning" | "afternoon") => void | Promise<void>;
   blockForDay: (dayKey: string) => AgendaBlockItem | null;
   canManageBlocks?: boolean;
-  onDeleteBlock: (id: string) => void | Promise<void>;
+  onDeleteBlock: (id: string, dayKey: string) => void;
   onOpenBlockPeriod: (dayKey: string) => void;
 }) {
   const hours = useMemo(() => Array.from({ length: HOURS_COUNT }, (_, h) => h), []);
@@ -870,8 +885,8 @@ function TimeGrid({
                         {canManageBlocks && (
                           <button
                             type="button"
-                            onClick={() => onDeleteBlock(blockItem.id)}
-                            title="Remover bloqueio"
+                            onClick={() => onDeleteBlock(blockItem.id, key)}
+                            title="Abrir este dia"
                             className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-red-400 hover:bg-red-200 hover:text-red-700 dark:hover:bg-red-800"
                           >
                             <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round">

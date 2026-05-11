@@ -429,6 +429,76 @@ export async function deleteAgendaBlock(formData: FormData): Promise<{ error?: s
   return {};
 }
 
+/** Abre apenas o dia `dayKey` (YYYY-MM-DD) dentro de um bloco.
+ * - Dia único: deleta o bloco
+ * - Primeiro dia: avança startDate em 1 dia
+ * - Último dia: recua endDate em 1 dia
+ * - Dia intermediário: divide o bloco em dois (antes e depois do dia)
+ */
+export async function openAgendaBlockDay(formData: FormData): Promise<{ error?: string }> {
+  const session = await requireSession();
+  if (session.user.role === ROLES.CLIENT) return { error: "Sem permissão" };
+
+  const id = String(formData.get("id") ?? "");
+  const dayKey = String(formData.get("dayKey") ?? "");
+  if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) return { error: "Parâmetros inválidos" };
+
+  const block = await prisma.agendaBlock.findUnique({ where: { id } });
+  if (!block) return { error: "Bloqueio não encontrado" };
+
+  const companyId = session.user.companyId;
+  if (session.user.role !== ROLES.ADMIN && block.companyId !== companyId) {
+    return { error: "Sem permissão" };
+  }
+
+  const startKey = block.startDate.toISOString().slice(0, 10);
+  const endKey   = block.endDate.toISOString().slice(0, 10);
+
+  /** Meia-noite BRT do dia seguinte a `key`. */
+  function nextDayBRT(key: string): Date {
+    const ms = new Date(`${key}T00:00:00-03:00`).getTime() + 86_400_000;
+    return new Date(ms);
+  }
+  /** Meia-noite BRT do dia anterior a `key`. */
+  function prevDayBRT(key: string): Date {
+    const ms = new Date(`${key}T00:00:00-03:00`).getTime() - 86_400_000;
+    return new Date(ms);
+  }
+
+  if (startKey === endKey) {
+    await prisma.agendaBlock.delete({ where: { id } });
+  } else if (dayKey === startKey) {
+    await prisma.agendaBlock.update({ where: { id }, data: { startDate: nextDayBRT(dayKey) } });
+  } else if (dayKey === endKey) {
+    await prisma.agendaBlock.update({ where: { id }, data: { endDate: prevDayBRT(dayKey) } });
+  } else {
+    await prisma.$transaction([
+      prisma.agendaBlock.delete({ where: { id } }),
+      prisma.agendaBlock.create({
+        data: {
+          companyId: block.companyId,
+          startDate: block.startDate,
+          endDate: prevDayBRT(dayKey),
+          label: block.label,
+          createdById: block.createdById,
+        },
+      }),
+      prisma.agendaBlock.create({
+        data: {
+          companyId: block.companyId,
+          startDate: nextDayBRT(dayKey),
+          endDate: block.endDate,
+          label: block.label,
+          createdById: block.createdById,
+        },
+      }),
+    ]);
+  }
+
+  revalidatePath("/dashboard/agenda");
+  return {};
+}
+
 export async function deleteAgendaEvent(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) throw new Error("Evento inválido");

@@ -6,6 +6,7 @@ type ConfirmDeleteModalProps = {
   open: boolean;
   title?: string;
   description: string;
+  confirmLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
 };
@@ -14,6 +15,7 @@ export function ConfirmDeleteModal({
   open,
   title = "Confirmar exclusão",
   description,
+  confirmLabel = "Excluir",
   onCancel,
   onConfirm,
 }: ConfirmDeleteModalProps) {
@@ -33,7 +35,7 @@ export function ConfirmDeleteModal({
           onClick={onConfirm}
           className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-500"
         >
-          Excluir
+          {confirmLabel}
         </button>
       </div>
     </AppModal>
