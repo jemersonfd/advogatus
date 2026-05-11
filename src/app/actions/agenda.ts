@@ -379,6 +379,56 @@ export async function moveAgendaEvent(formData: FormData) {
   revalidatePath("/dashboard/agenda");
 }
 
+export async function createAgendaBlock(formData: FormData): Promise<{ error?: string }> {
+  const session = await requireSession();
+  if (session.user.role === ROLES.CLIENT) return { error: "Sem permissão" };
+
+  const startDate = String(formData.get("startDate") ?? "");
+  const endDate = String(formData.get("endDate") ?? "");
+  const label = String(formData.get("label") ?? "").trim() || null;
+
+  if (!startDate || !endDate) return { error: "Datas obrigatórias" };
+
+  const start = new Date(`${startDate}T00:00:00-03:00`);
+  const end = new Date(`${endDate}T00:00:00-03:00`);
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return { error: "Datas inválidas" };
+  if (end < start) return { error: "Data de fim deve ser igual ou posterior à data de início" };
+
+  let companyId = session.user.companyId;
+  if (!companyId && session.user.role === ROLES.ADMIN) {
+    const first = await prisma.company.findFirst({ orderBy: { createdAt: "asc" } });
+    companyId = first?.id ?? null;
+  }
+  if (!companyId) return { error: "Escritório não encontrado" };
+
+  await prisma.agendaBlock.create({
+    data: { companyId, startDate: start, endDate: end, label, createdById: session.user.id },
+  });
+
+  revalidatePath("/dashboard/agenda");
+  return {};
+}
+
+export async function deleteAgendaBlock(formData: FormData): Promise<{ error?: string }> {
+  const session = await requireSession();
+  if (session.user.role === ROLES.CLIENT) return { error: "Sem permissão" };
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "ID inválido" };
+
+  const block = await prisma.agendaBlock.findUnique({ where: { id } });
+  if (!block) return { error: "Bloqueio não encontrado" };
+
+  const companyId = session.user.companyId;
+  if (session.user.role !== ROLES.ADMIN && block.companyId !== companyId) {
+    return { error: "Sem permissão" };
+  }
+
+  await prisma.agendaBlock.delete({ where: { id } });
+  revalidatePath("/dashboard/agenda");
+  return {};
+}
+
 export async function deleteAgendaEvent(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) throw new Error("Evento inválido");

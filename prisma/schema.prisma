@@ -40,6 +40,7 @@ model Company {
   mniCredentials MniCredential[]
   mniOperations  MniOperation[]
   mniIntimations MniIntimation[]
+  agendaBlocks   AgendaBlock[]
 }
 
 /// Contato avulso vinculado ao escritório (não é usuário do sistema)
@@ -102,6 +103,7 @@ model User {
   contracts           Contract[]            @relation("ClientContracts")
   agreements          FinancialAgreement[]  @relation("ClientAgreements")
   mniOperations       MniOperation[]        @relation("MniOperationPerformer")
+  agendaBlocks        AgendaBlock[]         @relation("AgendaBlockCreator")
 }
 
 /// Credencial de acesso ao MNI (Modelo Nacional de Interoperabilidade)
@@ -450,6 +452,25 @@ model TaskAssignee {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([taskId, userId])
+}
+
+/// Período de fechamento do escritório (ex: recesso, feriado).
+/// startDate e endDate são inclusive e armazenadas como meia-noite BRT (UTC-3).
+model AgendaBlock {
+  id          String   @id @default(cuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Data de início do bloqueio (inclusivo)
+  startDate   DateTime
+  /// Data de fim do bloqueio (inclusivo)
+  endDate     DateTime
+  /// Motivo opcional (ex: "Recesso de Natal", "Feriado")
+  label       String?
+  createdById String
+  createdBy   User     @relation("AgendaBlockCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([companyId, startDate, endDate])
 }
 
 /// Sala de reunião/audiência vinculada a um escritório.

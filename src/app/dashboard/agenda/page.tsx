@@ -25,7 +25,7 @@ export default async function AgendaPage() {
     );
   }
 
-  const [members, events, rooms] = await Promise.all([
+  const [members, events, rooms, blocks] = await Promise.all([
     prisma.user.findMany({
       where: { companyId, role: { not: ROLES.CLIENT } },
       select: { id: true, name: true, agendaColor: true },
@@ -46,6 +46,10 @@ export default async function AgendaPage() {
       where: { companyId },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
+    }),
+    prisma.agendaBlock.findMany({
+      where: { companyId },
+      orderBy: { startDate: "asc" },
     }),
   ]);
 
@@ -77,6 +81,13 @@ export default async function AgendaPage() {
             status: inv.status,
           })),
         }))}
+        blocks={blocks.map((b) => ({
+          id: b.id,
+          startDate: b.startDate.toISOString(),
+          endDate: b.endDate.toISOString(),
+          label: b.label,
+        }))}
+        canManageBlocks={canDeleteAny}
       />
     </div>
   );
