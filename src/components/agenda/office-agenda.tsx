@@ -83,6 +83,7 @@ export function OfficeAgenda({
   const [openCreate, setOpenCreate] = useState(false);
   const [openBlock, setOpenBlock] = useState(false);
   const [blockError, setBlockError] = useState<string | null>(null);
+  const [blockDefaultDate, setBlockDefaultDate] = useState<string | null>(null);
   const [editing, setEditing] = useState<EventItem | null>(null);
   const [deleting, setDeleting] = useState<EventItem | null>(null);
   const [selectedMonthDay, setSelectedMonthDay] = useState<Date | null>(null);
@@ -213,20 +214,6 @@ export function OfficeAgenda({
             <p className="mt-0.5 text-sm text-slate-400">Compromissos de todos os colaboradores</p>
           </div>
           <div className="hidden items-center gap-2 md:flex">
-            {canManageBlocks && (
-              <button
-                type="button"
-                onClick={() => { setBlockError(null); setOpenBlock(true); }}
-                className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
-              >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" />
-                  <path d="M16 2v4M8 2v4M3 10h18" />
-                  <path d="M10 14l1.5 1.5L14 13" />
-                </svg>
-                Fechar período
-              </button>
-            )}
             <button
               type="button"
               onClick={() => { setCreateSlot(defaultNewEventRangeForToday()); setOpenCreate(true); }}
@@ -399,6 +386,11 @@ export function OfficeAgenda({
           blockForDay={blockForDay}
           canManageBlocks={canManageBlocks}
           onDeleteBlock={handleDeleteBlock}
+          onOpenBlockPeriod={(dayKey) => {
+            setBlockDefaultDate(dayKey);
+            setBlockError(null);
+            setOpenBlock(true);
+          }}
         />
       )}
 
@@ -420,6 +412,11 @@ export function OfficeAgenda({
           blockForDay={blockForDay}
           canManageBlocks={canManageBlocks}
           onDeleteBlock={handleDeleteBlock}
+          onOpenBlockPeriod={(dayKey) => {
+            setBlockDefaultDate(dayKey);
+            setBlockError(null);
+            setOpenBlock(true);
+          }}
         />
       )}
 
@@ -650,8 +647,9 @@ export function OfficeAgenda({
         }}
       />
 
-      <AppModal open={openBlock} onClose={() => setOpenBlock(false)} title="Fechar período">
+      <AppModal open={openBlock} onClose={() => { setOpenBlock(false); setBlockDefaultDate(null); }} title="Fechar período">
         <BlockPeriodForm
+          defaultStart={blockDefaultDate}
           error={blockError}
           onSubmit={async (startDate, endDate, label) => {
             setBlockError(null);
@@ -740,6 +738,7 @@ function TimeGrid({
   blockForDay,
   canManageBlocks = false,
   onDeleteBlock,
+  onOpenBlockPeriod,
 }: {
   days: Date[];
   events: EventItem[];
@@ -754,6 +753,7 @@ function TimeGrid({
   blockForDay: (dayKey: string) => AgendaBlockItem | null;
   canManageBlocks?: boolean;
   onDeleteBlock: (id: string) => void | Promise<void>;
+  onOpenBlockPeriod: (dayKey: string) => void;
 }) {
   const hours = useMemo(() => Array.from({ length: HOURS_COUNT }, (_, h) => h), []);
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
@@ -862,7 +862,7 @@ function TimeGrid({
                     >
                       {formatDate(day)}
                     </p>
-                    {blockItem ? (
+                    {blockItem && (
                       <div className="mt-0.5 flex items-center justify-center gap-0.5">
                         <span className="truncate text-[8px] font-semibold uppercase tracking-wide text-red-500 dark:text-red-400 md:text-[9px]">
                           {blockItem.label ?? "Fechado"}
@@ -880,53 +880,68 @@ function TimeGrid({
                           </button>
                         )}
                       </div>
-                    ) : (
-                      <button
-                        type="button"
-                        data-agenda-close-menu
-                        onClick={() => onToggleCloseMenu(key)}
-                        title="Bloquear período"
-                        aria-haspopup="menu"
-                        aria-expanded={menuOpen}
-                        className="absolute right-0.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-300 transition hover:bg-slate-100 hover:text-slate-700 md:right-1 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-                      >
-                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <circle cx="12" cy="5" r="2" />
-                          <circle cx="12" cy="12" r="2" />
-                          <circle cx="12" cy="19" r="2" />
-                        </svg>
-                      </button>
                     )}
-                    {menuOpen && !blockItem && (
+                    <button
+                      type="button"
+                      data-agenda-close-menu
+                      onClick={() => onToggleCloseMenu(key)}
+                      title="Fechar período"
+                      aria-haspopup="menu"
+                      aria-expanded={menuOpen}
+                      className="absolute right-0.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-300 transition hover:bg-slate-100 hover:text-slate-700 md:right-1 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                    >
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <circle cx="12" cy="5" r="2" />
+                        <circle cx="12" cy="12" r="2" />
+                        <circle cx="12" cy="19" r="2" />
+                      </svg>
+                    </button>
+                    {menuOpen && (
                       <div
                         role="menu"
                         data-agenda-close-menu
-                        className="absolute right-0 top-full z-50 mt-1 w-40 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
+                        className="absolute right-0 top-full z-50 mt-1 w-48 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
                       >
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => onBlockPeriod(key, "day")}
-                          className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                        >
-                          Fechar dia
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => onBlockPeriod(key, "morning")}
-                          className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                        >
-                          Fechar manhã
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => onBlockPeriod(key, "afternoon")}
-                          className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                        >
-                          Fechar tarde
-                        </button>
+                        {!blockItem && (
+                          <>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => onBlockPeriod(key, "day")}
+                              className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                            >
+                              Fechar dia
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => onBlockPeriod(key, "morning")}
+                              className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                            >
+                              Fechar manhã
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => onBlockPeriod(key, "afternoon")}
+                              className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                            >
+                              Fechar tarde
+                            </button>
+                            {canManageBlocks && <div className="my-1 border-t border-slate-100 dark:border-zinc-700" />}
+                          </>
+                        )}
+                        {canManageBlocks && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            data-agenda-close-menu
+                            onClick={() => { onToggleCloseMenu(key); onOpenBlockPeriod(key); }}
+                            className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                          >
+                            Fechar período (1 dia+)
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2174,17 +2189,26 @@ function timeOptions() {
 }
 
 function BlockPeriodForm({
+  defaultStart,
   error,
   onSubmit,
   onClose,
 }: {
+  defaultStart?: string | null;
   error: string | null;
   onSubmit: (startDate: string, endDate: string, label: string) => Promise<void>;
   onClose: () => void;
 }) {
   const todayBRT = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-  const [startDate, setStartDate] = useState(todayBRT);
-  const [endDate, setEndDate] = useState(todayBRT);
+  const initial = defaultStart ?? todayBRT;
+  const [startDate, setStartDate] = useState(initial);
+  const [endDate, setEndDate] = useState(initial);
+  useEffect(() => {
+    const d = defaultStart ?? todayBRT;
+    setStartDate(d);
+    setEndDate(d);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultStart]);
   const [label, setLabel] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
