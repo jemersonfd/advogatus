@@ -30,14 +30,6 @@ task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
 
-[[ports]]
-localPort = 5000
-externalPort = 80
-
-[[ports]]
-localPort = 23636
-externalPort = 3001
-
 [deployment]
 run = ["npm", "run", "start"]
 deploymentTarget = "autoscale"
@@ -54,3 +46,11 @@ VAPID_PUBLIC_KEY = "BIx5tKelK45AGVvXuoWouKABobfsKPOS-cqXEtZwy_ANn2zGe1ewAukjrafa
 VAPID_PRIVATE_KEY = "TiOmx6ClnajsOACsuilBLBPR0KGW9RLh12PU8bmExrQ"
 VAPID_SUBJECT = "mailto:admin@juridicoonline.com.br"
 DATAJUD_API_KEY_DEFAULT = "cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw=="
+
+[[ports]]
+localPort = 5000
+externalPort = 5000
+
+[[ports]]
+localPort = 23636
+externalPort = 80
