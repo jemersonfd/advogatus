@@ -14,9 +14,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       name: "next-auth.session-token",
       options: {
         httpOnly: true,
-        sameSite: "lax",
+        // SameSite=None + Secure permite que o cookie funcione dentro do
+        // iframe de preview do Replit (contexto cross-site). O proxy do
+        // Replit força HTTPS, então `secure: true` funciona em dev e prod.
+        sameSite: "none",
         path: "/",
-        secure: process.env.NODE_ENV === "production",
+        secure: true,
         maxAge: SESSION_MAX_AGE,
       },
     },
