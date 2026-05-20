@@ -1,63 +1,31 @@
 "use client";
 
-import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { loginAction } from "@/app/actions/auth";
+import { useSearchParams } from "next/navigation";
+import { useActionState, useState } from "react";
 
 type LoginFormProps = {
   brandColor?: string;
-  /**
-   * Token assinado pelo servidor que identifica o tenant da página de login
-   * (HMAC com AUTH_SECRET). É emitido por /[slug]/page.tsx e /login/page.tsx
-   * e validado no server em src/auth.ts.authorize.
-   */
   tenantToken: string;
 };
 
 export function LoginForm({ brandColor, tenantToken }: LoginFormProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [state, action, pending] = useActionState(loginAction, undefined);
   const [showPassword, setShowPassword] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-    setPending(true);
-    const form = new FormData(e.currentTarget);
-    const login = String(form.get("login") ?? "");
-    const password = String(form.get("password") ?? "");
-
-    const res = await signIn("credentials", {
-      login,
-      password,
-      tenantToken,
-      redirect: false,
-      callbackUrl,
-    });
-
-    setPending(false);
-
-    if (res?.error) {
-      setError("Login/e-mail ou senha incorretos.");
-      return;
-    }
-
-    if (res?.ok) {
-      router.push(callbackUrl);
-      router.refresh();
-    }
-  }
-
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      {error && (
+    <form action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="tenantToken" value={tenantToken} />
+      <input type="hidden" name="callbackUrl" value={callbackUrl} />
+
+      {state?.error && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
+          {state.error}
         </p>
       )}
+
       <div>
         <label htmlFor="login" className="block text-sm font-medium text-slate-700">
           Login ou e-mail
@@ -71,6 +39,7 @@ export function LoginForm({ brandColor, tenantToken }: LoginFormProps) {
           className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600"
         />
       </div>
+
       <div>
         <label htmlFor="password" className="block text-sm font-medium text-slate-700">
           Senha
@@ -108,18 +77,12 @@ export function LoginForm({ brandColor, tenantToken }: LoginFormProps) {
           </button>
         </div>
       </div>
+
       <button
         type="submit"
         disabled={pending}
         className="mt-2 rounded-lg bg-brand-700 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-800 disabled:opacity-60"
-        style={
-          brandColor
-            ? {
-                backgroundColor: brandColor,
-                color: "#fff",
-              }
-            : undefined
-        }
+        style={brandColor ? { backgroundColor: brandColor, color: "#fff" } : undefined}
       >
         {pending ? "Entrando…" : "Entrar"}
       </button>

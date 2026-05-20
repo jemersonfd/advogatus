@@ -1,9 +1,39 @@
 "use server";
 
+import { signIn } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import bcrypt from "bcryptjs";
+import { AuthError } from "next-auth";
 import { z } from "zod";
+
+export type LoginState = { error?: string };
+
+/**
+ * Server-action login — bypasses CSRF entirely (server actions usam a
+ * segurança nativa do Next.js, não dependem de cookies CSRF).
+ */
+export async function loginAction(
+  _prev: LoginState | undefined,
+  formData: FormData
+): Promise<LoginState> {
+  try {
+    await signIn("credentials", {
+      login: formData.get("login"),
+      password: formData.get("password"),
+      tenantToken: formData.get("tenantToken"),
+      redirectTo: String(formData.get("callbackUrl") || "/dashboard"),
+    });
+    // signIn redireciona (lança NEXT_REDIRECT) — o return abaixo nunca é atingido
+    return {};
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { error: "Login/e-mail ou senha incorretos." };
+    }
+    // Relança NEXT_REDIRECT para o Next.js processar o redirecionamento
+    throw error;
+  }
+}
 
 const registerSchema = z
   .object({
