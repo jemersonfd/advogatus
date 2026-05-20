@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
     },
   },
   ...(replitDomain && {
-    allowedDevOrigins: [replitDomain],
+    allowedDevOrigins: [replitDomain, `${replitDomain}:5000`],
   }),
   async rewrites() {
     return [
