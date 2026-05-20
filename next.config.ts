@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
+      ...(replitDomain && {
+        allowedOrigins: [replitDomain, `${replitDomain}:5000`],
+      }),
     },
   },
   ...(replitDomain && {
