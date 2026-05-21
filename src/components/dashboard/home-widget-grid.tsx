@@ -268,7 +268,7 @@ export function HomeWidgetGrid({
     .filter(Boolean) as WidgetDef[];
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="w-full">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Página Inicial</h1>

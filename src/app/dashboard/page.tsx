@@ -26,14 +26,14 @@ export default async function DashboardPage() {
 
     if (!user) {
       return (
-        <div className="mx-auto max-w-5xl">
+        <div className="w-full">
           <p className="text-sm text-slate-500 dark:text-zinc-400">Usuário não encontrado.</p>
         </div>
       );
     }
 
     return (
-      <div className="mx-auto max-w-5xl">
+      <div className="w-full">
         <ClientPortalShell
           client={{
             id: user.id,

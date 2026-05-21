@@ -287,7 +287,7 @@ function GrowthChart({
 
 export function AnalyticsGrid({ data }: { data: AnalyticsData }) {
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Dashboard</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
