@@ -12,7 +12,10 @@ type LoginFormProps = {
 export function LoginForm({ brandColor, tenantToken }: LoginFormProps) {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
-  const [error, setError] = useState<string | null>(null);
+  const urlError = searchParams.get("error");
+  const [error, setError] = useState<string | null>(
+    urlError ? "Login/e-mail ou senha incorretos." : null
+  );
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
