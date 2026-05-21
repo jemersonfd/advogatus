@@ -1,7 +1,7 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 type LoginFormProps = {
@@ -10,7 +10,6 @@ type LoginFormProps = {
 };
 
 export function LoginForm({ brandColor, tenantToken }: LoginFormProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
   const [error, setError] = useState<string | null>(null);
@@ -25,24 +24,32 @@ export function LoginForm({ brandColor, tenantToken }: LoginFormProps) {
     const login = String(form.get("login") ?? "");
     const password = String(form.get("password") ?? "");
 
-    const res = await signIn("credentials", {
-      login,
-      password,
-      tenantToken,
-      redirect: false,
-      callbackUrl,
-    });
+    let res: { ok?: boolean; error?: string | null } | undefined;
+    try {
+      res = await signIn("credentials", {
+        login,
+        password,
+        tenantToken,
+        redirect: false,
+        callbackUrl,
+      });
+    } catch {
+      setPending(false);
+      setError("Erro de conexão. Tente novamente.");
+      return;
+    }
 
     setPending(false);
 
-    if (res?.error) {
+    if (!res || res.error) {
       setError("Login/e-mail ou senha incorretos.");
       return;
     }
 
-    if (res?.ok) {
-      router.push(callbackUrl);
-      router.refresh();
+    if (res.ok) {
+      window.location.href = callbackUrl;
+    } else {
+      setError("Login/e-mail ou senha incorretos.");
     }
   }
 
