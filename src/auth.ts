@@ -6,6 +6,12 @@ import { verifyTenantToken } from "@/lib/tenant-token";
 
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 dias
 
+// Fixa a URL base do NextAuth para a porta 5000, evitando que o proxy do
+// Replit (/__mockup/) seja detectado automaticamente via x-forwarded-prefix.
+if (!process.env.AUTH_URL && process.env.REPLIT_DEV_DOMAIN) {
+  process.env.AUTH_URL = `https://${process.env.REPLIT_DEV_DOMAIN}:5000`;
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   session: { strategy: "jwt", maxAge: SESSION_MAX_AGE },
