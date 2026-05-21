@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { ROLES } from "@/lib/roles";
@@ -19,9 +20,7 @@ export type FinancialProjectionData = {
 export type InstallmentPoint = {
   year: number;
   month: number;
-  /** Parcelas vencidas (dueDate < agora) — histórico */
   historicoAmount: number;
-  /** Parcelas a vencer (dueDate >= agora) — projeção */
   projecaoAmount: number;
 };
 
@@ -60,14 +59,7 @@ function companyFilter(scope: CompanyScope) {
 
 /* ─── Query functions ─── */
 
-/**
- * Projeção financeira: soma de Process.caseValue para processos ATIVOS,
- * agrupados em três buckets:
- *   - Ativo     : risco null | MUITO_BAIXO | BAIXO (sem exposição significativa)
- *   - Em Risco  : risco ALTO | MUITO_ALTO
- *   - Outros    : risco MEDIO
- */
-export async function getFinancialProjection(
+async function getFinancialProjection(
   scope: CompanyScope,
 ): Promise<FinancialProjectionData> {
   const groups = await prisma.process.groupBy({
@@ -94,7 +86,6 @@ export async function getFinancialProjection(
       buckets.outros.value += sum;
       buckets.outros.count += cnt;
     } else {
-      // NULL | MUITO_BAIXO | BAIXO
       buckets.ativo.value += sum;
       buckets.ativo.count += cnt;
     }
@@ -114,13 +105,7 @@ export async function getFinancialProjection(
   return { total, items };
 }
 
-/**
- * Parcelas de acordos financeiros agrupadas por ano/mês.
- * Divide em histórico (dueDate passado) e projeção (dueDate futuro).
- * Retorna todos os anos disponíveis para que o componente client possa
- * oferecer seletor de ano sem precisar de um novo fetch.
- */
-export async function getInstallmentsByMonth(
+async function getInstallmentsByMonth(
   scope: CompanyScope,
 ): Promise<InstallmentPoint[]> {
   const iWhere = installmentWhere(scope);
@@ -153,10 +138,7 @@ export async function getInstallmentsByMonth(
   }));
 }
 
-/**
- * Processos ATIVOS criados por mês nos últimos 12 meses.
- */
-export async function getProcessGrowth(scope: CompanyScope): Promise<MonthPoint[]> {
+async function getProcessGrowth(scope: CompanyScope): Promise<MonthPoint[]> {
   const pWhere = processWhere(scope);
 
   const rows = await prisma.$queryRaw<Array<{ year: number; month: number; count: number }>>`
@@ -179,11 +161,7 @@ export async function getProcessGrowth(scope: CompanyScope): Promise<MonthPoint[
   }));
 }
 
-/**
- * Clientes distintos com processos ATIVOS, agrupados por mês de criação
- * do processo, nos últimos 12 meses.
- */
-export async function getClientGrowth(scope: CompanyScope): Promise<MonthPoint[]> {
+async function getClientGrowth(scope: CompanyScope): Promise<MonthPoint[]> {
   const pWhere = processWhere(scope);
 
   const rows = await prisma.$queryRaw<Array<{ year: number; month: number; count: number }>>`
@@ -216,12 +194,10 @@ const EMPTY: AnalyticsData = {
   clientGrowth: [],
 };
 
-export async function getAnalyticsData(session: {
-  user: { role: string; companyId?: string | null };
-}): Promise<AnalyticsData> {
-  const { role, companyId } = session.user;
-  const isAdmin = role === ROLES.ADMIN;
-
+async function _fetchAnalyticsData(
+  companyId: string | null,
+  isAdmin: boolean,
+): Promise<AnalyticsData> {
   if (!isAdmin && !companyId) return EMPTY;
 
   const scope: CompanyScope = { companyId, isAdmin };
@@ -234,4 +210,17 @@ export async function getAnalyticsData(session: {
   ]);
 
   return { financialProjection, installments, processGrowth, clientGrowth };
+}
+
+const _cachedFetch = unstable_cache(_fetchAnalyticsData, ["analytics-data"], {
+  revalidate: 60,
+});
+
+export async function getAnalyticsData(session: {
+  user: { role: string; companyId?: string | null };
+}): Promise<AnalyticsData> {
+  const { role, companyId = null } = session.user;
+  const isAdmin = role === ROLES.ADMIN;
+  if (!isAdmin && !companyId) return EMPTY;
+  return _cachedFetch(companyId, isAdmin);
 }

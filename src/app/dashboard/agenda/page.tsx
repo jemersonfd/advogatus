@@ -25,6 +25,10 @@ export default async function AgendaPage() {
     );
   }
 
+  const now = new Date();
+  const windowFrom = new Date(now.getTime() - 6 * 30 * 24 * 60 * 60 * 1000);
+  const windowTo   = new Date(now.getTime() + 6 * 30 * 24 * 60 * 60 * 1000);
+
   const [members, events, rooms, blocks] = await Promise.all([
     prisma.user.findMany({
       where: { companyId, role: { not: ROLES.CLIENT } },
@@ -32,7 +36,7 @@ export default async function AgendaPage() {
       orderBy: { name: "asc" },
     }),
     prisma.calendarEvent.findMany({
-      where: { companyId },
+      where: { companyId, startAt: { gte: windowFrom, lte: windowTo } },
       include: {
         createdBy: { select: { id: true, name: true, agendaColor: true } },
         invites: {
@@ -41,6 +45,7 @@ export default async function AgendaPage() {
         room: { select: { id: true, name: true } },
       },
       orderBy: { startAt: "asc" },
+      take: 500,
     }),
     prisma.room.findMany({
       where: { companyId },

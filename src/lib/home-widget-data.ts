@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 
@@ -69,14 +70,12 @@ function todayBRT() {
   };
 }
 
-export async function getHomeWidgetData(session: {
-  user: { id: string; role: string; companyId?: string | null };
-}): Promise<HomeWidgetData> {
-  const { id: userId, role, companyId } = session.user;
-
-  if (role !== ROLES.ADMIN && !companyId) {
-    return EMPTY_DATA;
-  }
+async function _fetchHomeWidgetData(
+  userId: string,
+  role: string,
+  companyId: string | null,
+): Promise<HomeWidgetData> {
+  if (role !== ROLES.ADMIN && !companyId) return EMPTY_DATA;
 
   const companyFilter =
     role === ROLES.ADMIN && !companyId ? {} : { companyId: companyId! };
@@ -168,4 +167,16 @@ export async function getHomeWidgetData(session: {
       })),
     clients: { total: totalClients, newThisMonth: newClients },
   };
+}
+
+const _cachedFetch = unstable_cache(_fetchHomeWidgetData, ["home-widget-data"], {
+  revalidate: 30,
+});
+
+export async function getHomeWidgetData(session: {
+  user: { id: string; role: string; companyId?: string | null };
+}): Promise<HomeWidgetData> {
+  const { id: userId, role, companyId = null } = session.user;
+  if (role !== ROLES.ADMIN && !companyId) return EMPTY_DATA;
+  return _cachedFetch(userId, role, companyId);
 }
