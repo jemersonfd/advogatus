@@ -4,7 +4,7 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { SwRegister } from "@/components/pwa/sw-register";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
-// import { NotificationPrompt } from "@/components/pwa/notification-prompt"; — desativado temporariamente
+import { NotificationPrompt } from "@/components/pwa/notification-prompt";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -56,7 +56,7 @@ export default function RootLayout({
         <Providers>{children}</Providers>
         <SwRegister />
         <InstallPrompt />
-        {/* <NotificationPrompt /> — temporariamente desativado */}
+        <NotificationPrompt />
       </body>
     </html>
   );
