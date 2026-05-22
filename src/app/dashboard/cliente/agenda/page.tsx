@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import { OfficeAgenda } from "@/components/agenda/office-agenda";
+import { ClientPortalSectionHeader } from "@/components/client-portal/section-header";
 
 export default async function ClientAgendaPage() {
   const session = await requireSession();
@@ -74,6 +75,7 @@ export default async function ClientAgendaPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
+      <ClientPortalSectionHeader title="Agenda" />
       <OfficeAgenda
         companyId={companyId}
         currentUserId={userId}
