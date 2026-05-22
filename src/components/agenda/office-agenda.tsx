@@ -1797,10 +1797,10 @@ function displayToMinutes(value: number, unit: AlarmUnit): number {
 }
 
 function AlarmSelector({ defaultValue }: { defaultValue: number | null }) {
-  const init = defaultValue != null ? minutesToDisplay(defaultValue) : null;
-  const [enabled, setEnabled] = useState(defaultValue != null);
-  const [inputValue, setInputValue] = useState(String(init?.value ?? 30));
-  const [unit, setUnit] = useState<AlarmUnit>(init?.unit ?? "minutes");
+  const init = defaultValue != null ? minutesToDisplay(defaultValue) : minutesToDisplay(30);
+  const [enabled, setEnabled] = useState(true);
+  const [inputValue, setInputValue] = useState(String(init.value));
+  const [unit, setUnit] = useState<AlarmUnit>(init.unit);
 
   const numValue = Math.max(1, parseInt(inputValue, 10) || 1);
   const totalMinutes = enabled ? displayToMinutes(numValue, unit) : 0;
