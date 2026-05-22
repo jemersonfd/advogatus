@@ -173,17 +173,26 @@ export function OfficeAgenda({
 
   async function createBlockingEvent(dayKey: string, period: "day" | "morning" | "afternoon") {
     setCloseMenuDayKey(null);
-    const range = blockingPeriodRange(dayKey, period);
-    const title =
-      period === "day" ? "Fechado" : period === "morning" ? "Fechado (manhã)" : "Fechado (tarde)";
-    const fd = new FormData();
-    fd.set("title", title);
-    fd.set("startAt", range.startIso);
-    fd.set("endAt", range.endIso);
-    fd.set("companyId", companyId);
     try {
-      await createAgendaEvent(fd);
-      router.refresh();
+      if (period === "day") {
+        const fd = new FormData();
+        fd.set("startDate", dayKey);
+        fd.set("endDate", dayKey);
+        fd.set("label", "Fechado");
+        const result = await createAgendaBlock(fd);
+        if (result?.error) setMoveError(result.error);
+        else router.refresh();
+      } else {
+        const range = blockingPeriodRange(dayKey, period);
+        const title = period === "morning" ? "Fechado (manhã)" : "Fechado (tarde)";
+        const fd = new FormData();
+        fd.set("title", title);
+        fd.set("startAt", range.startIso);
+        fd.set("endAt", range.endIso);
+        fd.set("companyId", companyId);
+        await createAgendaEvent(fd);
+        router.refresh();
+      }
     } catch (e) {
       setMoveError(e instanceof Error ? e.message : "Não foi possível bloquear o período");
     }
