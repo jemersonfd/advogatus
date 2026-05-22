@@ -1916,18 +1916,14 @@ function TimeSelect({
   return (
     <div>
       {label && <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">{label}</label>}
-      <select
+      <input
+        type="time"
         name={name}
         defaultValue={value}
         onChange={onChange}
-        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
-      >
-        {timeOptions().map((t) => (
-          <option key={t} value={t}>
-            {t}
-          </option>
-        ))}
-      </select>
+        required
+        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+      />
     </div>
   );
 }
