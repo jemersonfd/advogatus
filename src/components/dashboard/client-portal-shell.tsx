@@ -42,6 +42,7 @@ export function ClientPortalShell({
     contracts: number;
     agreements: number;
     processes: number;
+    events: number;
   };
 }) {
   const sections: SectionDef[] = [
@@ -51,6 +52,14 @@ export function ClientPortalShell({
       description: "Informações pessoais, contato e identificação",
       icon: UserIcon,
       iconBubble: "bg-brand-50 text-brand dark:bg-brand-500/15 dark:text-brand-300",
+    },
+    {
+      href: "/dashboard/cliente/agenda",
+      title: "Agenda",
+      description: "Seus compromissos e reuniões agendadas com o escritório",
+      count: counts.events,
+      icon: AgendaIcon,
+      iconBubble: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400",
     },
     {
       href: "/dashboard/cliente/contatos",
@@ -244,6 +253,15 @@ function AccountIcon(props: SVGProps<SVGSVGElement>) {
       <circle cx="12" cy="8" r="4" />
       <path d="M5.5 21a6.5 6.5 0 0 1 13 0" />
       <path d="m18 14 1 1 3-3" />
+    </svg>
+  );
+}
+
+function AgendaIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+      <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" />
     </svg>
   );
 }

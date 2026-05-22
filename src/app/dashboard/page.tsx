@@ -12,7 +12,7 @@ export default async function DashboardPage() {
   if (session.user.role === ROLES.CLIENT) {
     const userId = session.user.id;
     const companyId = session.user.companyId ?? "__none__";
-    const [user, contacts, documents, contracts, agreements, processes] = await Promise.all([
+    const [user, contacts, documents, contracts, agreements, processes, events] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
         include: { company: { select: { name: true } } },
@@ -22,6 +22,9 @@ export default async function DashboardPage() {
       prisma.contract.count({ where: { clientId: userId, companyId } }),
       prisma.financialAgreement.count({ where: { clientId: userId, companyId } }),
       prisma.process.count({ where: { clientId: userId, companyId } }),
+      prisma.eventInvite.count({
+        where: { userId, event: { companyId, startAt: { gte: new Date() } } },
+      }),
     ]);
 
     if (!user) {
@@ -44,7 +47,7 @@ export default async function DashboardPage() {
             cpfCnpj: user.cpfCnpj,
             companyName: user.company?.name ?? null,
           }}
-          counts={{ contacts, documents, contracts, agreements, processes }}
+          counts={{ contacts, documents, contracts, agreements, processes, events }}
         />
       </div>
     );
