@@ -70,6 +70,7 @@ export function OfficeAgenda({
   events,
   blocks = [],
   canManageBlocks = false,
+  readOnly = false,
 }: {
   companyId: string;
   currentUserId: string;
@@ -79,6 +80,7 @@ export function OfficeAgenda({
   events: EventItem[];
   blocks?: AgendaBlockItem[];
   canManageBlocks?: boolean;
+  readOnly?: boolean;
 }) {
   const [view, setView] = useState<"day" | "week" | "month">("week");
   const [anchorDate, setAnchorDate] = useState(new Date());
@@ -215,18 +217,20 @@ export function OfficeAgenda({
             <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Agenda compartilhada</h2>
             <p className="mt-0.5 text-sm text-slate-400">Compromissos de todos os colaboradores</p>
           </div>
-          <div className="hidden items-center gap-2 md:flex">
-            <button
-              type="button"
-              onClick={() => { setCreateSlot(defaultNewEventRangeForToday()); setOpenCreate(true); }}
-              className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              Novo compromisso
-            </button>
-          </div>
+          {!readOnly && (
+            <div className="hidden items-center gap-2 md:flex">
+              <button
+                type="button"
+                onClick={() => { setCreateSlot(defaultNewEventRangeForToday()); setOpenCreate(true); }}
+                className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                Novo compromisso
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Barra de navegação */}
@@ -317,7 +321,7 @@ export function OfficeAgenda({
         </div>
 
         {/* Member filter bar */}
-        {members.length > 1 && (
+        {!readOnly && members.length > 1 && (
           <div className="flex flex-wrap gap-2 border-t border-slate-100 px-4 py-3 sm:px-6 dark:border-zinc-800">
             <button
               type="button"
@@ -353,16 +357,18 @@ export function OfficeAgenda({
       </header>
 
       {/* Botão flutuante mobile */}
-      <button
-        type="button"
-        onClick={() => { setCreateSlot(defaultNewEventRangeForToday()); setOpenCreate(true); }}
-        className="fixed bottom-6 right-4 z-40 flex items-center gap-2 rounded-full bg-brand px-4 py-3 text-sm font-semibold text-white shadow-lg md:hidden"
-      >
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        Novo
-      </button>
+      {!readOnly && (
+        <button
+          type="button"
+          onClick={() => { setCreateSlot(defaultNewEventRangeForToday()); setOpenCreate(true); }}
+          className="fixed bottom-6 right-4 z-40 flex items-center gap-2 rounded-full bg-brand px-4 py-3 text-sm font-semibold text-white shadow-lg md:hidden"
+        >
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Novo
+        </button>
+      )}
 
       {moveError && (
         <p className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
@@ -375,9 +381,9 @@ export function OfficeAgenda({
           days={weekDays}
           events={filteredEvents}
           eventsByDay={eventsByDay}
-          onMoveEvent={handleMoveEvent}
-          onSelectEvent={setEditing}
-          onSlotClick={(startIso, endIso) => {
+          onMoveEvent={readOnly ? async () => {} : handleMoveEvent}
+          onSelectEvent={readOnly ? () => {} : setEditing}
+          onSlotClick={readOnly ? () => {} : (startIso, endIso) => {
             setCreateSlot({ startIso, endIso });
             setOpenCreate(true);
           }}
@@ -386,7 +392,7 @@ export function OfficeAgenda({
           onToggleCloseMenu={(key) => setCloseMenuDayKey((cur) => (cur === key ? null : key))}
           onBlockPeriod={createBlockingEvent}
           blockForDay={blockForDay}
-          canManageBlocks={canManageBlocks}
+          canManageBlocks={readOnly ? false : canManageBlocks}
           onDeleteBlock={(id, dayKey) => setConfirmOpenDay({ blockId: id, dayKey })}
           onOpenBlockPeriod={(dayKey) => {
             setBlockDefaultDate(dayKey);
@@ -401,9 +407,9 @@ export function OfficeAgenda({
           days={[dayRef]}
           events={filteredEvents}
           eventsByDay={eventsByDay}
-          onMoveEvent={handleMoveEvent}
-          onSelectEvent={setEditing}
-          onSlotClick={(startIso, endIso) => {
+          onMoveEvent={readOnly ? async () => {} : handleMoveEvent}
+          onSelectEvent={readOnly ? () => {} : setEditing}
+          onSlotClick={readOnly ? () => {} : (startIso, endIso) => {
             setCreateSlot({ startIso, endIso });
             setOpenCreate(true);
           }}
@@ -412,7 +418,7 @@ export function OfficeAgenda({
           onToggleCloseMenu={(key) => setCloseMenuDayKey((cur) => (cur === key ? null : key))}
           onBlockPeriod={createBlockingEvent}
           blockForDay={blockForDay}
-          canManageBlocks={canManageBlocks}
+          canManageBlocks={readOnly ? false : canManageBlocks}
           onDeleteBlock={(id, dayKey) => setConfirmOpenDay({ blockId: id, dayKey })}
           onOpenBlockPeriod={(dayKey) => {
             setBlockDefaultDate(dayKey);
@@ -478,8 +484,8 @@ export function OfficeAgenda({
                         <button
                           key={e.id}
                           type="button"
-                          onClick={() => setEditing(e)}
-                          className={`flex w-full min-w-0 flex-col gap-0 rounded px-0.5 py-0.5 text-left text-[9px] leading-tight md:px-1.5 md:py-1 md:text-xs ${agendaMonthCellButtonClasses(e.userColorKey)}`}
+                          onClick={readOnly ? undefined : () => setEditing(e)}
+                          className={`flex w-full min-w-0 flex-col gap-0 rounded px-0.5 py-0.5 text-left text-[9px] leading-tight md:px-1.5 md:py-1 md:text-xs ${agendaMonthCellButtonClasses(e.userColorKey)}${readOnly ? " cursor-default" : ""}`}
                           title={`${e.title} (${formatTime(e.startAt)})`}
                         >
                           <span className={`shrink-0 text-[9px] font-medium md:text-[10px] ${agendaMonthCellTimeClasses(e.userColorKey)}`}>
