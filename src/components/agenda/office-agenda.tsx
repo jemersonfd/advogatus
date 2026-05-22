@@ -848,7 +848,8 @@ function TimeGrid({
     <div className="bg-white dark:bg-zinc-900">
       <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] md:overflow-x-visible">
         <div className={weekMinWidth || "min-w-0"}>
-          <div className="sticky top-14 z-20 flex border-b border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="sticky top-14 z-20 bg-white dark:bg-zinc-900">
+          <div className="flex border-b border-slate-200 dark:border-zinc-800">
             <div className="w-11 shrink-0 border-r border-slate-200 bg-white md:w-14 dark:border-zinc-800 dark:bg-zinc-900" />
             <div
               className={`grid min-w-0 flex-1 gap-0 border-slate-200 dark:border-zinc-800 ${
@@ -869,14 +870,12 @@ function TimeGrid({
                     key={key}
                     className={`relative border-l border-slate-200 px-1 py-1.5 text-center first:border-l-0 md:px-2 md:py-2 dark:border-zinc-800 ${
                       isToday ? "border-b-[3px] border-b-brand dark:border-b-brand-300" : ""
-                    } ${blockItem ? "bg-red-50 dark:bg-red-950/20" : ""}`}
+                    }`}
                   >
                     <p
                       className={`text-[9px] uppercase tracking-wide md:text-[10px] ${
                         isToday
                           ? "font-semibold text-brand dark:text-brand-300"
-                          : blockItem
-                          ? "text-red-400 dark:text-red-500"
                           : "text-slate-500 dark:text-zinc-400"
                       }`}
                     >
@@ -884,30 +883,11 @@ function TimeGrid({
                     </p>
                     <p
                       className={`text-xs font-semibold md:text-sm ${
-                        isToday ? "text-brand dark:text-brand-300" : blockItem ? "text-red-600 dark:text-red-400" : "text-slate-900 dark:text-white"
+                        isToday ? "text-brand dark:text-brand-300" : "text-slate-900 dark:text-white"
                       }`}
                     >
                       {formatDate(day)}
                     </p>
-                    {blockItem && (
-                      <div className="mt-0.5 flex items-center justify-center gap-0.5">
-                        <span className="truncate text-[8px] font-semibold uppercase tracking-wide text-red-500 dark:text-red-400 md:text-[9px]">
-                          {blockItem.label ?? "Fechado"}
-                        </span>
-                        {canManageBlocks && (
-                          <button
-                            type="button"
-                            onClick={() => onDeleteBlock(blockItem.id, key)}
-                            title="Abrir este dia"
-                            className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-red-400 hover:bg-red-200 hover:text-red-700 dark:hover:bg-red-800"
-                          >
-                            <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round">
-                              <path d="M18 6L6 18M6 6l12 12" />
-                            </svg>
-                          </button>
-                        )}
-                      </div>
-                    )}
                     <button
                       type="button"
                       data-agenda-close-menu
@@ -975,6 +955,44 @@ function TimeGrid({
                 );
               })}
             </div>
+          </div>
+
+          {days.some((d) => !!blockForDay(keyDay(d))) && (
+            <div className="flex border-b border-slate-200 dark:border-zinc-800">
+              <div className="w-11 shrink-0 border-r border-slate-200 bg-white md:w-14 dark:border-zinc-800 dark:bg-zinc-900 flex items-center justify-end px-1 md:px-1.5">
+                <span className="text-[8px] leading-tight text-slate-400 dark:text-zinc-500 text-right">o dia<br/>todo</span>
+              </div>
+              <div className={`grid min-w-0 flex-1 ${days.length === 1 ? "grid-cols-1" : "grid-cols-7"}`}>
+                {days.map((day) => {
+                  const key = keyDay(day);
+                  const blockItem = blockForDay(key);
+                  return (
+                    <div key={key} className="border-l border-slate-200 px-1 py-1 first:border-l-0 dark:border-zinc-800">
+                      {blockItem && (
+                        <div className="flex items-center gap-0.5 rounded bg-brand px-2 py-0.5 text-white">
+                          <span className="flex-1 truncate text-[11px] font-medium leading-tight">
+                            {blockItem.label ?? "Fechado"}
+                          </span>
+                          {canManageBlocks && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteBlock(blockItem.id, key)}
+                              title="Abrir este dia"
+                              className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-white/70 hover:text-white"
+                            >
+                              <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round">
+                                <path d="M18 6L6 18M6 6l12 12" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           </div>
 
           <div className="flex min-w-0">
@@ -1101,7 +1119,7 @@ function TimeGrid({
                   key={key}
                   className={`relative overflow-hidden border-l border-slate-200 first:border-l-0 dark:border-zinc-800 ${
                     isBlocked
-                      ? "bg-red-50/60 dark:bg-red-950/20"
+                      ? "bg-slate-50/80 dark:bg-zinc-800/40"
                       : dropTargetKey === key
                       ? "ring-2 ring-inset ring-blue-400/80 dark:ring-blue-500/60"
                       : ""
@@ -1157,29 +1175,11 @@ function TimeGrid({
                     {hours.map((h) => (
                       <div
                         key={h}
-                        className={`box-border border-t ${
-                          isBlocked
-                            ? "border-red-300/70 dark:border-red-800/60"
-                            : "border-slate-200/90 dark:border-zinc-600"
-                        }`}
+                        className="box-border border-t border-slate-200/90 dark:border-zinc-600"
                         style={{ height: pixelsPerHour }}
                       />
                     ))}
                   </div>
-                  {isBlocked && (
-                    <div
-                      className="pointer-events-none absolute inset-0 z-[3] flex flex-col items-center justify-center gap-1"
-                      aria-hidden="true"
-                    >
-                      <svg className="h-5 w-5 text-red-300 dark:text-red-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="3" y="11" width="18" height="11" rx="2" />
-                        <path d="M7 11V7a5 5 0 0110 0v4" />
-                      </svg>
-                      <span className="text-[9px] font-semibold uppercase tracking-widest text-red-300 dark:text-red-700">
-                        {blockForDay(key)?.label ?? "Fechado"}
-                      </span>
-                    </div>
-                  )}
                   <button
                     type="button"
                     aria-label="Clique para criar um compromisso nesta hora"
