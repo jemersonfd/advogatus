@@ -1782,42 +1782,71 @@ function EventForm({
   );
 }
 
-const ALARM_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "", label: "Sem alarme" },
-  { value: "15", label: "15 min" },
-  { value: "30", label: "30 min" },
-  { value: "45", label: "45 min" },
-  { value: "60", label: "1 hora" },
-];
+type AlarmUnit = "minutes" | "hours" | "days";
+
+function minutesToDisplay(minutes: number): { value: number; unit: AlarmUnit } {
+  if (minutes >= 1440 && minutes % 1440 === 0) return { value: minutes / 1440, unit: "days" };
+  if (minutes >= 60 && minutes % 60 === 0) return { value: minutes / 60, unit: "hours" };
+  return { value: minutes, unit: "minutes" };
+}
+
+function displayToMinutes(value: number, unit: AlarmUnit): number {
+  if (unit === "days") return value * 1440;
+  if (unit === "hours") return value * 60;
+  return value;
+}
 
 function AlarmSelector({ defaultValue }: { defaultValue: number | null }) {
-  const [selected, setSelected] = useState<string>(
-    defaultValue != null ? String(defaultValue) : ""
-  );
+  const init = defaultValue != null ? minutesToDisplay(defaultValue) : null;
+  const [enabled, setEnabled] = useState(defaultValue != null);
+  const [inputValue, setInputValue] = useState(String(init?.value ?? 30));
+  const [unit, setUnit] = useState<AlarmUnit>(init?.unit ?? "minutes");
+
+  const numValue = Math.max(1, parseInt(inputValue, 10) || 1);
+  const totalMinutes = enabled ? displayToMinutes(numValue, unit) : 0;
+
   return (
     <div>
       <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
         Alarme
       </label>
-      <input type="hidden" name="reminderMinutes" value={selected} />
-      <div className="mt-1 flex flex-wrap gap-2">
-        {ALARM_OPTIONS.map((opt) => {
-          const active = selected === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setSelected(opt.value)}
-              className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
-                active
-                  ? "border-brand bg-brand/10 text-brand dark:bg-brand-500/15 dark:text-brand-300"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600"
-              }`}
+      <input type="hidden" name="reminderMinutes" value={enabled ? String(totalMinutes) : ""} />
+      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+        {/* Toggle Sem alarme / Com alarme */}
+        <button
+          type="button"
+          onClick={() => setEnabled((v) => !v)}
+          className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+            !enabled
+              ? "border-brand bg-brand/10 text-brand dark:bg-brand-500/15 dark:text-brand-300"
+              : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+          }`}
+        >
+          Sem alarme
+        </button>
+
+        {/* Number + unit — visible when enabled */}
+        {enabled && (
+          <div className="flex items-center gap-1.5">
+            <input
+              type="number"
+              min={1}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              className="w-20 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
+            />
+            <select
+              value={unit}
+              onChange={(e) => setUnit(e.target.value as AlarmUnit)}
+              className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white"
             >
-              {opt.label}
-            </button>
-          );
-        })}
+              <option value="minutes">minuto(s)</option>
+              <option value="hours">hora(s)</option>
+              <option value="days">dia(s)</option>
+            </select>
+            <span className="text-sm text-slate-500 dark:text-zinc-400">antes</span>
+          </div>
+        )}
       </div>
       <p className="mt-1 text-[11px] text-slate-400 dark:text-zinc-500">
         Quando não definido, usa a antecedência padrão do perfil de cada participante.

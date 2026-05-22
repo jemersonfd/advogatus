@@ -39,7 +39,7 @@ function siteBaseUrl(): string {
   return "http://localhost:5000";
 }
 
-const ALLOWED_REMINDER_MINUTES = [15, 30, 45, 60] as const;
+const MAX_REMINDER_MINUTES = 7 * 24 * 60; // 7 dias
 
 const eventSchema = z
   .object({
@@ -56,7 +56,8 @@ const eventSchema = z
       .transform((v) => {
         if (!v || v === "") return null;
         const n = parseInt(v, 10);
-        return (ALLOWED_REMINDER_MINUTES as readonly number[]).includes(n) ? n : null;
+        if (!Number.isFinite(n) || n < 1 || n > MAX_REMINDER_MINUTES) return null;
+        return n;
       }),
   })
   .refine((d) => new Date(d.endAt) > new Date(d.startAt), {
