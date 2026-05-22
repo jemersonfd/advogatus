@@ -525,7 +525,7 @@ export function KanbanBoard({
                 {viewing.dueDate && (
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-1">Vencimento</p>
-                    <p>{new Date(viewing.dueDate).toLocaleDateString("pt-BR")}</p>
+                    <p>{new Date(viewing.dueDate).toLocaleDateString("pt-BR", { timeZone: "UTC" })}</p>
                   </div>
                 )}
               </div>
@@ -709,7 +709,7 @@ function TaskCard({
       {task.dueDate && (
         <div className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
           <CalendarSmIcon />
-          <span>{new Date(task.dueDate).toLocaleDateString("pt-BR")}</span>
+          <span>{new Date(task.dueDate).toLocaleDateString("pt-BR", { timeZone: "UTC" })}</span>
         </div>
       )}
 
