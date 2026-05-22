@@ -224,10 +224,12 @@ model CalendarEvent {
   createdBy   User     @relation("EventOrganizer", fields: [createdById], references: [id], onDelete: Cascade)
   invites     EventInvite[]
   /// Link de reunião online (Meet, Zoom, Teams…)
-  meetingLink String?
+  meetingLink     String?
   /// Sala física vinculada ao compromisso (opcional)
-  roomId      String?
-  room        Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  roomId          String?
+  room            Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  /// Alarme por evento: minutos de antecedência (15/30/45/60). Null = usar preferência global do usuário.
+  reminderMinutes Int?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

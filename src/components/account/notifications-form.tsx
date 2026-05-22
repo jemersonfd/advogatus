@@ -318,7 +318,7 @@ export function NotificationsForm({ initial }: { initial: Initial }) {
       {/* Lead time */}
       <div className="mt-5">
         <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-zinc-400">
-          Avisar com antecedência de
+          Antecedência padrão
         </label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {LEAD_OPTIONS.map((opt) => {
@@ -340,7 +340,7 @@ export function NotificationsForm({ initial }: { initial: Initial }) {
           })}
         </div>
         <p className="mt-2 text-[11px] text-slate-400 dark:text-zinc-500">
-          O lembrete é enviado uma vez, no intervalo escolhido antes do início do compromisso.
+          Usado como padrão quando o compromisso não tem alarme próprio definido.
         </p>
       </div>
 

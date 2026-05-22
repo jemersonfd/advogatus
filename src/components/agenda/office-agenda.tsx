@@ -48,6 +48,8 @@ type EventItem = {
   roomId: string | null;
   roomName: string | null;
   invites: InviteEntry[];
+  /** Alarme por evento em minutos (15/30/45/60). Null = usar preferência global do usuário. */
+  reminderMinutes: number | null;
 };
 
 type AgendaBlockItem = {
@@ -1650,6 +1652,9 @@ function EventForm({
             }
           />
         </div>
+
+        {/* Alarm selector */}
+        <AlarmSelector defaultValue={initial?.reminderMinutes ?? null} />
       </div>
 
       {/* ─── Tab 1: Participantes e Local ─── */}
@@ -1774,6 +1779,50 @@ function EventForm({
         </button>
       </div>
     </form>
+  );
+}
+
+const ALARM_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "", label: "Sem alarme" },
+  { value: "15", label: "15 min" },
+  { value: "30", label: "30 min" },
+  { value: "45", label: "45 min" },
+  { value: "60", label: "1 hora" },
+];
+
+function AlarmSelector({ defaultValue }: { defaultValue: number | null }) {
+  const [selected, setSelected] = useState<string>(
+    defaultValue != null ? String(defaultValue) : ""
+  );
+  return (
+    <div>
+      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+        Alarme
+      </label>
+      <input type="hidden" name="reminderMinutes" value={selected} />
+      <div className="mt-1 flex flex-wrap gap-2">
+        {ALARM_OPTIONS.map((opt) => {
+          const active = selected === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setSelected(opt.value)}
+              className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+                active
+                  ? "border-brand bg-brand/10 text-brand dark:bg-brand-500/15 dark:text-brand-300"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600"
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-1 text-[11px] text-slate-400 dark:text-zinc-500">
+        Quando não definido, usa a antecedência padrão do perfil de cada participante.
+      </p>
+    </div>
   );
 }
 

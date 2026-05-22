@@ -39,6 +39,8 @@ function siteBaseUrl(): string {
   return "http://localhost:5000";
 }
 
+const ALLOWED_REMINDER_MINUTES = [15, 30, 45, 60] as const;
+
 const eventSchema = z
   .object({
     title: z.string().min(2),
@@ -48,6 +50,14 @@ const eventSchema = z
     companyId: z.string().min(1),
     meetingLink: z.string().url("Link inválido").optional().or(z.literal("")),
     roomId: z.string().optional(),
+    reminderMinutes: z
+      .string()
+      .optional()
+      .transform((v) => {
+        if (!v || v === "") return null;
+        const n = parseInt(v, 10);
+        return (ALLOWED_REMINDER_MINUTES as readonly number[]).includes(n) ? n : null;
+      }),
   })
   .refine((d) => new Date(d.endAt) > new Date(d.startAt), {
     message: "Horário final deve ser maior que o inicial",
@@ -174,6 +184,7 @@ export async function createAgendaEvent(formData: FormData) {
     companyId: formData.get("companyId"),
     meetingLink: formData.get("meetingLink") || undefined,
     roomId: formData.get("roomId") || undefined,
+    reminderMinutes: formData.get("reminderMinutes") ?? "",
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -193,6 +204,7 @@ export async function createAgendaEvent(formData: FormData) {
       createdById: session.user.id,
       meetingLink: data.meetingLink || null,
       roomId: data.roomId || null,
+      reminderMinutes: data.reminderMinutes ?? null,
       invites: {
         create: [
           ...guestUserIds.map((uid) => ({
@@ -256,6 +268,7 @@ export async function updateAgendaEvent(formData: FormData) {
     companyId: formData.get("companyId"),
     meetingLink: formData.get("meetingLink") || undefined,
     roomId: formData.get("roomId") || undefined,
+    reminderMinutes: formData.get("reminderMinutes") ?? "",
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   const data = parsed.data;
@@ -297,6 +310,7 @@ export async function updateAgendaEvent(formData: FormData) {
       companyId: existing.companyId,
       meetingLink: data.meetingLink || null,
       roomId: data.roomId || null,
+      reminderMinutes: data.reminderMinutes ?? null,
       invites: {
         deleteMany: removedInviteIds.length > 0 ? { id: { in: removedInviteIds } } : undefined,
         create: [

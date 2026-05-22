@@ -89,18 +89,20 @@ export async function GET(req: NextRequest) {
       });
 
       for (const u of unique) {
-        // Filtra apenas usuários com notificações ativas e cuja preferência de
-        // antecedência bata com a janela atual
+        // Filtra apenas usuários com notificações ativas e cuja antecedência
+        // efetiva bata com a janela atual. O alarme do evento tem prioridade;
+        // caso não definido, cai de volta para a preferência global do usuário.
         if (!u.notificationsEnabled) {
           totalSkipped++;
           continue;
         }
-        if (u.notificationLeadMinutes !== leadMin) continue;
+        const effectiveLeadMin = event.reminderMinutes ?? u.notificationLeadMinutes;
+        if (effectiveLeadMin !== leadMin) continue;
 
         // Dedupe atômico via índice único parcial (userId, link) WHERE type='AGENDA_REMINDER'.
         const link = `/dashboard/agenda?event=${event.id}`;
         const startTime = fmtBR(event.startAt);
-        const minLabel = leadMin === 60 ? "1 hora" : `${leadMin} minutos`;
+        const minLabel = effectiveLeadMin === 60 ? "1 hora" : `${effectiveLeadMin} minutos`;
         const title = event.title;
         const body = `Começa às ${startTime} — em ${minLabel}`;
 

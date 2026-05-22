@@ -78,6 +78,7 @@ export default async function AgendaPage() {
           meetingLink: e.meetingLink,
           roomId: e.roomId,
           roomName: e.room?.name ?? null,
+          reminderMinutes: e.reminderMinutes,
           invites: e.invites.map((inv) => ({
             id: inv.id,
             userId: inv.userId,
