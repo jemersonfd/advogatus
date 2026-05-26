@@ -27,10 +27,10 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const ROLE_COLORS: Record<string, string> = {
-  [ROLES.ADMIN]: "bg-red-50 text-red-600",
-  [ROLES.MANAGER]: "bg-purple-50 text-purple-600",
-  [ROLES.USER]: "bg-brand-50 text-brand",
-  [ROLES.CLIENT]: "bg-slate-100 text-slate-600",
+  [ROLES.ADMIN]: "bg-red-500 text-white",
+  [ROLES.MANAGER]: "bg-purple-500 text-white",
+  [ROLES.USER]: "bg-brand text-white",
+  [ROLES.CLIENT]: "bg-slate-500 text-white",
 };
 
 type FilterKey = "todos" | "profissionais" | "clientes";

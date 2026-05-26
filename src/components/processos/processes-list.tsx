@@ -47,9 +47,9 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  ACTIVE: "bg-emerald-50 text-emerald-700",
-  CLOSED: "bg-slate-100 text-slate-600",
-  ARCHIVED: "bg-amber-50 text-amber-700",
+  ACTIVE: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  CLOSED: "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300",
+  ARCHIVED: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
 };
 
 const PHASE_LABELS: Record<string, string> = {
@@ -68,11 +68,11 @@ const RISK_LABELS: Record<string, string> = {
 };
 
 const RISK_COLORS: Record<string, string> = {
-  MUITO_BAIXO: "bg-emerald-50 text-emerald-700",
-  BAIXO: "bg-teal-50 text-teal-700",
-  MEDIO: "bg-amber-50 text-amber-700",
-  ALTO: "bg-orange-50 text-orange-700",
-  MUITO_ALTO: "bg-red-50 text-red-700",
+  MUITO_BAIXO: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  BAIXO: "bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300",
+  MEDIO: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  ALTO: "bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300",
+  MUITO_ALTO: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300",
 };
 
 const LEGAL_AREAS = [

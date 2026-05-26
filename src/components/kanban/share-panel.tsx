@@ -55,19 +55,19 @@ export function SharePanel({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-darkline dark:bg-darkpanel">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between px-6 py-4 text-left transition hover:bg-slate-50"
+        className="flex w-full items-center justify-between px-6 py-4 text-left transition hover:bg-slate-50 dark:hover:bg-darkbg/60"
       >
         <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand-500/15 dark:text-brand-300">
             <LinkIcon />
           </span>
           <div>
-            <p className="text-sm font-semibold text-slate-800">Compartilhar quadro</p>
-            <p className="text-xs text-slate-400">
+            <p className="text-sm font-semibold text-slate-800 dark:text-zinc-100">Compartilhar quadro</p>
+            <p className="text-xs text-slate-400 dark:text-zinc-500">
               {token ? "Link público ativo" : "Sem link público ativo"}
             </p>
           </div>
@@ -76,41 +76,41 @@ export function SharePanel({
       </button>
 
       {open && (
-        <div className="border-t border-slate-100 px-6 py-5 space-y-4">
+        <div className="border-t border-slate-100 px-6 py-5 space-y-4 dark:border-darkline">
           {error && (
-            <p className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{error}</p>
+            <p className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400">{error}</p>
           )}
 
           {token ? (
             <>
               <div>
-                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-500">
                   Link público
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
                     readOnly
                     value={publicUrl}
-                    className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700 font-mono focus:outline-none"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700 font-mono focus:outline-none dark:border-darkline dark:bg-darkbg dark:text-zinc-300"
                   />
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand sm:w-auto"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand sm:w-auto dark:border-darkline dark:bg-darkbg dark:text-zinc-300 dark:hover:bg-darkpanel dark:hover:text-brand-300"
                   >
                     {copied ? <CheckIcon /> : <CopyIcon />}
                     {copied ? "Copiado!" : "Copiar"}
                   </button>
                 </div>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-400 dark:text-zinc-500">
                 Qualquer pessoa com este link pode visualizar o quadro sem precisar fazer login. Revogue o link para desativar o acesso.
               </p>
               <button
                 type="button"
                 onClick={handleRevoke}
                 disabled={isPending}
-                className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30"
               >
                 <TrashIcon />
                 {isPending ? "Revogando…" : "Revogar link"}
@@ -118,7 +118,7 @@ export function SharePanel({
             </>
           ) : (
             <>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-500 dark:text-zinc-400">
                 Gere um link público para compartilhar o quadro de tarefas com clientes ou parceiros sem precisar de login.
               </p>
               <button
