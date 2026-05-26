@@ -2,6 +2,7 @@
 
 @source not "../../.local";
 @source not "../../prisma";
+@source inline("bg-red-500 bg-purple-500 bg-slate-500 bg-brand text-white");
 
 :root {
   --background: #ffffff;
