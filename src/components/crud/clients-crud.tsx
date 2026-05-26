@@ -63,12 +63,12 @@ export function ClientsCrud({
   }, [clients, search]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-5">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Clientes</h2>
-          <p className="mt-0.5 text-sm text-slate-400">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Clientes</h2>
+          <p className="mt-0.5 text-sm text-slate-400 dark:text-slate-500">
             {clients.length} {clients.length === 1 ? "cliente cadastrado" : "clientes cadastrados"}
           </p>
         </div>
@@ -84,7 +84,7 @@ export function ClientsCrud({
       </div>
 
       {/* ── Search ── */}
-      <div className="border-b border-slate-100 px-5 py-3">
+      <div className="border-b border-slate-100 dark:border-slate-800 px-5 py-3">
         <div className="relative">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -92,7 +92,7 @@ export function ClientsCrud({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nome ou CPF/CNPJ…"
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-4 text-sm text-slate-700 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
+            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-2 pl-9 pr-4 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/20"
           />
         </div>
       </div>
@@ -117,40 +117,40 @@ export function ClientsCrud({
             {filtered.map((c) => {
               const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
-                <div key={c.id} className="group relative flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md hover:border-brand/30">
+                <div key={c.id} className="group relative flex flex-col rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm transition hover:shadow-md hover:border-brand/30">
                   <Link href={`/dashboard/clientes/${c.id}`} className="flex flex-1 flex-col p-5 gap-4">
                     <div className="flex items-center gap-3">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand">
                         {initials}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-slate-900">{c.name}</p>
-                        {c.cpfCnpj && <p className="truncate text-xs text-slate-400">{c.cpfCnpj}</p>}
+                        <p className="truncate font-semibold text-slate-900 dark:text-slate-100">{c.name}</p>
+                        {c.cpfCnpj && <p className="truncate text-xs text-slate-400 dark:text-slate-500">{c.cpfCnpj}</p>}
                       </div>
                     </div>
                     <div className="flex flex-col gap-1.5">
                       {c.email && (
-                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                           <MailIcon />
                           <span className="truncate">{c.email}</span>
                         </div>
                       )}
                       {c.phone && (
-                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                           <PhoneIcon />
                           <span className="truncate">{c.phone}</span>
                         </div>
                       )}
                       {canSelectCompany && c.companyName && (
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
+                        <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
                           <BuildingIcon />
                           <span className="truncate">{c.companyName}</span>
                         </div>
                       )}
                     </div>
                   </Link>
-                  <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3">
-                    <span className="text-xs text-slate-400">@{c.username}</span>
+                  <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800 px-5 py-3">
+                    <span className="text-xs text-slate-400 dark:text-slate-500">@{c.username}</span>
                     <button
                       type="button"
                       onClick={() => setDeleting(c)}
@@ -168,46 +168,46 @@ export function ClientsCrud({
           {/* ── Desktop: table list ── */}
           <div className="hidden sm:block">
             <table className="w-full text-sm">
-              <thead className="border-b border-slate-100 bg-slate-50">
+              <thead className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Cliente</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">E-mail</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Telefone</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cliente</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">E-mail</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Telefone</th>
                   {canSelectCompany && (
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Escritório</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Escritório</th>
                   )}
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filtered.map((c) => {
                   const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
                   return (
-                    <tr key={c.id} className="group transition hover:bg-slate-50">
+                    <tr key={c.id} className="group transition hover:bg-slate-50 dark:hover:bg-slate-800/50">
                       <td className="px-6 py-3">
                         <Link href={`/dashboard/clientes/${c.id}`} className="flex items-center gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand">
                             {initials}
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-slate-900 group-hover:text-brand">{c.name}</p>
-                            {c.cpfCnpj && <p className="truncate text-xs text-slate-400">{c.cpfCnpj}</p>}
+                            <p className="truncate font-semibold text-slate-900 dark:text-slate-100 group-hover:text-brand">{c.name}</p>
+                            {c.cpfCnpj && <p className="truncate text-xs text-slate-400 dark:text-slate-500">{c.cpfCnpj}</p>}
                           </div>
                         </Link>
                       </td>
-                      <td className="px-4 py-3 text-slate-600">
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
                         {c.email ? (
                           <span className="truncate block max-w-[180px]">{c.email}</span>
                         ) : (
-                          <span className="text-slate-300">—</span>
+                          <span className="text-slate-300 dark:text-slate-600">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {c.phone ?? <span className="text-slate-300">—</span>}
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                        {c.phone ?? <span className="text-slate-300 dark:text-slate-600">—</span>}
                       </td>
                       {canSelectCompany && (
-                        <td className="px-4 py-3 text-slate-500">
-                          {c.companyName ?? <span className="text-slate-300">—</span>}
+                        <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
+                          {c.companyName ?? <span className="text-slate-300 dark:text-slate-600">—</span>}
                         </td>
                       )}
                       <td className="px-4 py-3 text-right">
@@ -263,7 +263,7 @@ function FormTabs({ active, onChange }: { active: TabId; onChange: (t: TabId) =>
     { id: "acesso", label: "Dados de acesso", icon: <KeyTabIcon /> },
   ];
   return (
-    <div className="mb-5 flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+    <div className="mb-5 flex gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-1">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -271,8 +271,8 @@ function FormTabs({ active, onChange }: { active: TabId; onChange: (t: TabId) =>
           onClick={() => onChange(t.id)}
           className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-all ${
             active === t.id
-              ? "bg-white text-brand shadow-sm ring-1 ring-slate-200"
-              : "text-slate-500 hover:text-slate-700"
+              ? "bg-white dark:bg-slate-700 text-brand shadow-sm ring-1 ring-slate-200 dark:ring-slate-600"
+              : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
           }`}
         >
           {t.icon}
@@ -326,7 +326,7 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
           <button
             type="button"
             onClick={() => setTab("acesso")}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
           >
             Próximo
             <ChevronRightIcon />
@@ -345,7 +345,7 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
           <button
             type="button"
             onClick={() => setTab("pessoal")}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
           >
             <ChevronLeftIcon />
             Voltar
@@ -400,7 +400,7 @@ export function ClientEditForm({ client, companies, canSelectCompany, onSubmitte
           <button
             type="button"
             onClick={() => setTab("acesso")}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
           >
             Próximo
             <ChevronRightIcon />
@@ -426,7 +426,7 @@ export function ClientEditForm({ client, companies, canSelectCompany, onSubmitte
           <button
             type="button"
             onClick={() => setTab("pessoal")}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
           >
             <ChevronLeftIcon />
             Voltar
@@ -440,8 +440,8 @@ export function ClientEditForm({ client, companies, canSelectCompany, onSubmitte
 
 /* ── Shared UI ── */
 
-const inputCls = "mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/10";
-const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500";
+const inputCls = "mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/10";
+const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 function Field({ label, name, type = "text", required, minLength, defaultValue, placeholder }: { label: string; name: string; type?: string; required?: boolean; minLength?: number; defaultValue?: string; placeholder?: string }) {
   return (

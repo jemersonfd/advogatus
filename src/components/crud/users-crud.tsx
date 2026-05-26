@@ -50,12 +50,12 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
   }, [users, filter]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-5">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Usuários</h2>
-          <p className="mt-0.5 text-sm text-slate-400">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Usuários</h2>
+          <p className="mt-0.5 text-sm text-slate-400 dark:text-slate-500">
             {filtered.length} {filtered.length === 1 ? "usuário" : "usuários"} · {users.length} no total
           </p>
         </div>
@@ -71,8 +71,8 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
       </div>
 
       {/* ── Filter bar ── */}
-      <div className="border-b border-slate-100 px-5 py-3">
-        <div className="flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+      <div className="border-b border-slate-100 dark:border-slate-800 px-5 py-3">
+        <div className="flex gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-1">
           {(["profissionais", "clientes", "todos"] as FilterKey[]).map((key) => {
             const labels: Record<FilterKey, string> = { profissionais: "Profissionais", clientes: "Clientes", todos: "Todos" };
             const icons: Record<FilterKey, React.ReactNode> = {
@@ -87,8 +87,8 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
                 onClick={() => setFilter(key)}
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
                   filter === key
-                    ? "bg-white text-brand shadow-sm ring-1 ring-slate-200"
-                    : "text-slate-500 hover:text-slate-700"
+                    ? "bg-white dark:bg-slate-700 text-brand shadow-sm ring-1 ring-slate-200 dark:ring-slate-600"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 }`}
               >
                 {icons[key]}
@@ -116,39 +116,39 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
         ) : (
           <>
             {/* Header de colunas — visível só em sm+ */}
-            <div className="hidden sm:flex items-center gap-3 border-b border-slate-100 px-5 pb-2 pt-1">
+            <div className="hidden sm:flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 px-5 pb-2 pt-1">
               <div className="h-9 w-9 shrink-0" />
               <div className="min-w-0 flex-1 grid grid-cols-3 gap-x-6">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Usuário</span>
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Contato</span>
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cor na agenda</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Usuário</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Contato</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Cor na agenda</span>
               </div>
               <div className="w-[60px] shrink-0 text-right">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ações</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Ações</span>
               </div>
             </div>
 
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {filtered.map((u) => {
               const initials = u.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
-                <div key={u.id} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70">
+                <div key={u.id} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
                     {initials}
                   </div>
                   <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-0.5">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-sm font-medium text-slate-900">{u.name}</p>
+                        <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">{u.name}</p>
                         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${ROLE_COLORS[u.role] ?? "bg-slate-100 text-slate-600"}`}>
                           {ROLE_LABELS[u.role] ?? u.role}
                         </span>
                       </div>
-                      {u.companyName && <p className="truncate text-xs text-slate-400">{u.companyName}</p>}
+                      {u.companyName && <p className="truncate text-xs text-slate-400 dark:text-slate-500">{u.companyName}</p>}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-xs text-slate-500">@{u.username}{u.oab ? ` · OAB: ${u.oab}` : ""}</p>
-                      <p className="truncate text-xs text-slate-400">{u.email ?? <span className="text-slate-300">Sem e-mail</span>}</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">@{u.username}{u.oab ? ` · OAB: ${u.oab}` : ""}</p>
+                      <p className="truncate text-xs text-slate-400 dark:text-slate-500">{u.email ?? <span className="text-slate-300 dark:text-slate-600">Sem e-mail</span>}</p>
                     </div>
                     <div className="min-w-0 flex items-center gap-2">
                       {u.agendaColor && isAgendaUserColorKey(u.agendaColor) && (
@@ -300,9 +300,9 @@ function ResetPasswordSection({ userId, userName }: { userId: string; userName: 
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-      <h3 className="text-sm font-semibold text-slate-900">Redefinir senha</h3>
-      <p className="mt-0.5 text-xs text-slate-500">
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/60 p-4">
+      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Redefinir senha</h3>
+      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
         Defina uma nova senha de acesso para <span className="font-medium">{userName}</span>. O usuário não precisa estar online.
       </p>
       <form id={`reset-pw-${userId}`} action={handleSubmit} className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
@@ -368,7 +368,7 @@ function AgendaColorField({ defaultKey = "sky" }: { defaultKey?: AgendaUserColor
       <label className={labelCls}>Cor na agenda</label>
       <div className="mt-1 grid grid-cols-4 gap-2">
         {AGENDA_USER_COLOR_KEYS.map((key) => (
-          <label key={key} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 transition hover:border-brand-200">
+          <label key={key} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 transition hover:border-brand-200">
             <input type="radio" name="agendaColor" value={key} defaultChecked={key === initial} required className="h-4 w-4 shrink-0 accent-brand" />
             <span className={`h-4 w-4 rounded-full ring-2 ring-offset-2 ${AGENDA_USER_COLOR_SWATCH[key]}`} aria-hidden="true" />
           </label>
@@ -380,8 +380,8 @@ function AgendaColorField({ defaultKey = "sky" }: { defaultKey?: AgendaUserColor
 
 /* ── Shared UI ── */
 
-const inputCls = "mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/10";
-const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500";
+const inputCls = "mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/10";
+const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 function Field({ label, name, type = "text", required, minLength, defaultValue }: { label: string; name: string; type?: string; required?: boolean; minLength?: number; defaultValue?: string }) {
   return (

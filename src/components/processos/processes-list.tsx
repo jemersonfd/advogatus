@@ -133,12 +133,12 @@ export function ProcessesList({
   }, [processes, searchNumber, searchClient]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-5">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Processos</h2>
-          <p className="mt-0.5 text-sm text-slate-400">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Processos</h2>
+          <p className="mt-0.5 text-sm text-slate-400 dark:text-slate-500">
             {filtered.length} {filtered.length === 1 ? "processo" : "processos"}
             {(searchNumber || searchClient) && processes.length !== filtered.length && (
               <span> · {processes.length} no total</span>
@@ -159,7 +159,7 @@ export function ProcessesList({
       </div>
 
       {/* Search bar */}
-      <div className="border-b border-slate-100 px-5 py-3">
+      <div className="border-b border-slate-100 dark:border-slate-800 px-5 py-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -168,7 +168,7 @@ export function ProcessesList({
               value={searchNumber}
               onChange={(e) => setSearchNumber(e.target.value)}
               placeholder="Número do processo…"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-4 text-sm text-slate-700 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-2 pl-9 pr-4 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/20"
             />
           </div>
           <div className="relative flex-1">
@@ -178,7 +178,7 @@ export function ProcessesList({
               value={searchClient}
               onChange={(e) => setSearchClient(e.target.value)}
               placeholder="Nome do cliente…"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-4 text-sm text-slate-700 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-2 pl-9 pr-4 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/20"
             />
           </div>
         </div>
@@ -197,14 +197,14 @@ export function ProcessesList({
                 tabIndex={0}
                 onClick={() => router.push(`/dashboard/processos/${p.id}`)}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); router.push(`/dashboard/processos/${p.id}`); } }}
-                className="flex cursor-pointer flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md"
+                className="flex cursor-pointer flex-col gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm transition-shadow hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand">
                       <FolderIcon />
                     </div>
-                    <span className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900">
+                    <span className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">
                       {p.title}
                     </span>
                   </div>
@@ -215,31 +215,31 @@ export function ProcessesList({
 
                 <div className="flex flex-col gap-1">
                   {p.number && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                       <HashIcon />
                       <span className="font-mono">{p.number}</span>
                     </div>
                   )}
                   {p.clientName && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                       <PersonIcon />
                       <span className="truncate">{p.clientName}</span>
                     </div>
                   )}
                   {p.assignees.length > 0 && (
-                    <div className="flex items-start gap-1.5 text-xs text-slate-400">
+                    <div className="flex items-start gap-1.5 text-xs text-slate-400 dark:text-slate-500">
                       <BriefcaseIcon className="mt-0.5 shrink-0" />
                       <span className="truncate">{p.assignees.map((a) => a.name).join(", ")}</span>
                     </div>
                   )}
                   {p.legalArea && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500">
                       <ScaleIcon />
                       <span>{LEGAL_AREAS.find((a) => a.value === p.legalArea)?.label ?? p.legalArea}</span>
                     </div>
                   )}
                   {p.phase && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500">
                       <LayersIcon />
                       <span>{PHASE_LABELS[p.phase] ?? p.phase}</span>
                     </div>
@@ -251,8 +251,8 @@ export function ProcessesList({
                   )}
                 </div>
 
-                <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                  <div className="flex min-w-0 flex-col gap-0.5 text-xs text-slate-400">
+                <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2.5">
+                  <div className="flex min-w-0 flex-col gap-0.5 text-xs text-slate-400 dark:text-slate-500">
                     <span className="flex items-center gap-1">
                       <StepsIcon />
                       {p.stepCount} {p.stepCount === 1 ? "movimentação" : "movimentações"}
@@ -285,14 +285,14 @@ export function ProcessesList({
       <div className="hidden overflow-x-auto lg:block">
         <table className="min-w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-100">
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Número</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Título</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cliente</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Área / Fase</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Risco</th>
-              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Status</th>
-              <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ações</th>
+            <tr className="border-b border-slate-100 dark:border-slate-800">
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Número</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Título</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Cliente</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Área / Fase</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Risco</th>
+              <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Status</th>
+              <th className="px-6 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -307,24 +307,24 @@ export function ProcessesList({
               <tr
                 key={p.id}
                 onClick={() => router.push(`/dashboard/processos/${p.id}`)}
-                className="group cursor-pointer border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70"
+                className="group cursor-pointer border-b border-slate-50 dark:border-slate-800 transition-colors last:border-0 hover:bg-slate-50/70 dark:hover:bg-slate-800/50"
               >
-                <td className="px-6 py-3.5 text-slate-500">
-                  {p.number ? <span className="font-mono text-xs">{p.number}</span> : <span className="text-slate-300">—</span>}
+                <td className="px-6 py-3.5 text-slate-500 dark:text-slate-400">
+                  {p.number ? <span className="font-mono text-xs">{p.number}</span> : <span className="text-slate-300 dark:text-slate-600">—</span>}
                 </td>
                 <td className="px-6 py-3.5">
-                  <span className="font-medium text-slate-900 group-hover:text-brand">
+                  <span className="font-medium text-slate-900 dark:text-slate-100 group-hover:text-brand">
                     {p.title}
                   </span>
                 </td>
-                <td className="px-6 py-3.5 text-slate-500">
-                  {p.clientName ?? <span className="text-slate-300">—</span>}
+                <td className="px-6 py-3.5 text-slate-500 dark:text-slate-400">
+                  {p.clientName ?? <span className="text-slate-300 dark:text-slate-600">—</span>}
                 </td>
                 <td className="px-6 py-3.5">
                   <div className="flex flex-col gap-0.5">
-                    {p.legalArea && <span className="text-xs text-slate-500">{LEGAL_AREAS.find((a) => a.value === p.legalArea)?.label ?? p.legalArea}</span>}
-                    {p.phase && <span className="text-xs text-slate-400">{PHASE_LABELS[p.phase] ?? p.phase}</span>}
-                    {!p.legalArea && !p.phase && <span className="text-slate-300">—</span>}
+                    {p.legalArea && <span className="text-xs text-slate-500 dark:text-slate-400">{LEGAL_AREAS.find((a) => a.value === p.legalArea)?.label ?? p.legalArea}</span>}
+                    {p.phase && <span className="text-xs text-slate-400 dark:text-slate-500">{PHASE_LABELS[p.phase] ?? p.phase}</span>}
+                    {!p.legalArea && !p.phase && <span className="text-slate-300 dark:text-slate-600">—</span>}
                   </div>
                 </td>
                 <td className="px-6 py-3.5">
@@ -451,15 +451,15 @@ function ComboboxPicker({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`w-full flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-left outline-none transition hover:bg-white focus:border-brand focus:ring-2 focus:ring-brand/10 ${selectedId ? "text-slate-900" : "text-slate-400"}`}
+        className={`w-full flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-left outline-none transition hover:bg-white dark:hover:bg-slate-700 focus:border-brand focus:ring-2 focus:ring-brand/10 ${selectedId ? "text-slate-900 dark:text-slate-100" : "text-slate-400"}`}
       >
         <span className="truncate">{selectedId ? selectedName : placeholder}</span>
         <svg className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
       </button>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
-          <div className="relative border-b border-slate-100">
+        <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg">
+          <div className="relative border-b border-slate-100 dark:border-slate-700">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               autoFocus
@@ -467,26 +467,26 @@ function ComboboxPicker({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por nome…"
-              className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none"
+              className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none"
             />
           </div>
-          <div className="max-h-48 overflow-y-auto divide-y divide-slate-50">
+          <div className="max-h-48 overflow-y-auto divide-y divide-slate-50 dark:divide-slate-700">
             <button
               type="button"
               onClick={() => handleSelect(null)}
-              className={`w-full px-3 py-2 text-left text-sm transition hover:bg-slate-50 ${!selectedId ? "font-semibold text-brand" : "text-slate-400"}`}
+              className={`w-full px-3 py-2 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-slate-700 ${!selectedId ? "font-semibold text-brand" : "text-slate-400"}`}
             >
               {emptyLabel}
             </button>
             {visible.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-slate-400">Nenhum resultado</p>
+              <p className="px-3 py-2 text-xs text-slate-400 dark:text-slate-500">Nenhum resultado</p>
             ) : (
               visible.map((o) => (
                 <button
                   type="button"
                   key={o.id}
                   onClick={() => handleSelect(o)}
-                  className={`w-full px-3 py-2 text-left text-sm transition hover:bg-slate-50 ${selectedId === o.id ? "font-semibold text-brand" : "text-slate-800"}`}
+                  className={`w-full px-3 py-2 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-slate-700 ${selectedId === o.id ? "font-semibold text-brand" : "text-slate-800 dark:text-slate-200"}`}
                 >
                   {o.name}
                 </button>
@@ -562,13 +562,13 @@ export function PartiesPicker({
   );
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 space-y-2">
       <div className="flex items-center gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
         <button
           type="button"
           onClick={add}
-          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-brand/20 bg-white px-2.5 py-1 text-[11px] font-semibold text-brand transition hover:bg-brand-50"
+          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-brand/20 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-brand transition hover:bg-brand-50 dark:hover:bg-brand/10"
         >
           <PlusIcon /> Adicionar
         </button>
@@ -579,20 +579,20 @@ export function PartiesPicker({
       ) : (
         <div className="space-y-2">
           {rows.map((row) => (
-            <div key={row.key} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-2">
+            <div key={row.key} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 space-y-2">
               <div className="flex items-center gap-2">
-                <div className="flex rounded-lg border border-slate-200 overflow-hidden text-[11px] font-semibold">
+                <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-[11px] font-semibold">
                   <button
                     type="button"
                     onClick={() => update(row.key, { mode: "CLIENT", name: "", document: "", selectedClientId: "" })}
-                    className={`px-2.5 py-1 transition ${row.mode === "CLIENT" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
+                    className={`px-2.5 py-1 transition ${row.mode === "CLIENT" ? "bg-brand text-white" : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"}`}
                   >
                     Cliente
                   </button>
                   <button
                     type="button"
                     onClick={() => update(row.key, { mode: "MANUAL" })}
-                    className={`px-2.5 py-1 transition ${row.mode === "MANUAL" ? "bg-brand text-white" : "text-slate-500 hover:bg-slate-50"}`}
+                    className={`px-2.5 py-1 transition ${row.mode === "MANUAL" ? "bg-brand text-white" : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"}`}
                   >
                     Manual
                   </button>
@@ -711,7 +711,7 @@ function AssigneePicker({
         tabIndex={0}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => e.key === "Enter" && setOpen((o) => !o)}
-        className="min-h-[42px] flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 cursor-pointer transition hover:bg-white"
+        className="min-h-[42px] flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 cursor-pointer transition hover:bg-white dark:hover:bg-slate-700"
       >
         {selectedIds.length === 0 ? (
           <span className="px-1 text-sm text-slate-400">Selecionar responsáveis…</span>
@@ -738,8 +738,8 @@ function AssigneePicker({
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
-          <div className="relative border-b border-slate-100">
+        <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg">
+          <div className="relative border-b border-slate-100 dark:border-slate-700">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               autoFocus
@@ -747,12 +747,12 @@ function AssigneePicker({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por nome…"
-              className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 outline-none"
+              className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none"
             />
           </div>
-          <div className="max-h-48 overflow-y-auto divide-y divide-slate-50">
+          <div className="max-h-48 overflow-y-auto divide-y divide-slate-50 dark:divide-slate-700">
             {visible.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-slate-400">
+              <p className="px-3 py-2 text-xs text-slate-400 dark:text-slate-500">
                 {unselected.length === 0 ? "Todos os responsáveis foram selecionados" : "Nenhum resultado"}
               </p>
             ) : (
@@ -761,7 +761,7 @@ function AssigneePicker({
                   type="button"
                   key={l.id}
                   onClick={() => add(l.id)}
-                  className="w-full px-3 py-2 text-left text-sm text-slate-800 transition hover:bg-slate-50"
+                  className="w-full px-3 py-2 text-left text-sm text-slate-800 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-slate-700"
                 >
                   {l.name}
                 </button>
@@ -804,7 +804,7 @@ function WizardStepIndicator({ current }: { current: number }) {
             <div className="flex flex-col items-center gap-1">
               <div
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors
-                  ${done ? "bg-brand text-white" : active ? "border-2 border-brand bg-white text-brand" : "border-2 border-slate-200 bg-white text-slate-400"}`}
+                  ${done ? "bg-brand text-white" : active ? "border-2 border-brand bg-white dark:bg-slate-900 text-brand" : "border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-400"}`}
               >
                 {done ? (
                   <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
@@ -1090,7 +1090,7 @@ function ProcessForm({
             type="button"
             onClick={() => setStep((s) => s - 1)}
             disabled={submitting}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
             Voltar
@@ -1148,8 +1148,8 @@ function EmptyState({ canEdit, empty }: { canEdit: boolean; empty: boolean }) {
 }
 
 /* ── Shared styles ── */
-const inputCls = "mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/10";
-const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500";
+const inputCls = "mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/10";
+const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 /* ── Icons ── */
 function PlusIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>; }

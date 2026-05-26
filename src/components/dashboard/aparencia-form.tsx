@@ -235,14 +235,14 @@ export function AparenciaForm({
     <div className="flex flex-col gap-6">
       {/* Empresa selector (admin only) */}
       {isAdmin && companies.length > 1 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-slate-500">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
             Escritório
           </label>
           <select
             value={companyId}
             onChange={(e) => handleCompanyChange(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
             {companies.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
@@ -252,9 +252,9 @@ export function AparenciaForm({
       )}
 
       {/* ── Logo ── */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-1 text-lg font-semibold text-slate-900">Logo do escritório</h2>
-        <p className="mb-5 text-xs text-slate-400">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+        <h2 className="mb-1 text-lg font-semibold text-slate-900 dark:text-white">Logo do escritório</h2>
+        <p className="mb-5 text-xs text-slate-400 dark:text-slate-500">
           Aparece no canto superior esquerdo da barra lateral. PNG, JPG ou SVG. Máx. 10 MB.
         </p>
 
@@ -278,7 +278,7 @@ export function AparenciaForm({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={logoUploading || !companyId}
-                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+                className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50"
               >
                 <UploadIcon />
                 {hasLogo ? "Trocar logo" : "Carregar logo"}
@@ -329,11 +329,11 @@ export function AparenciaForm({
       </div>
 
       {/* ── Cor primária ── */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">Cor primária</h2>
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">Cor primária</h2>
 
         <div className="mb-5">
-          <p className="mb-2 text-xs font-medium text-slate-500">Cores pré-definidas</p>
+          <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">Cores pré-definidas</p>
           <div className="flex flex-wrap gap-2">
             {PRESET_COLORS.map((preset) => (
               <button
@@ -349,19 +349,19 @@ export function AparenciaForm({
           </div>
           {(() => {
             const active = PRESET_COLORS.find((p) => p.value.toLowerCase() === color.toLowerCase());
-            return active ? <p className="mt-2 text-xs text-slate-500">{active.label}</p> : null;
+            return active ? <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{active.label}</p> : null;
           })()}
         </div>
 
         {isDualColor ? (
-          <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3">
+          <div className="flex items-center gap-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-4 py-3">
             <div
-              className="h-8 w-8 rounded-lg border border-slate-200"
+              className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-600"
               style={{ background: `linear-gradient(135deg, ${color.split("|")[0]} 50%, ${color.split("|")[1]} 50%)` }}
             />
             <div>
-              <p className="text-sm font-semibold text-slate-700">Tema Preto + Dourado</p>
-              <p className="text-xs text-slate-400">
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Tema Preto + Dourado</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500">
                 Sidebar <span className="font-mono">{color.split("|")[0]}</span>
                 {" · "}
                 Destaque <span className="font-mono">{color.split("|")[1]}</span>
@@ -374,11 +374,11 @@ export function AparenciaForm({
               type="color"
               value={isValidHex(color) ? color : DEFAULT_COLOR}
               onChange={(e) => { setColor(e.target.value); setSaved(false); }}
-              className="h-12 w-16 cursor-pointer rounded-xl border border-slate-200 bg-transparent p-1 shadow-sm"
+              className="h-12 w-16 cursor-pointer rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent p-1 shadow-sm"
               title="Escolher cor personalizada"
             />
             <div>
-              <p className="text-xs font-medium text-slate-500 mb-0.5">Hex</p>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-0.5">Hex</p>
               <input
                 type="text"
                 value={color}
@@ -390,12 +390,12 @@ export function AparenciaForm({
                   }
                 }}
                 maxLength={7}
-                className="w-28 rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                className="w-28 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-mono text-slate-900 dark:text-slate-100 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 placeholder="#1a4f7e"
               />
             </div>
             <div
-              className="h-12 w-12 rounded-xl border border-slate-200 shadow-sm"
+              className="h-12 w-12 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm"
               style={{ background: previewColor }}
               title="Pré-visualização"
             />
@@ -404,9 +404,9 @@ export function AparenciaForm({
       </div>
 
       {/* Paleta */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">Paleta gerada</h2>
-        <div className="flex overflow-hidden rounded-xl border border-slate-200">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">Paleta gerada</h2>
+        <div className="flex overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
           {shades.map(({ label, key }) => (
             <div key={key} className="flex-1 flex flex-col items-center gap-1 py-3" style={{ background: palette[key] }}>
               <span className="text-[9px] font-bold" style={{ color: parseInt(label) < 500 ? "#374151" : "#f9fafb" }}>
@@ -415,14 +415,14 @@ export function AparenciaForm({
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-slate-400">Tons gerados automaticamente a partir da cor de destaque escolhida.</p>
+        <p className="mt-2 text-[11px] text-slate-400 dark:text-slate-500">Tons gerados automaticamente a partir da cor de destaque escolhida.</p>
       </div>
 
       {/* Sidebar preview */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">Pré-visualização da barra lateral</h2>
-        <div className="h-16 w-full rounded-xl border border-slate-200 shadow-inner" style={{ background: palette.sidebarGradient }} />
-        <p className="mt-2 text-[11px] text-slate-400">O gradiente da barra lateral é derivado da cor selecionada.</p>
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">Pré-visualização da barra lateral</h2>
+        <div className="h-16 w-full rounded-xl border border-slate-200 dark:border-slate-700 shadow-inner" style={{ background: palette.sidebarGradient }} />
+        <p className="mt-2 text-[11px] text-slate-400 dark:text-slate-500">O gradiente da barra lateral é derivado da cor selecionada.</p>
       </div>
 
       {/* Ações — tema */}
@@ -445,7 +445,7 @@ export function AparenciaForm({
           type="button"
           onClick={handleReset}
           disabled={isPending || !companyId}
-          className="rounded-xl border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-6 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50"
         >
           Restaurar padrão
         </button>
