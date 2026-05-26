@@ -46,17 +46,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const cssVars = primaryColor
     ? ({
-        "--color-brand":     palette.brand,
-        "--color-brand-50":  palette.brand50,
-        "--color-brand-100": palette.brand100,
-        "--color-brand-200": palette.brand200,
-        "--color-brand-300": palette.brand300,
-        "--color-brand-400": palette.brand400,
-        "--color-brand-500": palette.brand500,
-        "--color-brand-600": palette.brand600,
-        "--color-brand-700": palette.brand700,
-        "--color-brand-800": palette.brand800,
-        "--color-brand-900": palette.brand900,
+        "--color-brand":               palette.brand,
+        "--color-brand-50":            palette.brand50,
+        "--color-brand-100":           palette.brand100,
+        "--color-brand-200":           palette.brand200,
+        "--color-brand-300":           palette.brand300,
+        "--color-brand-400":           palette.brand400,
+        "--color-brand-500":           palette.brand500,
+        "--color-brand-600":           palette.brand600,
+        "--color-brand-700":           palette.brand700,
+        "--color-brand-800":           palette.brand800,
+        "--color-brand-900":           palette.brand900,
+        "--color-darkbg":    palette.darkbg,
+        "--color-darkpanel": palette.darkpanel,
+        "--color-darkline":  palette.darkline,
       } as React.CSSProperties)
     : undefined;
 

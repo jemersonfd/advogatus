@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+@source not "../../.local";
+@source not "../../prisma";
+
 :root {
   --background: #ffffff;
   --foreground: #0f1a22;
@@ -9,6 +12,11 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-mono: var(--font-geist-mono);
+
+  /* ── Surfaces de dark mode ── overridden per-company via layout inline style ── */
+  --color-darkbg:    hsl(210, 42%, 8%);
+  --color-darkpanel: hsl(210, 42%, 13%);
+  --color-darkline:  hsl(210, 42%, 19%);
 
   /* ── Paleta da marca ── azul-marinho ── */
   --color-brand:     #1a4f7e;

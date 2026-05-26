@@ -50,9 +50,9 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
   }, [users, filter]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg shadow-sm">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-5">
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-darkline px-6 py-5">
         <div>
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Usuários</h2>
           <p className="mt-0.5 text-sm text-slate-400 dark:text-slate-500">
@@ -71,8 +71,8 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
       </div>
 
       {/* ── Filter bar ── */}
-      <div className="border-b border-slate-100 dark:border-slate-800 px-5 py-3">
-        <div className="flex gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-1">
+      <div className="border-b border-slate-100 dark:border-darkline px-5 py-3">
+        <div className="flex gap-1 rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel p-1">
           {(["profissionais", "clientes", "todos"] as FilterKey[]).map((key) => {
             const labels: Record<FilterKey, string> = { profissionais: "Profissionais", clientes: "Clientes", todos: "Todos" };
             const icons: Record<FilterKey, React.ReactNode> = {
@@ -87,7 +87,7 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
                 onClick={() => setFilter(key)}
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
                   filter === key
-                    ? "bg-white dark:bg-slate-700 text-brand shadow-sm ring-1 ring-slate-200 dark:ring-slate-600"
+                    ? "bg-white dark:bg-darkline text-brand shadow-sm ring-1 ring-slate-200 dark:ring-darkline"
                     : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 }`}
               >
@@ -116,7 +116,7 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
         ) : (
           <>
             {/* Header de colunas — visível só em sm+ */}
-            <div className="hidden sm:flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 px-5 pb-2 pt-1">
+            <div className="hidden sm:flex items-center gap-3 border-b border-slate-100 dark:border-darkline px-5 pb-2 pt-1">
               <div className="h-9 w-9 shrink-0" />
               <div className="min-w-0 flex-1 grid grid-cols-3 gap-x-6">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Usuário</span>
@@ -128,11 +128,11 @@ export function UsersCrud({ users, companies, canSelectCompany }: { users: UserI
               </div>
             </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-slate-100 dark:divide-darkline">
             {filtered.map((u) => {
               const initials = u.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
-                <div key={u.id} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
+                <div key={u.id} className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70 dark:hover:bg-darkpanel/50">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand">
                     {initials}
                   </div>
@@ -300,7 +300,7 @@ function ResetPasswordSection({ userId, userName }: { userId: string; userName: 
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/60 p-4">
+    <div className="rounded-2xl border border-slate-200 dark:border-darkline bg-slate-50/60 dark:bg-darkpanel/60 p-4">
       <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Redefinir senha</h3>
       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
         Defina uma nova senha de acesso para <span className="font-medium">{userName}</span>. O usuário não precisa estar online.
@@ -368,7 +368,7 @@ function AgendaColorField({ defaultKey = "sky" }: { defaultKey?: AgendaUserColor
       <label className={labelCls}>Cor na agenda</label>
       <div className="mt-1 grid grid-cols-4 gap-2">
         {AGENDA_USER_COLOR_KEYS.map((key) => (
-          <label key={key} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 transition hover:border-brand-200">
+          <label key={key} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkpanel px-3 py-2 transition hover:border-brand-200">
             <input type="radio" name="agendaColor" value={key} defaultChecked={key === initial} required className="h-4 w-4 shrink-0 accent-brand" />
             <span className={`h-4 w-4 rounded-full ring-2 ring-offset-2 ${AGENDA_USER_COLOR_SWATCH[key]}`} aria-hidden="true" />
           </label>
@@ -380,7 +380,7 @@ function AgendaColorField({ defaultKey = "sky" }: { defaultKey?: AgendaUserColor
 
 /* ── Shared UI ── */
 
-const inputCls = "mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/10";
+const inputCls = "mt-1 w-full rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-darkbg focus:ring-2 focus:ring-brand/10";
 const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 function Field({ label, name, type = "text", required, minLength, defaultValue }: { label: string; name: string; type?: string; required?: boolean; minLength?: number; defaultValue?: string }) {

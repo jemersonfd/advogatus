@@ -200,9 +200,9 @@ export function KanbanBoard({
   const mobileColTasks = tasks.filter((t) => t.status === effectiveMobileCol);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg shadow-sm">
       {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-slate-100 dark:border-slate-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+      <div className="flex flex-col gap-3 border-b border-slate-100 dark:border-darkline px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
         <div>
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Tarefas</h2>
           <p className="mt-0.5 text-sm text-slate-400 dark:text-slate-500">
@@ -215,7 +215,7 @@ export function KanbanBoard({
               type="button"
               onClick={() => setOpenColSettings(true)}
               title="Configurar colunas"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400 dark:text-slate-500 shadow-sm transition hover:border-brand/40 hover:text-brand"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkpanel text-slate-400 dark:text-slate-500 shadow-sm transition hover:border-brand/40 hover:text-brand"
             >
               <GearIcon />
             </button>
@@ -235,14 +235,14 @@ export function KanbanBoard({
       </div>
 
       {/* Filter bar */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap gap-2 border-b border-slate-100 dark:border-darkline px-4 py-3 sm:px-6">
         <button
           type="button"
           onClick={() => setFilterUserId(null)}
           className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
             filterUserId === null
               ? "bg-brand text-white"
-              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+              : "bg-slate-100 dark:bg-darkpanel text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-darkline"
           }`}
         >
           Todos
@@ -283,7 +283,7 @@ export function KanbanBoard({
       {/* ── Mobile kanban (< md) ── */}
       <div className="md:hidden">
         {/* Column tabs */}
-        <div className="flex flex-wrap gap-1.5 border-b border-slate-100 dark:border-slate-800 px-3 py-2">
+        <div className="flex flex-wrap gap-1.5 border-b border-slate-100 dark:border-darkline px-3 py-2">
           {activeColumns.map((col) => {
             const count = tasks.filter((t) => t.status === col.key).length;
             const isActive = effectiveMobileCol === col.key;
@@ -294,12 +294,12 @@ export function KanbanBoard({
                 onClick={() => setMobileCol(col.key)}
                 className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition ${
                   isActive
-                    ? "bg-white dark:bg-slate-800 shadow-sm ring-1 ring-slate-200 dark:ring-slate-700 text-slate-800 dark:text-slate-100"
-                    : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    ? "bg-white dark:bg-darkpanel shadow-sm ring-1 ring-slate-200 dark:ring-darkline text-slate-800 dark:text-slate-100"
+                    : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-darkpanel"
                 }`}
               >
                 <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${col.color}`}>{col.label}</span>
-                <span className="rounded-full bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">{count}</span>
+                <span className="rounded-full bg-slate-100 dark:bg-darkline px-1.5 py-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">{count}</span>
               </button>
             );
           })}
@@ -308,7 +308,7 @@ export function KanbanBoard({
         {/* Active column cards */}
         <div className="flex flex-col gap-2 p-4">
           {mobileColTasks.length === 0 && (
-            <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 py-10 text-center">
+            <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-200 dark:border-darkline py-10 text-center">
               <KanbanEmptyIcon />
               <p className="text-xs text-slate-400 dark:text-slate-500">Nenhuma atividade nesta coluna</p>
             </div>
@@ -339,7 +339,7 @@ export function KanbanBoard({
             <button
               type="button"
               onClick={() => openCreateModal(effectiveMobileCol)}
-              className="mt-1 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 py-3 text-xs font-semibold text-slate-400 dark:text-slate-500 transition hover:border-brand/40 hover:text-brand"
+              className="mt-1 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 dark:border-darkline py-3 text-xs font-semibold text-slate-400 dark:text-slate-500 transition hover:border-brand/40 hover:text-brand"
             >
               <PlusIcon />
               Nova atividade &mdash; {activeColumns.find((c) => c.key === effectiveMobileCol)?.label ?? effectiveMobileCol}
@@ -358,7 +358,7 @@ export function KanbanBoard({
               <div
                 key={col.key}
                 className={`flex w-72 flex-col rounded-xl border transition-colors ${
-                  isOver ? "border-brand/40 bg-brand-50/40 dark:bg-brand/10" : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50"
+                  isOver ? "border-brand/40 bg-brand-50/40 dark:bg-brand/10" : "border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel"
                 }`}
                 onDragOver={readOnly ? undefined : (e) => {
                   e.preventDefault();
@@ -378,7 +378,7 @@ export function KanbanBoard({
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="rounded-full bg-white dark:bg-slate-700 px-2 py-0.5 text-xs font-bold text-slate-500 dark:text-slate-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600">
+                    <span className="rounded-full bg-white dark:bg-darkline px-2 py-0.5 text-xs font-bold text-slate-500 dark:text-slate-300 shadow-sm ring-1 ring-slate-200 dark:ring-darkline">
                       {colTasks.length}
                     </span>
                     {isAdmin && (
@@ -386,7 +386,7 @@ export function KanbanBoard({
                         type="button"
                         title={`Nova atividade em "${col.label}"`}
                         onClick={() => openCreateModal(col.key)}
-                        className="flex h-6 w-6 items-center justify-center rounded-full bg-white dark:bg-slate-700 text-slate-400 dark:text-slate-400 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600 transition hover:bg-brand hover:text-white hover:ring-brand"
+                        className="flex h-6 w-6 items-center justify-center rounded-full bg-white dark:bg-darkline text-slate-400 dark:text-slate-400 shadow-sm ring-1 ring-slate-200 dark:ring-darkline transition hover:bg-brand hover:text-white hover:ring-brand"
                       >
                         <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
                           <path d="M12 5v14M5 12h14" />
@@ -399,7 +399,7 @@ export function KanbanBoard({
                 {/* Cards */}
                 <div className="flex flex-col gap-2 px-3 pb-4">
                   {colTasks.length === 0 && (
-                    <div className="flex flex-col items-center gap-1 rounded-lg border-2 border-dashed border-slate-200 dark:border-slate-700 py-8 text-center">
+                    <div className="flex flex-col items-center gap-1 rounded-lg border-2 border-dashed border-slate-200 dark:border-darkline py-8 text-center">
                       <KanbanEmptyIcon />
                       <p className="text-xs text-slate-400 dark:text-slate-500">Nenhuma atividade</p>
                     </div>
@@ -624,7 +624,7 @@ function TaskCard({
       draggable={canMove && !mobileView}
       onDragStart={mobileView ? undefined : onDragStart}
       onDragEnd={mobileView ? undefined : onDragEnd}
-      className={`group relative rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3.5 shadow-sm transition-shadow hover:shadow-md ${
+      className={`group relative rounded-xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg p-3.5 shadow-sm transition-shadow hover:shadow-md ${
         canMove && !mobileView ? "cursor-grab active:cursor-grabbing" : ""
       }`}
     >
@@ -641,7 +641,7 @@ function TaskCard({
               type="button"
               onClick={onView}
               title="Ver detalhes"
-              className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand"
+              className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-darkpanel hover:text-brand"
             >
               <EyeIcon />
             </button>
@@ -652,19 +652,19 @@ function TaskCard({
                 type="button"
                 onClick={() => setShowMove((v) => !v)}
                 title="Mover"
-                className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand"
+                className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-darkpanel hover:text-brand"
               >
                 <MoveIcon />
               </button>
               {showMove && (
-                <div className="absolute right-0 top-7 z-20 w-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-1 shadow-lg">
+                <div className="absolute right-0 top-7 z-20 w-52 rounded-xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkpanel py-1 shadow-lg">
                   {columns
                     .filter((c) => c.key !== task.status)
                     .map((c) => (
                       <button
                         key={c.key}
                         type="button"
-                        className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-darkline"
                         onClick={() => { setShowMove(false); onStatusChange(c.key); }}
                       >
                         <span className={`rounded px-1.5 py-0.5 ${c.color}`}>{c.label}</span>
@@ -851,7 +851,7 @@ function TaskForm({
                 className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   selected
                     ? `border-transparent ${cls.chip} ${locked ? "opacity-90 cursor-default" : ""}`
-                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+                    : "border-slate-200 dark:border-darkline bg-white dark:bg-darkpanel text-slate-600 dark:text-slate-400 hover:border-slate-300"
                 }`}
               >
                 <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${cls.dot}`}>
@@ -888,7 +888,7 @@ function TaskForm({
 /* ─── Shared styles ───────────────────────────────────────────── */
 
 const inputCls =
-  "mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/10";
+  "mt-1 w-full rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-darkbg focus:ring-2 focus:ring-brand/10";
 const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 /* ─── Icons ───────────────────────────────────────────────────── */

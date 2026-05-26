@@ -43,6 +43,10 @@ export interface ThemePalette {
   brand900: string;
   sidebarGradientLight: string;
   sidebarGradient: string;
+  /** Dark mode surface colors — derived from sidebarHex, injected as --color-darkbg/darkpanel/darkline */
+  darkbg: string;
+  darkpanel: string;
+  darkline: string;
 }
 
 const DEFAULT_HEX = "#1a4f7e";
@@ -77,6 +81,9 @@ export function buildPalette(primaryColor: string | null): ThemePalette {
   const sidebarL1 = Math.min(sl + 4, 18);
   const sidebarL2 = Math.max(sl - 2, 0);
 
+  // Dark mode surface colors derived from sidebar hue — desaturated slightly for content areas
+  const sDarkSat = ss * 0.65;
+
   return {
     brand:    hsl(h, s, 44),
     brand50:  hsl(h, Math.min(s * 0.25, 100), 97),
@@ -91,6 +98,9 @@ export function buildPalette(primaryColor: string | null): ThemePalette {
     brand900: hsl(h, Math.min(s * 0.8, 100),  16),
     sidebarGradientLight: `linear-gradient(180deg, ${hsl(sh, ss, Math.min(sl + 28, 42))} 0%, ${hsl(sh, ss, Math.min(sl + 18, 30))} 100%)`,
     sidebarGradient: `linear-gradient(160deg, ${hsl(sh, ss, sidebarL1)} 0%, ${hsl(sh, ss, sidebarL2)} 100%)`,
+    darkbg:    hsl(sh, sDarkSat,  8),
+    darkpanel: hsl(sh, sDarkSat, 13),
+    darkline:  hsl(sh, sDarkSat, 19),
   };
 }
 

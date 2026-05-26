@@ -133,9 +133,9 @@ export function ProcessesList({
   }, [processes, searchNumber, searchClient]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg shadow-sm">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-5">
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-darkline px-6 py-5">
         <div>
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Processos</h2>
           <p className="mt-0.5 text-sm text-slate-400 dark:text-slate-500">
@@ -159,7 +159,7 @@ export function ProcessesList({
       </div>
 
       {/* Search bar */}
-      <div className="border-b border-slate-100 dark:border-slate-800 px-5 py-3">
+      <div className="border-b border-slate-100 dark:border-darkline px-5 py-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -168,7 +168,7 @@ export function ProcessesList({
               value={searchNumber}
               onChange={(e) => setSearchNumber(e.target.value)}
               placeholder="Número do processo…"
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-2 pl-9 pr-4 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/20"
+              className="w-full rounded-lg border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel py-2 pl-9 pr-4 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-darkbg focus:ring-2 focus:ring-brand/20"
             />
           </div>
           <div className="relative flex-1">
@@ -178,7 +178,7 @@ export function ProcessesList({
               value={searchClient}
               onChange={(e) => setSearchClient(e.target.value)}
               placeholder="Nome do cliente…"
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-2 pl-9 pr-4 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/20"
+              className="w-full rounded-lg border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel py-2 pl-9 pr-4 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-darkbg focus:ring-2 focus:ring-brand/20"
             />
           </div>
         </div>
@@ -197,7 +197,7 @@ export function ProcessesList({
                 tabIndex={0}
                 onClick={() => router.push(`/dashboard/processos/${p.id}`)}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); router.push(`/dashboard/processos/${p.id}`); } }}
-                className="flex cursor-pointer flex-col gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm transition-shadow hover:shadow-md"
+                className="flex cursor-pointer flex-col gap-3 rounded-xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg p-4 shadow-sm transition-shadow hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -251,7 +251,7 @@ export function ProcessesList({
                   )}
                 </div>
 
-                <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2.5">
+                <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 dark:border-darkline pt-2.5">
                   <div className="flex min-w-0 flex-col gap-0.5 text-xs text-slate-400 dark:text-slate-500">
                     <span className="flex items-center gap-1">
                       <StepsIcon />
@@ -285,7 +285,7 @@ export function ProcessesList({
       <div className="hidden overflow-x-auto lg:block">
         <table className="min-w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-100 dark:border-slate-800">
+            <tr className="border-b border-slate-100 dark:border-darkline">
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Número</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Título</th>
               <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Cliente</th>
@@ -307,7 +307,7 @@ export function ProcessesList({
               <tr
                 key={p.id}
                 onClick={() => router.push(`/dashboard/processos/${p.id}`)}
-                className="group cursor-pointer border-b border-slate-50 dark:border-slate-800 transition-colors last:border-0 hover:bg-slate-50/70 dark:hover:bg-slate-800/50"
+                className="group cursor-pointer border-b border-slate-50 dark:border-darkline transition-colors last:border-0 hover:bg-slate-50/70 dark:hover:bg-darkpanel/50"
               >
                 <td className="px-6 py-3.5 text-slate-500 dark:text-slate-400">
                   {p.number ? <span className="font-mono text-xs">{p.number}</span> : <span className="text-slate-300 dark:text-slate-600">—</span>}
@@ -451,15 +451,15 @@ function ComboboxPicker({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`w-full flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-left outline-none transition hover:bg-white dark:hover:bg-slate-700 focus:border-brand focus:ring-2 focus:ring-brand/10 ${selectedId ? "text-slate-900 dark:text-slate-100" : "text-slate-400"}`}
+        className={`w-full flex items-center justify-between rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-3 py-2.5 text-sm text-left outline-none transition hover:bg-white dark:hover:bg-darkline focus:border-brand focus:ring-2 focus:ring-brand/10 ${selectedId ? "text-slate-900 dark:text-slate-100" : "text-slate-400"}`}
       >
         <span className="truncate">{selectedId ? selectedName : placeholder}</span>
         <svg className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
       </button>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg">
-          <div className="relative border-b border-slate-100 dark:border-slate-700">
+        <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkpanel shadow-lg">
+          <div className="relative border-b border-slate-100 dark:border-darkline">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               autoFocus
@@ -470,11 +470,11 @@ function ComboboxPicker({
               className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none"
             />
           </div>
-          <div className="max-h-48 overflow-y-auto divide-y divide-slate-50 dark:divide-slate-700">
+          <div className="max-h-48 overflow-y-auto divide-y divide-slate-50 dark:divide-darkline">
             <button
               type="button"
               onClick={() => handleSelect(null)}
-              className={`w-full px-3 py-2 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-slate-700 ${!selectedId ? "font-semibold text-brand" : "text-slate-400"}`}
+              className={`w-full px-3 py-2 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-darkline ${!selectedId ? "font-semibold text-brand" : "text-slate-400"}`}
             >
               {emptyLabel}
             </button>
@@ -486,7 +486,7 @@ function ComboboxPicker({
                   type="button"
                   key={o.id}
                   onClick={() => handleSelect(o)}
-                  className={`w-full px-3 py-2 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-slate-700 ${selectedId === o.id ? "font-semibold text-brand" : "text-slate-800 dark:text-slate-200"}`}
+                  className={`w-full px-3 py-2 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-darkline ${selectedId === o.id ? "font-semibold text-brand" : "text-slate-800 dark:text-slate-200"}`}
                 >
                   {o.name}
                 </button>
@@ -562,13 +562,13 @@ export function PartiesPicker({
   );
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 space-y-2">
+    <div className="rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel p-3 space-y-2">
       <div className="flex items-center gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
         <button
           type="button"
           onClick={add}
-          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-brand/20 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-brand transition hover:bg-brand-50 dark:hover:bg-brand/10"
+          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-brand/20 bg-white dark:bg-darkbg px-2.5 py-1 text-[11px] font-semibold text-brand transition hover:bg-brand-50 dark:hover:bg-brand/10"
         >
           <PlusIcon /> Adicionar
         </button>
@@ -579,20 +579,20 @@ export function PartiesPicker({
       ) : (
         <div className="space-y-2">
           {rows.map((row) => (
-            <div key={row.key} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 space-y-2">
+            <div key={row.key} className="rounded-lg border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg p-2.5 space-y-2">
               <div className="flex items-center gap-2">
-                <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-[11px] font-semibold">
+                <div className="flex rounded-lg border border-slate-200 dark:border-darkline overflow-hidden text-[11px] font-semibold">
                   <button
                     type="button"
                     onClick={() => update(row.key, { mode: "CLIENT", name: "", document: "", selectedClientId: "" })}
-                    className={`px-2.5 py-1 transition ${row.mode === "CLIENT" ? "bg-brand text-white" : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"}`}
+                    className={`px-2.5 py-1 transition ${row.mode === "CLIENT" ? "bg-brand text-white" : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-darkpanel"}`}
                   >
                     Cliente
                   </button>
                   <button
                     type="button"
                     onClick={() => update(row.key, { mode: "MANUAL" })}
-                    className={`px-2.5 py-1 transition ${row.mode === "MANUAL" ? "bg-brand text-white" : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"}`}
+                    className={`px-2.5 py-1 transition ${row.mode === "MANUAL" ? "bg-brand text-white" : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-darkpanel"}`}
                   >
                     Manual
                   </button>
@@ -711,7 +711,7 @@ function AssigneePicker({
         tabIndex={0}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => e.key === "Enter" && setOpen((o) => !o)}
-        className="min-h-[42px] flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 cursor-pointer transition hover:bg-white dark:hover:bg-slate-700"
+        className="min-h-[42px] flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-2.5 py-2 cursor-pointer transition hover:bg-white dark:hover:bg-darkline"
       >
         {selectedIds.length === 0 ? (
           <span className="px-1 text-sm text-slate-400">Selecionar responsáveis…</span>
@@ -738,8 +738,8 @@ function AssigneePicker({
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg">
-          <div className="relative border-b border-slate-100 dark:border-slate-700">
+        <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkpanel shadow-lg">
+          <div className="relative border-b border-slate-100 dark:border-darkline">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               autoFocus
@@ -750,7 +750,7 @@ function AssigneePicker({
               className="w-full bg-transparent py-2 pl-9 pr-3 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none"
             />
           </div>
-          <div className="max-h-48 overflow-y-auto divide-y divide-slate-50 dark:divide-slate-700">
+          <div className="max-h-48 overflow-y-auto divide-y divide-slate-50 dark:divide-darkline">
             {visible.length === 0 ? (
               <p className="px-3 py-2 text-xs text-slate-400 dark:text-slate-500">
                 {unselected.length === 0 ? "Todos os responsáveis foram selecionados" : "Nenhum resultado"}
@@ -761,7 +761,7 @@ function AssigneePicker({
                   type="button"
                   key={l.id}
                   onClick={() => add(l.id)}
-                  className="w-full px-3 py-2 text-left text-sm text-slate-800 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-slate-700"
+                  className="w-full px-3 py-2 text-left text-sm text-slate-800 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-darkline"
                 >
                   {l.name}
                 </button>
@@ -804,7 +804,7 @@ function WizardStepIndicator({ current }: { current: number }) {
             <div className="flex flex-col items-center gap-1">
               <div
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors
-                  ${done ? "bg-brand text-white" : active ? "border-2 border-brand bg-white dark:bg-slate-900 text-brand" : "border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-400"}`}
+                  ${done ? "bg-brand text-white" : active ? "border-2 border-brand bg-white dark:bg-darkbg text-brand" : "border-2 border-slate-200 dark:border-darkline bg-white dark:bg-darkbg text-slate-400"}`}
               >
                 {done ? (
                   <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
@@ -1090,7 +1090,7 @@ function ProcessForm({
             type="button"
             onClick={() => setStep((s) => s - 1)}
             disabled={submitting}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-darkline px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-darkpanel disabled:opacity-50"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
             Voltar
@@ -1148,7 +1148,7 @@ function EmptyState({ canEdit, empty }: { canEdit: boolean; empty: boolean }) {
 }
 
 /* ── Shared styles ── */
-const inputCls = "mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/10";
+const inputCls = "mt-1 w-full rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-darkbg focus:ring-2 focus:ring-brand/10";
 const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 /* ── Icons ── */

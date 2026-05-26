@@ -63,9 +63,9 @@ export function ClientsCrud({
   }, [clients, search]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg shadow-sm">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-5">
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-darkline px-6 py-5">
         <div>
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Clientes</h2>
           <p className="mt-0.5 text-sm text-slate-400 dark:text-slate-500">
@@ -84,7 +84,7 @@ export function ClientsCrud({
       </div>
 
       {/* ── Search ── */}
-      <div className="border-b border-slate-100 dark:border-slate-800 px-5 py-3">
+      <div className="border-b border-slate-100 dark:border-darkline px-5 py-3">
         <div className="relative">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -92,7 +92,7 @@ export function ClientsCrud({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nome ou CPF/CNPJ…"
-            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-2 pl-9 pr-4 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/20"
+            className="w-full rounded-lg border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel py-2 pl-9 pr-4 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-darkbg focus:ring-2 focus:ring-brand/20"
           />
         </div>
       </div>
@@ -117,7 +117,7 @@ export function ClientsCrud({
             {filtered.map((c) => {
               const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
-                <div key={c.id} className="group relative flex flex-col rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm transition hover:shadow-md hover:border-brand/30">
+                <div key={c.id} className="group relative flex flex-col rounded-2xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg shadow-sm transition hover:shadow-md hover:border-brand/30">
                   <Link href={`/dashboard/clientes/${c.id}`} className="flex flex-1 flex-col p-5 gap-4">
                     <div className="flex items-center gap-3">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand">
@@ -149,7 +149,7 @@ export function ClientsCrud({
                       )}
                     </div>
                   </Link>
-                  <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800 px-5 py-3">
+                  <div className="flex items-center justify-between border-t border-slate-100 dark:border-darkline px-5 py-3">
                     <span className="text-xs text-slate-400 dark:text-slate-500">@{c.username}</span>
                     <button
                       type="button"
@@ -168,7 +168,7 @@ export function ClientsCrud({
           {/* ── Desktop: table list ── */}
           <div className="hidden sm:block">
             <table className="w-full text-sm">
-              <thead className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+              <thead className="border-b border-slate-100 dark:border-darkline bg-slate-50 dark:bg-darkpanel">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cliente</th>
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">E-mail</th>
@@ -179,11 +179,11 @@ export function ClientsCrud({
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100 dark:divide-darkline">
                 {filtered.map((c) => {
                   const initials = c.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
                   return (
-                    <tr key={c.id} className="group transition hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <tr key={c.id} className="group transition hover:bg-slate-50 dark:hover:bg-darkpanel/50">
                       <td className="px-6 py-3">
                         <Link href={`/dashboard/clientes/${c.id}`} className="flex items-center gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand">
@@ -263,7 +263,7 @@ function FormTabs({ active, onChange }: { active: TabId; onChange: (t: TabId) =>
     { id: "acesso", label: "Dados de acesso", icon: <KeyTabIcon /> },
   ];
   return (
-    <div className="mb-5 flex gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-1">
+    <div className="mb-5 flex gap-1 rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel p-1">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -271,7 +271,7 @@ function FormTabs({ active, onChange }: { active: TabId; onChange: (t: TabId) =>
           onClick={() => onChange(t.id)}
           className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-all ${
             active === t.id
-              ? "bg-white dark:bg-slate-700 text-brand shadow-sm ring-1 ring-slate-200 dark:ring-slate-600"
+              ? "bg-white dark:bg-darkline text-brand shadow-sm ring-1 ring-slate-200 dark:ring-darkline"
               : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
           }`}
         >
@@ -326,7 +326,7 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
           <button
             type="button"
             onClick={() => setTab("acesso")}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
+            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-darkline"
           >
             Próximo
             <ChevronRightIcon />
@@ -345,7 +345,7 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
           <button
             type="button"
             onClick={() => setTab("pessoal")}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-darkline"
           >
             <ChevronLeftIcon />
             Voltar
@@ -400,7 +400,7 @@ export function ClientEditForm({ client, companies, canSelectCompany, onSubmitte
           <button
             type="button"
             onClick={() => setTab("acesso")}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
+            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-darkline"
           >
             Próximo
             <ChevronRightIcon />
@@ -426,7 +426,7 @@ export function ClientEditForm({ client, companies, canSelectCompany, onSubmitte
           <button
             type="button"
             onClick={() => setTab("pessoal")}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-darkline"
           >
             <ChevronLeftIcon />
             Voltar
@@ -440,7 +440,7 @@ export function ClientEditForm({ client, companies, canSelectCompany, onSubmitte
 
 /* ── Shared UI ── */
 
-const inputCls = "mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-brand/10";
+const inputCls = "mt-1 w-full rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-darkbg focus:ring-2 focus:ring-brand/10";
 const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 function Field({ label, name, type = "text", required, minLength, defaultValue, placeholder }: { label: string; name: string; type?: string; required?: boolean; minLength?: number; defaultValue?: string; placeholder?: string }) {
