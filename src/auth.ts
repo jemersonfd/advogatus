@@ -8,7 +8,9 @@ const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 dias
 
 // Fixa a URL base do NextAuth para a porta 5000, evitando que o proxy do
 // Replit (/__mockup/) seja detectado automaticamente via x-forwarded-prefix.
-if (!process.env.AUTH_URL && process.env.REPLIT_DEV_DOMAIN) {
+// Em produção não aplicamos essa fixação — o NextAuth usa o host da requisição
+// (trustHost: true) e o domínio .replit.app é resolvido corretamente.
+if (!process.env.AUTH_URL && process.env.REPLIT_DEV_DOMAIN && process.env.NODE_ENV !== "production") {
   process.env.AUTH_URL = `https://${process.env.REPLIT_DEV_DOMAIN}:5000`;
 }
 
