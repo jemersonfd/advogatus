@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import { redirect } from "next/navigation";
 import { ClientProcessView, type ClientProcessItem } from "@/components/processos/client-process-view";
+import { ClientPortalSectionHeader } from "@/components/client-portal/section-header";
 
 export default async function MeuProcessoPage() {
   const session = await requireSession();
@@ -63,10 +64,7 @@ export default async function MeuProcessoPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-slate-900">Meu Processo</h1>
-        <p className="mt-1 text-sm text-slate-500">Acompanhe o andamento dos seus processos jurídicos.</p>
-      </div>
+      <ClientPortalSectionHeader title="Meus Processos" />
       <ClientProcessView processes={processes} />
     </div>
   );
