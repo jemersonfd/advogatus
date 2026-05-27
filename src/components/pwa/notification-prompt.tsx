@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 async function getVapidPublicKey(): Promise<string | null> {
   try {
@@ -48,15 +49,17 @@ async function subscribeDevice(vapidKey: string): Promise<boolean> {
 }
 
 export function NotificationPrompt() {
+  const pathname = usePathname();
   const [show, setShow] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
+    if (!pathname.startsWith("/dashboard")) return;
     if (!("Notification" in window) || !("serviceWorker" in navigator)) return;
     if (Notification.permission !== "default") return;
     if (sessionStorage.getItem("notif-prompt-dismissed")) return;
     setShow(true);
-  }, []);
+  }, [pathname]);
 
   if (!show || dismissed) return null;
 
