@@ -137,18 +137,20 @@ export function ClientDetailShell({
               {client.email && <PrimaryFact label="E-mail" value={client.email} />}
               {client.phone && <PrimaryFact label="Telefone" value={client.phone} />}
               {client.cpfCnpj && <PrimaryFact label="CPF / CNPJ" value={client.cpfCnpj} />}
-              {client.companyName && <PrimaryFact label="Escritório" value={client.companyName} />}
+              {canSelectCompany && client.companyName && <PrimaryFact label="Escritório" value={client.companyName} />}
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setEditOpen(true)}
-            className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-800 sm:w-auto dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
-          >
-            <EditIcon />
-            Editar dados
-          </button>
+          {canSelectCompany && (
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-800 sm:w-auto dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+            >
+              <EditIcon />
+              Editar dados
+            </button>
+          )}
         </div>
       </div>
 
