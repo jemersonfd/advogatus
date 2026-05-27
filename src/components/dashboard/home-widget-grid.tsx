@@ -12,9 +12,6 @@ export type WidgetId =
   | "processos"
   | "prazos"
   | "clientes"
-  | "documentos"
-  | "contatos"
-  | "usuarios"
   | "salas"
   | "empresas"
   | "novo-processo"
@@ -86,30 +83,6 @@ const ALL_WIDGETS: WidgetDef[] = [
     live: true,
   },
   {
-    id: "documentos",
-    label: "Documentos",
-    description: "Arquivos e contratos",
-    href: "/dashboard/documentos",
-    icon: DocumentIcon,
-    roles: ["ADMIN", "MANAGER", "USER"],
-  },
-  {
-    id: "contatos",
-    label: "Contatos",
-    description: "Agenda de contatos",
-    href: "/dashboard/contatos",
-    icon: ContactsIcon,
-    roles: ["ADMIN", "MANAGER", "USER"],
-  },
-  {
-    id: "usuarios",
-    label: "Usuários",
-    description: "Gerenciar equipe",
-    href: "/dashboard/usuarios",
-    icon: UsersIcon,
-    roles: ["ADMIN", "MANAGER"],
-  },
-  {
     id: "salas",
     label: "Salas",
     description: "Reserva de salas",
@@ -176,9 +149,9 @@ const ALL_WIDGETS: WidgetDef[] = [
 ];
 
 const DEFAULTS_BY_ROLE: Record<string, WidgetId[]> = {
-  ADMIN: ["agenda", "tarefas", "processos", "prazos", "clientes", "documentos", "contatos", "empresas"],
-  MANAGER: ["agenda", "tarefas", "processos", "prazos", "clientes", "documentos", "contatos", "usuarios"],
-  USER: ["agenda", "tarefas", "processos", "prazos", "clientes", "documentos", "contatos", "salas"],
+  ADMIN: ["agenda", "tarefas", "processos", "prazos", "clientes", "empresas"],
+  MANAGER: ["agenda", "tarefas", "processos", "prazos", "clientes"],
+  USER: ["agenda", "tarefas", "processos", "prazos", "clientes", "salas"],
 };
 
 function storageKey(userId: string) {
