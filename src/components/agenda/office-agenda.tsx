@@ -134,9 +134,15 @@ export function OfficeAgenda({
     const allDays = view === "month" ? monthDays : view === "day" ? [dayRef] : weekDays;
     for (const day of allDays) map.set(keyDay(day), []);
     for (const e of filteredEvents) {
-      const d = new Date(e.startAt);
-      const key = keyDay(d);
-      if (map.has(key)) map.get(key)!.push(e);
+      const startDay = dayBRTStart(new Date(e.startAt));
+      const endMs = new Date(e.endAt).getTime();
+      let cursor = startDay;
+      while (cursor < endMs) {
+        const d = new Date(cursor);
+        const key = keyDay(d);
+        if (map.has(key)) map.get(key)!.push(e);
+        cursor += 86_400_000;
+      }
     }
     for (const [, list] of map) {
       list.sort((a, b) => +new Date(a.startAt) - +new Date(b.startAt));
