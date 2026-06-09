@@ -13,6 +13,8 @@ model Company {
   cnpj         String
   /// Slug único para a página de login própria: base_url/slug (somente letras minúsculas, números e hífens)
   slug         String?         @unique
+  /// Domínio personalizado do portal do cliente (ex.: "portal.almeidaadvs.com.br"). Roteado automaticamente para /slug.
+  customDomain String?         @unique
   /// Token público para compartilhar o quadro kanban sem login
   shareToken   String?         @unique
   /// Cor primária da marca em hex (ex.: "#7c3aed"). Null = padrão azul-marinho.
