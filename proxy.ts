@@ -11,7 +11,7 @@ async function getSlugForDomain(domain: string): Promise<string | null> {
   if (hit && hit.exp > now) return hit.slug;
 
   try {
-    const { default: prisma } = await import("@/lib/prisma");
+    const { prisma } = await import("@/lib/prisma");
     const company = await prisma.company.findFirst({
       where: { customDomain: domain },
       select: { slug: true },
