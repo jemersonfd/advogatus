@@ -1,0 +1,1 @@
+- [Next.js redirect() in try/catch](nextjs-redirect-trycatch.md) — redirect()/notFound() throw NEXT_REDIRECT; a catch-all try/catch silently swallows them and cancels navigation.

@@ -14,6 +14,7 @@ export default async function RootPage() {
       .split(":")[0]
       .toLowerCase();
 
+  let slug: string | null = null;
   if (host) {
     try {
       const company = await Promise.race([
@@ -23,12 +24,14 @@ export default async function RootPage() {
         }),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
       ]);
-      if (company?.slug) {
-        redirect(`/${company.slug}`);
-      }
+      slug = company?.slug ?? null;
     } catch {
       // se o banco falhar, renderiza a landing normalmente
     }
+  }
+
+  if (slug) {
+    redirect(`/${slug}`);
   }
 
   return <LandingPage />;
