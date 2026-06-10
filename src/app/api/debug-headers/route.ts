@@ -15,9 +15,9 @@ export async function GET(request: NextRequest) {
     "";
   const host = rawHost.split(",")[0].trim().split(":")[0].toLowerCase();
 
-  let dbResult: { slug: string } | null = null;
+  let dbResult: { slug: string | null } | null = null;
   let dbError: string | null = null;
-  let allDomains: { slug: string; customDomain: string | null }[] = [];
+  let allDomains: { slug: string | null; customDomain: string | null }[] = [];
 
   try {
     dbResult = await prisma.company.findFirst({
