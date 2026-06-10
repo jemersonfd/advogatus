@@ -25,7 +25,11 @@ async function getSlugForDomain(domain: string): Promise<string | null> {
 }
 
 export async function proxy(request: NextRequest) {
-  const host = (request.headers.get("host") ?? "").split(":")[0].toLowerCase();
+  const rawHost =
+    request.headers.get("x-forwarded-host") ??
+    request.headers.get("host") ??
+    "";
+  const host = rawHost.split(":")[0].toLowerCase();
   const slug = await getSlugForDomain(host);
 
   if (slug) {
