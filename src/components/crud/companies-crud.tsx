@@ -6,7 +6,7 @@ import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { cities, states } from "estados-cidades";
 import { useMemo, useState } from "react";
 
-type Company = { id: string; name: string; cnpj: string; state: string; city: string; slug: string | null };
+type Company = { id: string; name: string; cnpj: string; state: string; city: string; slug: string | null; customDomain: string | null };
 
 export function CompaniesCrud({ companies }: { companies: Company[] }) {
   const [openCreate, setOpenCreate] = useState(false);
@@ -118,6 +118,7 @@ function CompanyForm({ action, submitLabel, initial, onSubmitted }: { action: (f
   const [stateValue, setStateValue] = useState(initial?.state ?? "");
   const [cnpjValue, setCnpjValue] = useState(formatCnpj(initial?.cnpj ?? ""));
   const [slugValue, setSlugValue] = useState(initial?.slug ?? "");
+  const [customDomainValue, setCustomDomainValue] = useState(initial?.customDomain ?? "");
   const [formError, setFormError] = useState<string | null>(null);
   const cityOptions = useMemo(() => (stateValue ? cities(stateValue) : []), [stateValue]);
 
@@ -172,6 +173,19 @@ function CompanyForm({ action, submitLabel, initial, onSubmitted }: { action: (f
           />
         </div>
         <p className="mt-1 text-xs text-slate-400">Somente letras minúsculas, números e hífens. Mínimo 3 caracteres.</p>
+      </div>
+
+      {/* Custom domain */}
+      <div className="sm:col-span-2">
+        <label className={labelCls}>Domínio personalizado (opcional)</label>
+        <input
+          name="customDomain"
+          value={customDomainValue}
+          onChange={(e) => setCustomDomainValue(e.target.value.toLowerCase().trim())}
+          placeholder="portal.escritorio.com.br"
+          className={inputCls}
+        />
+        <p className="mt-1 text-xs text-slate-400">Domínio próprio do escritório que redireciona automaticamente para o portal.</p>
       </div>
 
       {formError && (

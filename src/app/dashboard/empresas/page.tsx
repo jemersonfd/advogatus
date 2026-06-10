@@ -6,7 +6,7 @@ export default async function EmpresasPage() {
   await requireAdmin();
   const companies = await prisma.company.findMany({
     orderBy: { name: "asc" },
-    select: { id: true, name: true, cnpj: true, state: true, city: true, slug: true },
+    select: { id: true, name: true, cnpj: true, state: true, city: true, slug: true, customDomain: true },
   });
 
   return (

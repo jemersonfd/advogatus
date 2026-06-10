@@ -16,6 +16,12 @@ function parseSlug(raw: unknown): string | null {
   return s;
 }
 
+function parseCustomDomain(raw: unknown): string | null {
+  const s = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (!s) return null;
+  return s;
+}
+
 function validateSlug(slug: string): string {
   if (slug.length < 3) throw new Error("Slug deve ter ao menos 3 caracteres");
   if (slug.length > 50) throw new Error("Slug deve ter no máximo 50 caracteres");
@@ -45,8 +51,9 @@ export async function createCompany(formData: FormData) {
 
   const slugRaw = parseSlug(formData.get("slug"));
   const slug = slugRaw ? validateSlug(slugRaw) : null;
+  const customDomain = parseCustomDomain(formData.get("customDomain"));
 
-  await prisma.company.create({ data: { ...parsed.data, slug } });
+  await prisma.company.create({ data: { ...parsed.data, slug, customDomain } });
   revalidatePath("/dashboard/empresas");
 }
 
@@ -67,8 +74,9 @@ export async function updateCompany(formData: FormData) {
 
   const slugRaw = parseSlug(formData.get("slug"));
   const slug = slugRaw ? validateSlug(slugRaw) : null;
+  const customDomain = parseCustomDomain(formData.get("customDomain"));
 
-  await prisma.company.update({ where: { id }, data: { ...parsed.data, slug } });
+  await prisma.company.update({ where: { id }, data: { ...parsed.data, slug, customDomain } });
   revalidatePath("/dashboard/empresas");
 }
 
