@@ -27,6 +27,11 @@ const nextConfig: NextConfig = {
         source: "/__mockup/:path*",
         destination: "http://localhost:23636/__mockup/:path*",
       },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "portal.almeidaadvs.com.br" }],
+        destination: "/almeida/:path*",
+      },
     ];
   },
 };
