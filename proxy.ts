@@ -1,22 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export const runtime = "nodejs";
-
 const cache = new Map<string, { slug: string | null; exp: number }>();
 const TTL_MS = 5 * 60 * 1000;
 
-async function getSlugForDomain(domain: string): Promise<string | null> {
+async function getSlugForDomain(
+  domain: string,
+  internalPort: string
+): Promise<string | null> {
   const now = Date.now();
   const hit = cache.get(domain);
   if (hit && hit.exp > now) return hit.slug;
 
   try {
-    const { prisma } = await import("@/lib/prisma");
-    const company = await prisma.company.findFirst({
-      where: { customDomain: domain },
-      select: { slug: true },
-    });
-    const slug = company?.slug ?? null;
+    const res = await fetch(
+      `http://localhost:${internalPort}/api/internal/domain-lookup?domain=${encodeURIComponent(domain)}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) {
+      cache.set(domain, { slug: null, exp: now + TTL_MS });
+      return null;
+    }
+    const data = (await res.json()) as { slug: string | null };
+    const slug = data.slug ?? null;
     cache.set(domain, { slug, exp: now + TTL_MS });
     return slug;
   } catch {
@@ -27,9 +32,14 @@ async function getSlugForDomain(domain: string): Promise<string | null> {
 export async function proxy(request: NextRequest) {
   const fwdHost = request.headers.get("x-forwarded-host") ?? "";
   const directHost = request.headers.get("host") ?? "";
-  const host = (fwdHost || directHost).split(":")[0].split(",")[0].trim().toLowerCase();
+  const host = (fwdHost || directHost)
+    .split(",")[0]
+    .trim()
+    .split(":")[0]
+    .toLowerCase();
 
-  const slug = await getSlugForDomain(host);
+  const internalPort = process.env.PORT ?? "5000";
+  const slug = await getSlugForDomain(host, internalPort);
 
   if (slug) {
     const { pathname } = request.nextUrl;
