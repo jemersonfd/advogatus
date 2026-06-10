@@ -17,19 +17,23 @@ async function getSlugForDomain(domain: string): Promise<string | null> {
       select: { slug: true },
     });
     const slug = company?.slug ?? null;
+    console.log(`[proxy] domain="${domain}" -> slug="${slug}"`);
     cache.set(domain, { slug, exp: now + TTL_MS });
     return slug;
-  } catch {
+  } catch (err) {
+    console.error(`[proxy] error looking up domain="${domain}":`, err);
     return null;
   }
 }
 
 export async function proxy(request: NextRequest) {
-  const rawHost =
-    request.headers.get("x-forwarded-host") ??
-    request.headers.get("host") ??
-    "";
+  const fwdHost = request.headers.get("x-forwarded-host") ?? "";
+  const directHost = request.headers.get("host") ?? "";
+  const rawHost = fwdHost || directHost;
   const host = rawHost.split(":")[0].toLowerCase();
+
+  console.log(`[proxy] fwd="${fwdHost}" direct="${directHost}" resolved="${host}" path="${request.nextUrl.pathname}"`);
+
   const slug = await getSlugForDomain(host);
 
   if (slug) {
@@ -37,6 +41,7 @@ export async function proxy(request: NextRequest) {
     if (!pathname.startsWith(`/${slug}`)) {
       const url = request.nextUrl.clone();
       url.pathname = `/${slug}${pathname === "/" ? "" : pathname}`;
+      console.log(`[proxy] rewriting to ${url.pathname}`);
       return NextResponse.rewrite(url);
     }
   }
