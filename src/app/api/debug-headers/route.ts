@@ -1,20 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const headers: Record<string, string> = {};
+  const allHeaders: Record<string, string> = {};
   request.headers.forEach((value, key) => {
-    headers[key] = value;
+    allHeaders[key] = value;
   });
+
+  const rawHost =
+    request.headers.get("x-forwarded-host") ??
+    request.headers.get("host") ??
+    "";
+  const host = rawHost.split(",")[0].trim().split(":")[0].toLowerCase();
+
+  let dbResult: { slug: string } | null = null;
+  let dbError: string | null = null;
+  let allDomains: { slug: string; customDomain: string | null }[] = [];
+
+  try {
+    dbResult = await prisma.company.findFirst({
+      where: { customDomain: host },
+      select: { slug: true },
+    });
+    allDomains = await prisma.company.findMany({
+      select: { slug: true, customDomain: true },
+    });
+  } catch (e) {
+    dbError = String(e);
+  }
+
   return NextResponse.json({
+    parsedHost: host,
+    rawHost,
+    dbResult,
+    dbError,
+    allDomains,
     url: request.url,
-    nextUrl: {
-      host: request.nextUrl.host,
-      hostname: request.nextUrl.hostname,
-      protocol: request.nextUrl.protocol,
-      pathname: request.nextUrl.pathname,
-    },
-    headers,
+    headers: allHeaders,
   });
 }
