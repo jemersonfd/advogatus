@@ -16,10 +16,13 @@ export default async function RootPage() {
 
   if (host) {
     try {
-      const company = await prisma.company.findFirst({
-        where: { customDomain: host },
-        select: { slug: true },
-      });
+      const company = await Promise.race([
+        prisma.company.findFirst({
+          where: { customDomain: host },
+          select: { slug: true },
+        }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
+      ]);
       if (company?.slug) {
         redirect(`/${company.slug}`);
       }
