@@ -44,6 +44,7 @@ export default async function MeuProcessoPage() {
     legalArea: p.legalArea,
     tribunal: p.tribunal,
     vara: p.vara,
+    lastDatajudSyncAt: p.lastDatajudSyncAt ? p.lastDatajudSyncAt.toISOString() : null,
     steps: p.steps.map((s) => ({
       id: s.id,
       title: s.title,
@@ -51,6 +52,7 @@ export default async function MeuProcessoPage() {
       occurredAt: s.occurredAt.toISOString(),
       visibleToClient: s.visibleToClient,
       sortOrder: s.sortOrder,
+      source: s.source,
       documents: s.documents.map((d) => ({
         id: d.id,
         name: d.name,
@@ -63,7 +65,7 @@ export default async function MeuProcessoPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-4xl">
       <ClientPortalSectionHeader title="Meus Processos" />
       <ClientProcessView processes={processes} />
     </div>
