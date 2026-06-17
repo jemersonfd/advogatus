@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireManagerOrAdmin, requireSession } from "@/lib/auth-helpers";
+import { requireManagerOrAdmin } from "@/lib/auth-helpers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ROLES } from "@/lib/roles";

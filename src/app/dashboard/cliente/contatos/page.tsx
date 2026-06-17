@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
-import { ClientContactsCrud } from "@/components/client-portal/contacts-crud";
+import { ContactsView } from "@/components/client-portal/contacts-view";
 import { ClientPortalSectionHeader } from "@/components/client-portal/section-header";
 
 export default async function MyContatosPage() {
@@ -20,7 +20,7 @@ export default async function MyContatosPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <ClientPortalSectionHeader title="Contatos" />
-      <ClientContactsCrud
+      <ContactsView
         contacts={contacts.map((c) => ({
           id: c.id,
           name: c.name,
