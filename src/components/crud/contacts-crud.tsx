@@ -5,6 +5,14 @@ import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { useMemo, useState } from "react";
 
+function maskPhone(value: string): string {
+  const d = value.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : "";
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
 type Company = { id: string; name: string };
 type ContactItem = {
   id: string;
@@ -201,6 +209,8 @@ function ContactForm({
   clientId?: string;
   onSubmitted: () => void;
 }) {
+  const [phone, setPhone] = useState(() => maskPhone(contact?.phone ?? ""));
+
   const defaultCompanyId =
     !canSelectCompany && companies.length === 1 ? companies[0].id : (contact?.companyId ?? "");
 
@@ -223,7 +233,16 @@ function ContactForm({
 
       <div>
         <label className={labelCls}>Telefone *</label>
-        <input name="phone" required type="tel" defaultValue={contact?.phone ?? ""} className={inputCls} placeholder="(11) 99999-9999" />
+        <input
+          name="phone"
+          required
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(maskPhone(e.target.value))}
+          className={inputCls}
+          placeholder="(11) 99999-9999"
+          inputMode="numeric"
+        />
       </div>
 
       <div>

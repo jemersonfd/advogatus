@@ -9,6 +9,14 @@ import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { useState } from "react";
 
+function maskPhone(value: string): string {
+  const d = value.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : "";
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
 type ContactItem = {
   id: string;
   name: string;
@@ -154,6 +162,8 @@ function ContactForm({
   contact?: ContactItem;
   onSubmitted: () => void;
 }) {
+  const [phone, setPhone] = useState(() => maskPhone(contact?.phone ?? ""));
+
   const action = contact
     ? async (fd: FormData) => {
         await updateClientContactSelf(fd);
@@ -185,9 +195,11 @@ function ContactForm({
           name="phone"
           required
           type="tel"
-          defaultValue={contact?.phone ?? ""}
+          value={phone}
+          onChange={(e) => setPhone(maskPhone(e.target.value))}
           className={inputCls}
           placeholder="(11) 99999-9999"
+          inputMode="numeric"
         />
       </div>
 
