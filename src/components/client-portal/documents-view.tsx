@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { saveClientDocumentSelf } from "@/app/actions/documents";
 
 type Doc = {
   id: string;
@@ -8,6 +9,7 @@ type Doc = {
   mimeType: string;
   size: number;
   createdAt: Date;
+  uploadedById: string | null;
   uploadedBy: { name: string } | null;
 };
 
@@ -48,12 +50,66 @@ function mimeLabel(mimeType: string): string {
   return ext.toUpperCase().slice(0, 8);
 }
 
-/**
- * Lista de documentos em modo somente-leitura para o portal do cliente.
- * Permite apenas baixar — não há upload, renomeação nem exclusão.
- */
-export function DocumentsView({ docs }: { docs: Doc[] }) {
+export function DocumentsView({
+  docs: initialDocs,
+  clientUserId,
+}: {
+  docs: Doc[];
+  clientUserId: string;
+}) {
+  const [docs, setDocs] = useState<Doc[]>(initialDocs);
+  const [isPending, startTransition] = useTransition();
+
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploading(true);
+    setUploadError(null);
+
+    try {
+      const res = await fetch("/api/documents/request-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: file.name, size: file.size, mimeType: file.type }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error ?? "Falha ao obter URL de upload.");
+      }
+      const { uploadUrl, objectKey, fileUrl } = await res.json();
+
+      const putRes = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": file.type || "application/octet-stream" },
+        body: file,
+      });
+      if (!putRes.ok) throw new Error("Falha ao enviar arquivo para o storage.");
+
+      const newDoc = await saveClientDocumentSelf({
+        name: file.name,
+        objectKey,
+        fileUrl: fileUrl ?? "",
+        mimeType: file.type || "application/octet-stream",
+        size: file.size,
+      });
+
+      setDocs((prev) => [{ ...newDoc, createdAt: new Date(newDoc.createdAt) }, ...prev]);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Erro ao fazer upload.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function handleDownload(doc: Doc) {
     setDownloadError(null);
@@ -74,18 +130,53 @@ export function DocumentsView({ docs }: { docs: Doc[] }) {
     }
   }
 
+  function handleDelete(id: string) {
+    setDeleteError(null);
+    startTransition(async () => {
+      try {
+        const res = await fetch(`/api/documents/${id}/object`, { method: "DELETE" });
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.error ?? "Erro ao excluir.");
+        }
+        setDocs((prev) => prev.filter((d) => d.id !== id));
+        setDeletingId(null);
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : "Erro ao excluir.");
+      }
+    });
+  }
+
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="border-b border-slate-100 px-6 py-5 dark:border-zinc-800">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Documentos</h2>
-        <p className="mt-0.5 text-sm text-slate-400 dark:text-zinc-500">
-          {docs.length} {docs.length === 1 ? "documento" : "documentos"}
-        </p>
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5 dark:border-zinc-800">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Documentos</h2>
+          <p className="mt-0.5 text-sm text-slate-400 dark:text-zinc-500">
+            {docs.length} {docs.length === 1 ? "documento" : "documentos"}
+          </p>
+        </div>
+        <label
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 focus-within:outline-none focus-within:ring-2 focus-within:ring-brand/40 ${uploading ? "pointer-events-none opacity-60" : ""}`}
+        >
+          <UploadIcon />
+          {uploading ? "Enviando…" : "Enviar documento"}
+          <input
+            type="file"
+            className="sr-only"
+            onChange={handleFileChange}
+            disabled={uploading}
+          />
+        </label>
       </div>
 
-      {downloadError && (
-        <div className="border-b border-slate-100 px-6 py-2 dark:border-zinc-800">
-          <p className="text-sm text-red-600">{downloadError}</p>
+      {/* Errors */}
+      {(uploadError || downloadError || deleteError) && (
+        <div className="space-y-1 border-b border-slate-100 px-6 py-2 dark:border-zinc-800">
+          {uploadError && <p className="text-sm text-red-600">{uploadError}</p>}
+          {downloadError && <p className="text-sm text-red-600">{downloadError}</p>}
+          {deleteError && <p className="text-sm text-red-600">{deleteError}</p>}
         </div>
       )}
 
@@ -94,10 +185,10 @@ export function DocumentsView({ docs }: { docs: Doc[] }) {
           <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-slate-300 py-16 text-center dark:border-zinc-700">
             <FolderIcon className="h-10 w-10 text-slate-400 dark:text-zinc-500" />
             <p className="text-sm text-slate-500 dark:text-zinc-400">
-              Nenhum documento disponível.
+              Nenhum documento ainda.
             </p>
             <p className="text-xs text-slate-400 dark:text-zinc-600">
-              Os documentos enviados pelo escritório aparecerão aqui.
+              Use o botão acima para enviar o primeiro arquivo.
             </p>
           </div>
         ) : (
@@ -123,52 +214,102 @@ export function DocumentsView({ docs }: { docs: Doc[] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
-                {docs.map((doc) => (
-                  <tr
-                    key={doc.id}
-                    className="group hover:bg-slate-50 dark:hover:bg-zinc-800/40"
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <span className="text-base">{mimeIcon(doc.mimeType)}</span>
-                        <span
-                          className="max-w-[16rem] truncate font-medium text-slate-800 dark:text-zinc-100"
-                          title={doc.name}
-                        >
-                          {doc.name}
+                {docs.map((doc) => {
+                  const canDelete = doc.uploadedById === clientUserId;
+                  return (
+                    <tr key={doc.id} className="group hover:bg-slate-50 dark:hover:bg-zinc-800/40">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-base">{mimeIcon(doc.mimeType)}</span>
+                          <span
+                            className="max-w-[16rem] truncate font-medium text-slate-800 dark:text-zinc-100"
+                            title={doc.name}
+                          >
+                            {doc.name}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="hidden px-4 py-3 sm:table-cell">
+                        <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-zinc-700 dark:text-zinc-300">
+                          {mimeLabel(doc.mimeType)}
                         </span>
-                      </div>
-                    </td>
-                    <td className="hidden px-4 py-3 sm:table-cell">
-                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-zinc-700 dark:text-zinc-300">
-                        {mimeLabel(doc.mimeType)}
-                      </span>
-                    </td>
-                    <td className="hidden px-4 py-3 text-slate-500 dark:text-zinc-400 lg:table-cell">
-                      {formatBytes(doc.size)}
-                    </td>
-                    <td className="hidden px-4 py-3 text-slate-500 dark:text-zinc-400 lg:table-cell">
-                      {formatDate(doc.createdAt)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1">
-                        <button
-                          title="Baixar"
-                          onClick={() => handleDownload(doc)}
-                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
-                        >
-                          <DownloadIcon className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="hidden px-4 py-3 text-slate-500 dark:text-zinc-400 lg:table-cell">
+                        {formatBytes(doc.size)}
+                      </td>
+                      <td className="hidden px-4 py-3 text-slate-500 dark:text-zinc-400 lg:table-cell">
+                        {formatDate(doc.createdAt)}
+                      </td>
+                      <td className="px-4 py-3">
+                        {deletingId === doc.id ? (
+                          <div className="flex flex-col items-end gap-1">
+                            <p className="text-xs text-slate-600 dark:text-zinc-400">
+                              Confirmar exclusão?
+                            </p>
+                            <div className="flex gap-2">
+                              <button
+                                className="rounded bg-red-600 px-2 py-0.5 text-xs text-white hover:bg-red-700 disabled:opacity-50"
+                                onClick={() => handleDelete(doc.id)}
+                                disabled={isPending}
+                              >
+                                Excluir
+                              </button>
+                              <button
+                                className="rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-300 dark:bg-zinc-700 dark:text-zinc-300"
+                                onClick={() => setDeletingId(null)}
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex justify-end gap-1">
+                            <button
+                              title="Baixar"
+                              onClick={() => handleDownload(doc)}
+                              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+                            >
+                              <DownloadIcon className="h-4 w-4" />
+                            </button>
+                            {canDelete && (
+                              <button
+                                title="Excluir"
+                                onClick={() => setDeletingId(doc.id)}
+                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400"
+                              >
+                                <TrashIcon className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
     </section>
+  );
+}
+
+function UploadIcon() {
+  return (
+    <svg
+      className="h-4 w-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
+    </svg>
   );
 }
 
@@ -186,6 +327,25 @@ function DownloadIcon({ className = "h-4 w-4" }: { className?: string }) {
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
       <polyline points="7 10 12 15 17 10" />
       <line x1="12" y1="15" x2="12" y2="3" />
+    </svg>
+  );
+}
+
+function TrashIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6M14 11v6" />
+      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
     </svg>
   );
 }

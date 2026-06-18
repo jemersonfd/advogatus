@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteObject } from "@/lib/object-storage";
+import { ROLES } from "@/lib/roles";
 
 export async function DELETE(
   _req: NextRequest,
@@ -29,6 +30,13 @@ export async function DELETE(
     return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
   }
 
+  // Clientes só podem excluir documentos que eles próprios enviaram
+  if (user.role === ROLES.CLIENT) {
+    if (doc.clientId !== user.id || doc.uploadedById !== user.id) {
+      return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
+    }
+  }
+
   try {
     await deleteObject(doc.objectKey);
   } catch (err) {
@@ -44,6 +52,7 @@ export async function DELETE(
     revalidatePath(`/dashboard/clientes/${doc.clientId}`, "page");
   }
   revalidatePath("/dashboard/documentos");
+  revalidatePath("/dashboard/cliente/documentos");
 
   return NextResponse.json({ success: true });
 }

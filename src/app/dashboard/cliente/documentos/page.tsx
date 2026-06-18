@@ -21,6 +21,7 @@ export default async function MyDocumentosPage() {
       mimeType: true,
       size: true,
       createdAt: true,
+      uploadedById: true,
       uploadedBy: { select: { name: true } },
     },
   });
@@ -28,7 +29,10 @@ export default async function MyDocumentosPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <ClientPortalSectionHeader title="Documentos" />
-      <DocumentsView docs={docs.map((d) => ({ ...d, createdAt: new Date(d.createdAt) }))} />
+      <DocumentsView
+        docs={docs.map((d) => ({ ...d, createdAt: new Date(d.createdAt) }))}
+        clientUserId={session.user.id}
+      />
     </div>
   );
 }

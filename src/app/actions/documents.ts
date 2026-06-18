@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { requireClient } from "@/lib/auth-helpers";
 
 type SessionUser = {
   id: string;
@@ -81,6 +82,53 @@ export async function renameDocumentAction(id: string, name: string) {
 
   await prisma.document.update({ where: { id }, data: { name: name.trim().slice(0, 255) } });
   revalidatePath("/dashboard/documentos");
+}
+
+/**
+ * Upload de documento pelo próprio cliente no portal.
+ * clientId e companyId são derivados da sessão — nunca do payload.
+ */
+export async function saveClientDocumentSelf(data: {
+  name: string;
+  objectKey: string;
+  fileUrl: string;
+  mimeType: string;
+  size: number;
+}) {
+  const session = await requireClient();
+  const clientId = session.user.id;
+  const companyId = (session.user as { companyId?: string | null }).companyId;
+  if (!companyId) throw new Error("Sem empresa vinculada.");
+
+  validateObjectKey(data.objectKey);
+
+  const MAX_SIZE = 100 * 1024 * 1024;
+  if (data.size > MAX_SIZE) throw new Error("Arquivo muito grande (máximo 100 MB).");
+
+  const doc = await prisma.document.create({
+    data: {
+      name: data.name.trim().slice(0, 255),
+      objectKey: data.objectKey,
+      fileUrl: data.fileUrl,
+      mimeType: data.mimeType || "application/octet-stream",
+      size: data.size,
+      companyId,
+      uploadedById: clientId,
+      clientId,
+    },
+    select: {
+      id: true,
+      name: true,
+      mimeType: true,
+      size: true,
+      createdAt: true,
+      uploadedById: true,
+      uploadedBy: { select: { name: true } },
+    },
+  });
+
+  revalidatePath("/dashboard/cliente/documentos");
+  return doc;
 }
 
 export async function listDocumentsAction() {
