@@ -93,7 +93,7 @@ export function ContactsCrud({ contacts }: { contacts: ContactItem[] }) {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-xs text-slate-500 dark:text-zinc-400">{c.phone}</p>
+                    <p className="truncate text-xs text-slate-500 dark:text-zinc-400">{maskPhone(c.phone)}</p>
                   </div>
                   <div className="min-w-0">
                     <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">
