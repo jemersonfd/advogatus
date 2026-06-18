@@ -22,6 +22,12 @@ export async function requireManagerOrAdmin() {
   return session;
 }
 
+export async function requireClient() {
+  const session = await requireSession();
+  if (session.user.role !== ROLES.CLIENT) redirect("/dashboard");
+  return session;
+}
+
 export async function requireManagerAdminOrUser() {
   const session = await requireSession();
   if (
