@@ -4008,6 +4008,10 @@
     padding: calc(var(--spacing) * 8);
   }
 
+  .p-55 {
+    padding: calc(var(--spacing) * 55);
+  }
+
   .p-\[1px\] {
     padding: 1px;
   }
@@ -5498,12 +5502,12 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  .\[app-\:��\1e \] {
-    app-: ��;
+  .\[app-\:��\1 \] {
+    app-: ��;
   }
 
-  .\[app-\:\1 �\1 \] {
-    app-: �;
+  .\[app-\:��\1e \] {
+    app-: ��;
   }
 
   .\[key\:\7f s4ng\] {
@@ -5514,12 +5518,20 @@
     key: �4ng;
   }
 
+  .\[key\:�\f 4ng\] {
+    key: �4ng;
+  }
+
   .\[key\:�t4ng\] {
     key: �t4ng;
   }
 
   .\[key\:��4ng\] {
     key: ��4ng;
+  }
+
+  .\[metatype\:�\5 7\] {
+    metatype: �7;
   }
 
   .ring-inset {
@@ -5760,6 +5772,10 @@
 
   .peer-disabled\:cursor-not-allowed:is(:where(.peer):disabled ~ *) {
     cursor: not-allowed;
+  }
+
+  .peer-disabled\:cursor-not-allowed\!:is(:where(.peer):disabled ~ *) {
+    cursor: not-allowed !important;
   }
 
   .peer-disabled\:opacity-70:is(:where(.peer):disabled ~ *) {
@@ -6633,6 +6649,10 @@
 
   .has-\[\>\[data-slot\=radio-group\]\]\:gap-3:has( > [data-slot="radio-group"]) {
     gap: calc(var(--spacing) * 3);
+  }
+
+  .has-\[\>\[data��\12 \=H�\2 D\1 �\16 \]\]\:gap-2:has() {
+    gap: calc(var(--spacing) * 2);
   }
 
   .has-\[\>button\]\:mr-\[-0\.4rem\]:has( > button) {
