@@ -7,6 +7,9 @@ const appDir = path.dirname(fileURLToPath(import.meta.url));
 const replitDomain = process.env.REPLIT_DEV_DOMAIN;
 
 const nextConfig: NextConfig = {
+  // Em dev, usa /tmp (disco local) em vez do filesystem de rede — muito mais rápido.
+  // Em build/start de produção, usa .next normalmente.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   turbopack: {
     root: appDir,
   },

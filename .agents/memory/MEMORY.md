@@ -1,1 +1,2 @@
 - [Next.js redirect() in try/catch](nextjs-redirect-trycatch.md) — redirect()/notFound() throw NEXT_REDIRECT; a catch-all try/catch silently swallows them and cancels navigation.
+- [Turbopack cache em /tmp](turbopack-tmp-cache.md) — distDir=/tmp/next no dev evita filesystem de rede lento; não usar tsc --noEmit (sempre timeout >120s).
