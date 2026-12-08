@@ -29,7 +29,11 @@ export default async function AgendaPage() {
   const windowFrom = new Date(now.getTime() - 6 * 30 * 24 * 60 * 60 * 1000);
   const windowTo   = new Date(now.getTime() + 6 * 30 * 24 * 60 * 60 * 1000);
 
-  const [members, clients, events, rooms, blocks] = await Promise.all([
+  const [currentUser, members, clients, events, rooms, blocks] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { notificationLeadMinutes: true },
+    }),
     prisma.user.findMany({
       where: { companyId, role: { not: ROLES.CLIENT } },
       select: { id: true, name: true, agendaColor: true },
@@ -68,6 +72,7 @@ export default async function AgendaPage() {
       <OfficeAgenda
         companyId={companyId}
         currentUserId={session.user.id}
+        defaultLeadMinutes={currentUser?.notificationLeadMinutes ?? null}
         canDeleteAny={canDeleteAny}
         members={members}
         clients={clients}

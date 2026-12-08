@@ -76,7 +76,7 @@ async function getFinancialProjection(
   };
 
   for (const g of groups) {
-    const sum = g._sum.caseValue ?? 0;
+    const sum = g._sum.caseValue?.toNumber() ?? 0;
     const cnt = g._count._all;
     const risk = g.risk ?? "NULL";
     if (risk === "ALTO" || risk === "MUITO_ALTO") {

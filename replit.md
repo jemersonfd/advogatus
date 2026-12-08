@@ -13,7 +13,7 @@ SaaS white-label para escritórios de advocacia brasileiros, oferecendo gestão 
 **Environment Variables:**
 - `AUTH_SECRET`: Used for NextAuth JWT and AES-256-GCM encryption in `src/lib/crypto.ts`.
 - `DATABASE_URL`: PostgreSQL connection string.
-- `INTERNAL_CRON_TOKEN`: Optional, enables cron endpoints `/api/push/send-reminders` and `/api/pje/sync`.
+- `INTERNAL_CRON_TOKEN`: Optional, enables internal reminder and batch endpoints.
 - `DATAJUD_API_KEY_DEFAULT`: Optional, fallback CNJ public key.
 
 **Server Restart Rule:**
@@ -70,7 +70,7 @@ SaaS white-label para escritórios de advocacia brasileiros, oferecendo gestão 
 - SMTP/Gmail OAuth2 email configuration for managers.
 - Comprehensive client portal with read-only access to data, contacts, documents, contracts, financial agreements, and processes.
 - Integration with MNI (Modelo Nacional de Interoperabilidade) for process operations and intimations.
-- DataJud (CNJ) integration for automatic process synchronization, movement tracking, and client notifications, with configurable API keys.
+- DataJud and Judit integrations for manual process synchronization, movement tracking, and client notifications, with configurable API keys.
 - Document attachments for process movements.
 
 ## User preferences
@@ -81,7 +81,7 @@ SaaS white-label para escritórios de advocacia brasileiros, oferecendo gestão 
 
 - To add a new brand color, update `src/app/globals.css` in the `@theme inline` block and restart the server.
 - The `maxAge` of the `next-auth.session-token` cookie in `src/auth.ts` should not be removed, as it ensures session persistence.
-- DataJud integration includes a silent window for sync (22h-06h America/Sao_Paulo); `?force=1` can bypass this for ADMINs.
+- Judit tracking is activated manually per process; DataJud/Judit selection remains available for manual synchronization.
 - `ProcessStep` documents are read-only for DataJud steps; editing/deleting only applies to office-generated documents.
 
 ## Pointers

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { ClientProcessMatcher } from "@/components/dashboard/client-process-matcher";
 
 type AssigneeName = string;
 
@@ -12,6 +15,7 @@ export type ClientProcessPanelItem = {
   tribunal: string | null;
   vara: string | null;
   assigneeNames: AssigneeName[];
+  parties: { pole: "ACTIVE" | "PASSIVE"; name: string }[];
   createdAt: string;
   stepCount: number;
 };
@@ -38,6 +42,21 @@ const PHASE_LABEL: Record<string, string> = {
   EXECUCAO: "Execução",
 };
 
+const LEGAL_AREA_LABEL: Record<string, string> = {
+  CIVIL: "Cível",
+  CRIMINAL: "Criminal / Penal",
+  TRABALHISTA: "Trabalhista",
+  TRIBUTARIO: "Tributário / Fiscal",
+  FAMILIA: "Família e Sucessões",
+  EMPRESARIAL: "Empresarial / Societário",
+  ADMINISTRATIVO: "Administrativo",
+  AMBIENTAL: "Ambiental",
+  IMOBILIARIO: "Imobiliário",
+  PREVIDENCIARIO: "Previdenciário",
+  CONSUMIDOR: "Consumidor",
+  DIGITAL: "Digital / Tecnologia",
+};
+
 function fmtDate(iso: string) {
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
@@ -46,10 +65,204 @@ function fmtDate(iso: string) {
   }).format(new Date(iso));
 }
 
+function fmtDateShort(iso: string) {
+  return new Date(iso).toLocaleDateString("pt-BR");
+}
+
+function fmtDateTime(iso: string) {
+  return new Date(iso).toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function escape(s: string) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function partyStr(parties: { pole: string; name: string }[]): string {
+  const active = parties.filter((p) => p.pole === "ACTIVE").map((p) => p.name).join(", ");
+  const passive = parties.filter((p) => p.pole === "PASSIVE").map((p) => p.name).join(", ");
+  if (active && passive) return `${active} × ${passive}`;
+  if (active) return active;
+  if (passive) return passive;
+  return "—";
+}
+
+function buildProcessRows(processes: ClientProcessPanelItem[]): string {
+  if (processes.length === 0) {
+    return `<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:16px;">Nenhum processo nesta categoria.</td></tr>`;
+  }
+  return processes.map((p) => {
+    const courtVara = [p.tribunal, p.vara].filter(Boolean).join(" · ") || "—";
+    const area = p.legalArea ? (LEGAL_AREA_LABEL[p.legalArea] ?? p.legalArea) : "—";
+    const phase = p.phase ? (PHASE_LABEL[p.phase] ?? p.phase) : "—";
+    return `
+      <tr>
+        <td class="mono">${escape(p.number ?? "—")}</td>
+        <td>${escape(fmtDateShort(p.createdAt))}</td>
+        <td>${escape(courtVara)}</td>
+        <td>${escape(partyStr(p.parties))}</td>
+        <td>${escape(area)}</td>
+        <td>${escape(phase)}</td>
+      </tr>`;
+  }).join("");
+}
+
+function exportProcessesToPdf(
+  processes: ClientProcessPanelItem[],
+  clientName: string,
+  officeName: string,
+) {
+  const win = window.open("", "_blank", "width=960,height=700");
+  if (!win) return;
+
+  const now = new Date();
+  const monthYear = now.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const generatedAt = fmtDateTime(now.toISOString());
+
+  const actives = processes.filter((p) => p.status === "ACTIVE");
+  const others = processes.filter((p) => p.status !== "ACTIVE");
+
+  const activeRows = buildProcessRows(actives);
+  const otherRows = buildProcessRows(others);
+
+  win.document.write(`<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Relatório de Processos — ${escape(clientName)}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: #1e293b; background: white; }
+  .header { background: #0f172a; color: white; padding: 32px 40px; }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .header .tagline { margin-top: 4px; font-size: 12px; color: #94a3b8; }
+  .header-date { text-align: right; font-size: 11px; color: #64748b; text-transform: capitalize; }
+  .meta-bar { display: flex; gap: 48px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #1e293b; }
+  .meta-block .label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: #64748b; margin-bottom: 3px; }
+  .meta-block .value { font-size: 13px; font-weight: 600; color: white; }
+  .content { padding: 32px 40px; }
+  .summary { display: flex; gap: 16px; margin-bottom: 32px; }
+  .stat-box { flex: 1; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 20px; }
+  .stat-box .count { font-size: 30px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+  .stat-box .count.active { color: #059669; }
+  .stat-box .count.closed { color: #64748b; }
+  .stat-box .count.total { color: #0f172a; }
+  .stat-box .stat-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; }
+  .section { margin-bottom: 28px; }
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: #475569; font-weight: 700; padding: 8px 0; border-bottom: 2px solid #e2e8f0; margin-bottom: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 9px 12px; background: #f8fafc; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: #64748b; font-weight: 700; border-bottom: 1px solid #e2e8f0; }
+  td { padding: 9px 12px; font-size: 11px; border-bottom: 1px solid #f1f5f9; vertical-align: top; line-height: 1.4; }
+  td.mono { font-family: "Courier New", monospace; font-size: 10px; color: #475569; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .footer { margin-top: 24px; padding-top: 12px; border-top: 1px solid #e2e8f0; text-align: right; font-size: 9px; color: #94a3b8; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .badge-active { background: #d1fae5; color: #065f46; }
+  .badge-closed { background: #f1f5f9; color: #64748b; }
+  @media print {
+    body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .header { background: #0f172a !important; -webkit-print-color-adjust: exact; }
+    .section { break-inside: avoid; }
+    .stat-box { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <h1>Relatório de Processos Judiciais</h1>
+        <div class="tagline">Documento confidencial · Uso restrito</div>
+      </div>
+      <div class="header-date">${escape(monthYear)}</div>
+    </div>
+    <div class="meta-bar">
+      <div class="meta-block">
+        <div class="label">Preparado por</div>
+        <div class="value">${escape(officeName || "—")}</div>
+      </div>
+      <div class="meta-block">
+        <div class="label">Preparado para</div>
+        <div class="value">${escape(clientName)}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="summary">
+      <div class="stat-box">
+        <div class="count active">${actives.length}</div>
+        <div class="stat-label">Em andamento</div>
+      </div>
+      <div class="stat-box">
+        <div class="count closed">${others.length}</div>
+        <div class="stat-label">Encerrados / Arquivados</div>
+      </div>
+      <div class="stat-box">
+        <div class="count total">${processes.length}</div>
+        <div class="stat-label">Total de processos</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Processos em andamento (${actives.length})</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Nº do processo</th>
+            <th>Abertura</th>
+            <th>Tribunal / Vara</th>
+            <th>Partes</th>
+            <th>Área</th>
+            <th>Fase</th>
+          </tr>
+        </thead>
+        <tbody>${activeRows}</tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Processos encerrados / arquivados (${others.length})</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Nº do processo</th>
+            <th>Abertura</th>
+            <th>Tribunal / Vara</th>
+            <th>Partes</th>
+            <th>Área</th>
+            <th>Fase</th>
+          </tr>
+        </thead>
+        <tbody>${otherRows}</tbody>
+      </table>
+    </div>
+
+    <div class="footer">Gerado em ${escape(generatedAt)}</div>
+  </div>
+
+  <script>window.onload = () => { window.focus(); window.print(); };</script>
+</body>
+</html>`);
+  win.document.close();
+}
+
 export function ClientProcessesPanel({
   processes,
+  clientName,
+  officeName,
+  clientId,
 }: {
   processes: ClientProcessPanelItem[];
+  clientName: string;
+  officeName: string;
+  clientId?: string;
 }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -63,13 +276,25 @@ export function ClientProcessesPanel({
             {processes.length === 1 ? "processo vinculado" : "processos vinculados"}
           </p>
         </div>
-        <Link
-          href="/dashboard/processos"
-          className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-800 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
-        >
-          Ver todos
-          <ArrowRightIcon />
-        </Link>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {clientId && <ClientProcessMatcher clientId={clientId} clientName={clientName} />}
+          <button
+            type="button"
+            disabled={processes.length === 0}
+            onClick={() => exportProcessesToPdf(processes, clientName, officeName)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+          >
+            <DownloadIcon />
+            Exportar processos
+          </button>
+          <Link
+            href="/dashboard/processos"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-800 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+          >
+            Ver todos
+            <ArrowRightIcon />
+          </Link>
+        </div>
       </div>
 
       {processes.length === 0 ? (
@@ -102,7 +327,7 @@ export function ClientProcessesPanel({
 
             const meta = [
               phaseLabel,
-              p.legalArea,
+              p.legalArea ? (LEGAL_AREA_LABEL[p.legalArea] ?? p.legalArea) : null,
               p.tribunal,
               p.vara ? `Vara: ${p.vara}` : null,
             ]
@@ -112,7 +337,7 @@ export function ClientProcessesPanel({
             return (
               <li key={p.id}>
                 <Link
-                  href={`/dashboard/processos/${p.id}`}
+                  href={`/dashboard/processos/${p.id}${clientId ? `?from=${clientId}` : ""}`}
                   className="flex flex-col gap-2 px-6 py-4 transition hover:bg-slate-50 sm:flex-row sm:items-start sm:gap-4 dark:hover:bg-zinc-800/50"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
@@ -176,6 +401,16 @@ export function ClientProcessesPanel({
         </ul>
       )}
     </section>
+  );
+}
+
+function DownloadIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3v12" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M5 21h14" />
+    </svg>
   );
 }
 

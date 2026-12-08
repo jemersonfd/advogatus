@@ -177,13 +177,14 @@ async function sendInviteEmail(opts: {
 }
 
 export async function createAgendaEvent(formData: FormData) {
+  const meetingLinkRaw = String(formData.get("meetingLink") ?? "").trim() || undefined;
   const parsed = eventSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description") || undefined,
     startAt: formData.get("startAt"),
     endAt: formData.get("endAt"),
     companyId: formData.get("companyId"),
-    meetingLink: formData.get("meetingLink") || undefined,
+    meetingLink: meetingLinkRaw,
     roomId: formData.get("roomId") || undefined,
     reminderMinutes: formData.get("reminderMinutes") ?? "",
   });
@@ -261,13 +262,14 @@ export async function createAgendaEvent(formData: FormData) {
 export async function updateAgendaEvent(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) throw new Error("Evento inválido");
+  const meetingLinkRaw = String(formData.get("meetingLink") ?? "").trim() || undefined;
   const parsed = eventSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description") || undefined,
     startAt: formData.get("startAt"),
     endAt: formData.get("endAt"),
     companyId: formData.get("companyId"),
-    meetingLink: formData.get("meetingLink") || undefined,
+    meetingLink: meetingLinkRaw,
     roomId: formData.get("roomId") || undefined,
     reminderMinutes: formData.get("reminderMinutes") ?? "",
   });
@@ -278,6 +280,8 @@ export async function updateAgendaEvent(formData: FormData) {
     where: { id },
     select: {
       companyId: true,
+      startAt: true,
+      reminderMinutes: true,
       invites: { select: { id: true, userId: true, email: true, name: true, token: true, status: true } },
     },
   });
@@ -301,12 +305,29 @@ export async function updateAgendaEvent(formData: FormData) {
     )
     .map((inv) => inv.id);
 
+  // Se startAt ou reminderMinutes mudou, limpa notificações de lembrete antigas
+  // para que o send-reminders crie novas com o horário/antecedência corretos.
+  const oldStartAt = existing.startAt ?? null;
+  const newStartAt = new Date(data.startAt);
+  const startAtChanged =
+    !oldStartAt || oldStartAt.getTime() !== newStartAt.getTime();
+  const reminderChanged = (existing.reminderMinutes ?? null) !== (data.reminderMinutes ?? null);
+
+  if (startAtChanged || reminderChanged) {
+    await prisma.notification.deleteMany({
+      where: {
+        type: "AGENDA_REMINDER",
+        link: `/dashboard/agenda?event=${id}`,
+      },
+    });
+  }
+
   await prisma.calendarEvent.update({
     where: { id },
     data: {
       title: data.title,
       description: data.description ?? null,
-      startAt: new Date(data.startAt),
+      startAt: newStartAt,
       endAt: new Date(data.endAt),
       companyId: existing.companyId,
       meetingLink: data.meetingLink || null,
@@ -380,14 +401,31 @@ export async function moveAgendaEvent(formData: FormData) {
     throw new Error("Horário final deve ser maior que o inicial");
   }
 
-  const existing = await prisma.calendarEvent.findUnique({ where: { id } });
+  const existing = await prisma.calendarEvent.findUnique({
+    where: { id },
+    select: { companyId: true, startAt: true },
+  });
   if (!existing) throw new Error("Compromisso não encontrado");
   await ensureAgendaPermission(existing.companyId);
+
+  const newStartAt = new Date(startAt);
+  const startAtChanged =
+    !existing.startAt || existing.startAt.getTime() !== newStartAt.getTime();
+
+  if (startAtChanged) {
+    // Limpa notificações de lembrete antigas para que send-reminders gere novas
+    await prisma.notification.deleteMany({
+      where: {
+        type: "AGENDA_REMINDER",
+        link: `/dashboard/agenda?event=${id}`,
+      },
+    });
+  }
 
   await prisma.calendarEvent.update({
     where: { id },
     data: {
-      startAt: new Date(startAt),
+      startAt: newStartAt,
       endAt: new Date(endAt),
     },
   });

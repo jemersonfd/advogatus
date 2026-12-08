@@ -1,2 +1,18 @@
-- [Next.js redirect() in try/catch](nextjs-redirect-trycatch.md) — redirect()/notFound() throw NEXT_REDIRECT; a catch-all try/catch silently swallows them and cancels navigation.
-- [Turbopack cache em /tmp](turbopack-tmp-cache.md) — distDir=/tmp/next no dev evita filesystem de rede lento; não usar tsc --noEmit (sempre timeout >120s).
+- [Turbopack tmp cache](turbopack-tmp-cache.md) — confira o caminho real do distDir: NEXT_DIST_DIR=/tmp/next aparece como workspace/tmp/next e pode sujar o Git.
+- [Tailwind v4 source scanning fix](tailwind-source-scan.md) — @source not com ../.. não funciona no oxide; usar base:"./src" no postcss.config.mjs.
+- [Push notification dedup](push-notification-dedup.md) — FCM e polling devem usar o mesmo tag (notificationId) no SW para Chrome deduplicar; constraint parcial oculta no DB bloqueia reuso de links.
+- [Process sync provider eligibility](process-sync-provider-eligibility.md) — DataJud exige alias mapeado; Judit aceita qualquer CNJ normalizado em sincronizações manuais ou tracking.
+- [Judit hot-query reuse](judit-hot-query-reuse.md) — reutilizar request por CNJ por 24h; cada novo POST pode cobrar e não há idempotência pública documentada.
+- [Credenciais PJe no Cofre Judit](pje-credentials-vault.md) — senha nunca é persistida; uma referência coringa por advogado, usada somente pelo processo de seu escritório.
+- [Monitoramento Judit e anexos](judit-tracking-attachments.md) — tracking diário às 02:00 Recife; anexos sem step_id são ligados ao andamento temporalmente mais próximo.
+- [Deduplicação de etapas Judit](judit-step-dedup.md) — uma etapa por texto/minuto; título e fallback para subtítulo, sem exibir descrição Judit.
+- [Importação e provedores](process-sync-provider-eligibility.md) — importações em lote devem gravar localmente sem consultas nem ativação de monitoramento.
+- [Histórico de migrações Prisma](prisma-migration-history-drift.md) — se o replay do shadow falhar, confirme o alvo dev e as pendências antes de aplicar sem shadow; nunca resolva parcial como aplicada.
+- [Audiências importadas](court-import-hearings.md) — preserve data/hora local BRT e descrição original; não crie eventos de agenda automaticamente.
+- [Compatibilidade de testes](testing-compatibility.md) — delegates Prisma são proxies; fallback local Playwright quando o tipo de tester estiver indisponível.
+- [Retenção de responsáveis](user-responsibility-retention.md) — ajustar vínculos no processo antes de excluir ou tornar usuário inelegível; nunca redistribuir automaticamente.
+- [Retentativa de importação](court-import-retry-safety.md) — timeout da UI não implica falha: confira IDs do lote antes de repetir ou gerar nova prévia.
+- [Vínculo por documento](client-document-linking.md) — CPF/CNPJ exato e confirmação; preservar cliente principal existente e adicionar o novo como interessado.
+- [Agrupamento por instância](process-instance-grouping.md) — abas sem fundir registros; CNJ repetido exige distinguir graus, sobreposições e acessos antes de vincular.
+- [Dados em produção](production-process-transfer.md) — usuário prefere CSV direto com conciliação; preservar destino e distinguir o que só existe em desenvolvimento.
+- [Chaves compostas no Publish](publish-composite-foreign-keys.md) — índices únicos podem ser omitidos; UNIQUE de tabela existente pode vir após FK. Reproduzir o diff completo.

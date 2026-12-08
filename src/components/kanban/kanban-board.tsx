@@ -197,7 +197,18 @@ export function KanbanBoard({
   }
 
   const isAdmin = canEdit && !readOnly;
-  const mobileColTasks = tasks.filter((t) => t.status === effectiveMobileCol);
+
+  function sortPlanned(list: TaskItem[]): TaskItem[] {
+    return [...list].sort((a, b) => {
+      if (!a.dueDate && !b.dueDate) return 0;
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+    });
+  }
+
+  const rawMobileColTasks = tasks.filter((t) => t.status === effectiveMobileCol);
+  const mobileColTasks = effectiveMobileCol === "PLANNED" ? sortPlanned(rawMobileColTasks) : rawMobileColTasks;
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg shadow-sm">
@@ -352,7 +363,8 @@ export function KanbanBoard({
       <div className="hidden overflow-x-auto p-4 [-webkit-overflow-scrolling:touch] md:block">
         <div className="flex min-w-max gap-4">
           {activeColumns.map((col) => {
-            const colTasks = tasks.filter((t) => t.status === col.key);
+            const rawColTasks = tasks.filter((t) => t.status === col.key);
+            const colTasks = col.key === "PLANNED" ? sortPlanned(rawColTasks) : rawColTasks;
             const isOver = dragOverCol === col.key;
             return (
               <div
@@ -706,12 +718,34 @@ function TaskCard({
       )}
 
       {/* Due date */}
-      {task.dueDate && (
-        <div className="mt-2 flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
-          <CalendarSmIcon />
-          <span>{new Date(task.dueDate).toLocaleDateString("pt-BR", { timeZone: "UTC" })}</span>
-        </div>
-      )}
+      {task.dueDate && (() => {
+        const due = new Date(task.dueDate);
+        const todayUtc = new Date(new Date().toISOString().split("T")[0] + "T00:00:00.000Z");
+        const diffDays = Math.floor((due.getTime() - todayUtc.getTime()) / 86_400_000);
+        const isDone = task.status === "DONE";
+        const isOverdue = !isDone && diffDays < 0;
+        const isFuture = !isDone && diffDays >= 0;
+        const daysLabel = diffDays === 0 ? "Hoje" : diffDays === 1 ? "Em 1 dia" : `Em ${diffDays} dias`;
+        const futureColor = diffDays > 5
+          ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+          : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400";
+        return (
+          <div className="mt-2 flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
+            <CalendarSmIcon />
+            <span>{due.toLocaleDateString("pt-BR", { timeZone: "UTC" })}</span>
+            {isOverdue && (
+              <span className="rounded px-1 py-0.5 text-[10px] font-semibold bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400">
+                Vencida
+              </span>
+            )}
+            {isFuture && (
+              <span className={`rounded px-1 py-0.5 text-[10px] font-semibold ${futureColor}`}>
+                {daysLabel}
+              </span>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Assignees (fallback to createdBy when no assignees) */}
       {(() => {

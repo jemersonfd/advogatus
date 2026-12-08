@@ -1,63 +1,39 @@
 "use client";
 
-import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import {
+  loginAction,
+  testAdminLoginAction,
+  type LoginState,
+} from "@/app/actions/auth";
 
 type LoginFormProps = {
   brandColor?: string;
   tenantToken: string;
+  showTestAdminLogin?: boolean;
 };
 
-export function LoginForm({ brandColor, tenantToken }: LoginFormProps) {
+export function LoginForm({
+  brandColor,
+  tenantToken,
+  showTestAdminLogin = false,
+}: LoginFormProps) {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
   const urlError = searchParams.get("error");
-  const [error, setError] = useState<string | null>(
-    urlError ? "Login/e-mail ou senha incorretos." : null
+  const [state, formAction, pending] = useActionState(
+    loginAction,
+    undefined as LoginState | undefined
   );
-  const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-    setPending(true);
-    const form = new FormData(e.currentTarget);
-    const login = String(form.get("login") ?? "");
-    const password = String(form.get("password") ?? "");
-
-    let res: { ok?: boolean; error?: string | null } | undefined;
-    try {
-      res = await signIn("credentials", {
-        login,
-        password,
-        tenantToken,
-        redirect: false,
-        callbackUrl,
-      });
-    } catch {
-      setPending(false);
-      setError("Erro de conexão. Tente novamente.");
-      return;
-    }
-
-    setPending(false);
-
-    if (!res || res.error) {
-      setError("Login/e-mail ou senha incorretos.");
-      return;
-    }
-
-    if (res.ok) {
-      window.location.href = callbackUrl;
-    } else {
-      setError("Login/e-mail ou senha incorretos.");
-    }
-  }
+  const error = state?.error ?? (urlError ? "Login/e-mail ou senha incorretos." : null);
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <>
+      <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="tenantToken" value={tenantToken} />
+      <input type="hidden" name="callbackUrl" value={callbackUrl} />
       {error && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
@@ -125,6 +101,24 @@ export function LoginForm({ brandColor, tenantToken }: LoginFormProps) {
       >
         {pending ? "Entrando…" : "Entrar"}
       </button>
-    </form>
+      </form>
+      {showTestAdminLogin && (
+        <form
+          action={testAdminLoginAction}
+          className="mt-4 space-y-2 border-t border-slate-200 pt-4 dark:border-zinc-700"
+        >
+          <input type="hidden" name="callbackUrl" value={callbackUrl} />
+          <button
+            type="submit"
+            className="w-full rounded-lg border border-amber-300 bg-amber-50 py-2.5 text-sm font-medium text-amber-900 shadow-sm transition-colors hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-300 dark:hover:bg-amber-950/50"
+          >
+            Entrar como admin (testes)
+          </button>
+          <p className="text-center text-xs text-slate-500 dark:text-zinc-400">
+            Atalho disponível somente neste ambiente de testes.
+          </p>
+        </form>
+      )}
+    </>
   );
 }

@@ -21,7 +21,10 @@ export default async function LoginPage() {
           </p>
           <div className="mt-6">
             <Suspense fallback={<p className="text-sm text-slate-500">Carregando…</p>}>
-              <LoginForm tenantToken={tenantToken} />
+              <LoginForm
+                tenantToken={tenantToken}
+                showTestAdminLogin={process.env.NODE_ENV !== "production"}
+              />
             </Suspense>
           </div>
           <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">

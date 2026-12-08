@@ -42,7 +42,10 @@ export default async function ClientDetailHubPage({
     prisma.document.count({ where: { clientId } }),
     prisma.contract.count({ where: { clientId } }),
     prisma.financialAgreement.count({ where: { clientId } }),
-    prisma.process.count({ where: { clientId } }),
+    prisma.process.count({ where: {
+      OR: [{ clientId }, { interestedClients: { some: { userId: clientId } } }],
+      ...(!isAdmin ? { companyId: managerCompanyId ?? "__none__" } : {}),
+    } }),
   ]);
 
   if (!client) notFound();
@@ -61,8 +64,14 @@ export default async function ClientDetailHubPage({
           cpfCnpj: client.cpfCnpj ?? null,
           companyId: client.companyId ?? null,
           companyName: client.company?.name ?? null,
+          processDataProvider: client.processDataProvider === "JUDIT" ? "JUDIT" : "DATAJUD",
+          juditTrackingDefault: client.juditTrackingDefault,
         }}
-        companies={allCompanies}
+        companies={allCompanies.map((company) => ({
+          id: company.id,
+          name: company.name,
+          defaultDataProvider: company.defaultDataProvider === "JUDIT" ? "JUDIT" : "DATAJUD",
+        }))}
         canSelectCompany={isAdmin}
         counts={{
           contacts: contactsCount,

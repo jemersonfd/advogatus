@@ -3,14 +3,15 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { verifyTenantToken } from "@/lib/tenant-token";
+import { ROLES } from "@/lib/roles";
 
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 dias
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
-// Fixa a URL base do NextAuth para a porta 5000, evitando que o proxy do
-// Replit (/__mockup/) seja detectado automaticamente via x-forwarded-prefix.
-// Em produção não aplicamos essa fixação — o NextAuth usa o host da requisição
-// (trustHost: true) e o domínio .replit.app é resolvido corretamente.
-if (!process.env.AUTH_URL && process.env.REPLIT_DEV_DOMAIN && process.env.NODE_ENV !== "production") {
+// O Preview injeta /__mockup/ como base pública. O NextAuth não deve usar
+// esse prefixo ao montar redirects de autenticação; a aplicação real continua
+// servida na raiz da porta 5000.
+if (!process.env.AUTH_URL && process.env.REPLIT_DEV_DOMAIN && !IS_PRODUCTION) {
   process.env.AUTH_URL = `https://${process.env.REPLIT_DEV_DOMAIN}:5000`;
 }
 
@@ -25,6 +26,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         sameSite: "none",
         path: "/",
         secure: true,
+        partitioned: !IS_PRODUCTION,
         maxAge: SESSION_MAX_AGE,
       },
     },
@@ -35,6 +37,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         sameSite: "none",
         path: "/",
         secure: true,
+        partitioned: !IS_PRODUCTION,
       },
     },
     callbackUrl: {
@@ -43,6 +46,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         sameSite: "none",
         path: "/",
         secure: true,
+        partitioned: !IS_PRODUCTION,
       },
     },
   },
@@ -62,27 +66,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const login = credentials?.login as string | undefined;
         const password = credentials?.password as string | undefined;
         const tenantToken = credentials?.tenantToken as string | undefined;
-        if (!login || !password) return null;
 
-        // O tenant é determinado por um token assinado pelo servidor (HMAC com
-        // AUTH_SECRET) emitido pelas páginas /[slug] e /login. Isso impede que
-        // o cliente force um slug diferente do contexto da URL onde o login
-        // foi originado.
-        const tenant = await verifyTenantToken(tenantToken);
-        if (!tenant) return null;
-        const slug = tenant.slug;
-
-        // Resolve a empresa do slug (quando vier). Se vier slug e ele não existir,
-        // rejeita sem revelar nada.
-        let companyId: string | null = null;
-        if (slug) {
-          const company = await prisma.company.findUnique({
-            where: { slug },
-            select: { id: true },
+        // Atalho exclusivo do ambiente de testes. A condição é verificada no
+        // servidor e não pode ser ativada por dados enviados pelo navegador.
+        // Em produção, esse identificador nunca pode autenticar ninguém.
+        if (
+          process.env.NODE_ENV !== "production" &&
+          login === "__test_admin__" &&
+          password === "__test_admin__"
+        ) {
+          const testAdmin = await prisma.user.findFirst({
+            where: {
+              role: ROLES.ADMIN,
+              companyId: null,
+            },
+            orderBy: { createdAt: "asc" },
           });
-          if (!company) return null;
-          companyId = company.id;
+          if (!testAdmin) return null;
+
+          return {
+            id: testAdmin.id,
+            email: testAdmin.email,
+            name: testAdmin.name,
+            role: testAdmin.role,
+            companyId: testAdmin.companyId,
+          };
         }
+
+        if (!login || !password) return null;
 
         const normalized = login.toLowerCase().trim();
         const user = await prisma.user.findFirst({
@@ -95,9 +106,40 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const ok = await bcrypt.compare(password, user.passwordHash);
         if (!ok) return null;
 
+        // Administradores têm acesso global e não dependem do contexto de
+        // escritório preservado pelo Preview. Um token de tenant antigo não
+        // pode invalidar credenciais administrativas já confirmadas.
+        if (user.role === ROLES.ADMIN) {
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role,
+            companyId: user.companyId,
+          };
+        }
+
+        // O tenant é determinado por um token assinado pelo servidor (HMAC com
+        // AUTH_SECRET) emitido pelas páginas /[slug] e /login. Isso impede que
+        // o cliente force um slug diferente do contexto da URL onde o login
+        // foi originado. O login central, porém, não precisa de tenant para
+        // administradores, que têm acesso global.
+        const tenant = await verifyTenantToken(tenantToken);
+        let companyId: string | null = null;
+        if (tenant?.slug) {
+          const company = await prisma.company.findUnique({
+            where: { slug: tenant.slug },
+            select: { id: true },
+          });
+          if (!company) return null;
+          companyId = company.id;
+        } else if (!tenant) {
+          return null;
+        }
+
         // Isolamento multi-tenant:
         // - Login pelo /[slug]: usuário precisa pertencer àquele escritório
-        // - Login pelo /login (sem slug): só admin de plataforma (sem empresa)
+        // - Login pelo /login (sem slug): admins podem entrar pelo acesso central
         if (companyId) {
           if (user.companyId !== companyId) return null;
         } else {

@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { guardCompanyAssignedUserDeletion } from "@/lib/user-assignee-protection";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -84,6 +85,9 @@ export async function deleteCompanyByForm(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
   if (!id) throw new Error("Empresa inválida");
-  await prisma.company.delete({ where: { id } });
+  await prisma.$transaction(async (tx) => {
+    await guardCompanyAssignedUserDeletion(tx, id);
+    await tx.company.delete({ where: { id } });
+  });
   revalidatePath("/dashboard/empresas");
 }

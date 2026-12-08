@@ -131,6 +131,29 @@ export async function saveClientDocumentSelf(data: {
   return doc;
 }
 
+/**
+ * Renomeia um documento no portal do cliente.
+ * Só permite renomear documentos vinculados ao próprio cliente (clientId da sessão).
+ */
+export async function renameClientDocumentSelf(id: string, name: string) {
+  const session = await requireClient();
+  const clientId = session.user.id;
+  const companyId = (session.user as { companyId?: string | null }).companyId;
+  if (!companyId) throw new Error("Sem empresa vinculada.");
+
+  const doc = await prisma.document.findUnique({ where: { id } });
+  if (!doc || doc.companyId !== companyId || doc.clientId !== clientId) {
+    throw new Error("Documento não encontrado.");
+  }
+
+  await prisma.document.update({
+    where: { id },
+    data: { name: name.trim().slice(0, 255) },
+  });
+
+  revalidatePath("/dashboard/cliente/documentos");
+}
+
 export async function listDocumentsAction() {
   const user = await getSessionUser();
   if (!user.companyId) return [];

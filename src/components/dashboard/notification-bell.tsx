@@ -12,7 +12,6 @@ import {
 import { respondEventInvite } from "@/app/actions/event-invite";
 
 const POLL_INTERVAL_MS = 60_000;
-const REMINDER_INTERVAL_MS = 60_000;
 
 function timeAgo(date: Date): string {
   const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
@@ -101,14 +100,13 @@ export function NotificationBell() {
     return () => clearInterval(id);
   }, [refreshUnread]);
 
-  // Dispara verificação de lembretes de agenda (server roda dedupe internamente)
+  // Atualiza badge quando outra parte do app sinaliza nova notificação.
+  // refreshUnread vem de useCallback(fn, []) — referência estável, deps=[] correto.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const trigger = () => {
-      void fetch("/api/push/send-reminders").catch(() => {});
-    };
-    trigger();
-    const id = setInterval(trigger, REMINDER_INTERVAL_MS);
-    return () => clearInterval(id);
+    function onRefresh() { void refreshUnread(); }
+    window.addEventListener("notifications:refresh", onRefresh);
+    return () => window.removeEventListener("notifications:refresh", onRefresh);
   }, []);
 
   // Carrega lista quando o dropdown abre

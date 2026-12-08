@@ -1,4 +1,4 @@
-import { requireManagerOrAdmin } from "@/lib/auth-helpers";
+import { requireManagerAdminOrUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import { notFound } from "next/navigation";
@@ -14,12 +14,13 @@ export default async function ClientProcessosPage({
   params: Promise<{ clientId: string }>;
 }) {
   const { clientId } = await params;
-  const session = await requireManagerOrAdmin();
+  const session = await requireManagerAdminOrUser();
   const isAdmin = session.user.role === ROLES.ADMIN;
   const managerCompanyId = session.user.companyId;
 
   const client = await prisma.user.findUnique({
     where: { id: clientId, role: ROLES.CLIENT },
+    include: { company: { select: { name: true } } },
   });
 
   if (!client) notFound();
@@ -27,12 +28,13 @@ export default async function ClientProcessosPage({
 
   const rawProcesses = await prisma.process.findMany({
     where: {
-      clientId,
+      OR: [{ clientId }, { interestedClients: { some: { userId: clientId } } }],
       companyId: client.companyId ?? "__none__",
     },
     orderBy: { createdAt: "desc" },
     include: {
       assignees: { include: { user: { select: { name: true } } } },
+      parties: { orderBy: [{ pole: "asc" }, { sortOrder: "asc" }], select: { pole: true, name: true } },
       _count: { select: { steps: true } },
     },
   });
@@ -47,6 +49,7 @@ export default async function ClientProcessosPage({
     tribunal: p.tribunal,
     vara: p.vara,
     assigneeNames: p.assignees.map((a) => a.user.name),
+    parties: p.parties.map((pp) => ({ pole: pp.pole as "ACTIVE" | "PASSIVE", name: pp.name })),
     createdAt: p.createdAt.toISOString(),
     stepCount: p._count.steps,
   }));
@@ -58,7 +61,12 @@ export default async function ClientProcessosPage({
         clientName={client.name}
         title="Processos"
       />
-      <ClientProcessesPanel processes={processes} />
+      <ClientProcessesPanel
+        processes={processes}
+        clientName={client.name}
+        officeName={client.company?.name ?? ""}
+        clientId={clientId}
+      />
     </div>
   );
 }

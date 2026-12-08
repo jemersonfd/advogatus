@@ -81,6 +81,27 @@ export async function createPresignedDownloadUrl(objectKey: string): Promise<str
   return signed_url;
 }
 
+export async function uploadObjectBuffer(
+  buffer: Buffer,
+  mimeType: string,
+): Promise<{ objectKey: string; fileUrl: string }> {
+  const privateDir = process.env.PRIVATE_OBJECT_DIR;
+  if (!privateDir) throw new Error("PRIVATE_OBJECT_DIR não configurado.");
+
+  const { randomUUID } = await import("crypto");
+  const uuid = randomUUID();
+  const fullPath = `${privateDir}/uploads/${uuid}`;
+  const { bucketName, objectName } = parseObjectPath(fullPath);
+  const objectKey = `/${bucketName}/${objectName}`;
+  const fileUrl = `https://storage.googleapis.com/${bucketName}/${objectName}`;
+
+  const bucket = storageClient.bucket(bucketName);
+  const file = bucket.file(objectName);
+  await file.save(buffer, { contentType: mimeType, resumable: false });
+
+  return { objectKey, fileUrl };
+}
+
 export async function deleteObject(objectKey: string): Promise<void> {
   const { bucketName, objectName } = parseObjectPath(objectKey);
   const bucket = storageClient.bucket(bucketName);

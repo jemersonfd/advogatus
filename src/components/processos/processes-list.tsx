@@ -1,11 +1,18 @@
 "use client";
 
 import { createProcess, deleteProcess, updateProcess } from "@/app/actions/processes";
+import { ProcessImportForm } from "@/components/processos/process-import-form";
+import { ProcessClientMerge } from "@/components/processos/process-client-merge";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatProcessMoneyBRL } from "@/lib/process-money";
+import { ProcessJudicialFields, type ProcessJudicialData } from "@/components/processos/process-judicial-fields";
+import { ProcessHearingsEditor } from "@/components/processos/process-hearings-editor";
+import type { ProcessHearingView } from "@/lib/process-hearings";
+import { groupProcessList } from "@/lib/process-group-types";
 
 /* ── Types ── */
 
@@ -19,24 +26,56 @@ export type ProcessItem = {
   companyName: string | null;
   clientId: string | null;
   clientName: string | null;
+  dataProviderOverride: "DATAJUD" | "JUDIT" | null;
+  juditTrackingActive: boolean;
+  interestedClients: { id: string; name: string }[];
   assignees: { id: string; name: string }[];
   createdAt: string;
   stepCount: number;
   lastStepAt: string | null;
   parties: PartyItem[];
+  hearings: ProcessHearingView[];
   legalArea: string | null;
-  caseValue: number | null;
+  caseValue: string | null;
   caseValueVisible: boolean;
   phase: string | null;
   risk: string | null;
-  judgmentValue: number | null;
+  judgmentValue: string | null;
   tribunal: string | null;
   vara: string | null;
+  distributedAt: string | null;
+  lastDistributionAt: string | null;
+  judicialData: ProcessJudicialData;
+  groupId?: string | null;
+  groupTitle?: string | null;
+  groupLabel?: string | null;
+  groupKind?: "TRAMITATION" | "OVERLAP" | null;
+  courtInstance?: string | null;
 };
 
-export type PersonOption = { id: string; name: string; companyId: string };
-export type CompanyOption = { id: string; name: string };
-export type PartyItem = { pole: "ACTIVE" | "PASSIVE"; name: string; document: string | null };
+const EMPTY_PROCESS_HEARINGS: ProcessHearingView[] = [];
+
+export type PersonOption = {
+  id: string;
+  name: string;
+  companyId: string;
+  processDataProvider?: "DATAJUD" | "JUDIT";
+  juditTrackingDefault?: boolean;
+};
+export type CompanyOption = { id: string; name: string; defaultDataProvider: "DATAJUD" | "JUDIT" };
+export type PartyPole = string;
+export type PartyItem = {
+  id?: string;
+  pole: PartyPole;
+  name: string;
+  proceduralRole?: string | null;
+  originalIdentification?: string | null;
+  document: string | null;
+  address?: string | null;
+  email?: string | null;
+  externalRepresentations?: { id: string; name: string }[];
+  internalRepresentations?: { id: string; name: string }[];
+};
 
 /* ── Constants ── */
 
@@ -92,8 +131,8 @@ const LEGAL_AREAS = [
 
 const JUDGMENT_PHASES = ["CUMPRIMENTO", "EXECUCAO"];
 
-function fmtBRL(v: number) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
+function fmtBRL(v: string) {
+  return formatProcessMoneyBRL(v);
 }
 
 /* ── Main component ── */
@@ -106,6 +145,9 @@ export function ProcessesList({
   canEdit,
   canSelectCompany,
   defaultCompanyId,
+  currentUserId,
+  unassignedCount,
+  canManageResponsibilityReport,
 }: {
   processes: ProcessItem[];
   clients: PersonOption[];
@@ -114,9 +156,15 @@ export function ProcessesList({
   canEdit: boolean;
   canSelectCompany: boolean;
   defaultCompanyId: string | null;
+  currentUserId: string;
+  unassignedCount: number;
+  canManageResponsibilityReport: boolean;
 }) {
   const router = useRouter();
   const [openCreate, setOpenCreate] = useState(false);
+  const [openImport, setOpenImport] = useState(false);
+  const [openClientMerge, setOpenClientMerge] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
   const [editing, setEditing] = useState<ProcessItem | null>(null);
   const [deleting, setDeleting] = useState<ProcessItem | null>(null);
   const [searchNumber, setSearchNumber] = useState("");
@@ -125,12 +173,26 @@ export function ProcessesList({
   const filtered = useMemo(() => {
     const num = searchNumber.trim().toLowerCase();
     const cli = searchClient.trim().toLowerCase();
-    return processes.filter((p) => {
-      const matchNum = !num || (p.number?.toLowerCase().includes(num) ?? false);
-      const matchCli = !cli || (p.clientName?.toLowerCase().includes(cli) ?? false);
+    const matches = (p: ProcessItem) => {
+      const members = p.groupId ? processes.filter((member) => member.groupId === p.groupId) : [p];
+      const matchNum = !num || members.some((member) => [
+        member.number, member.title, member.description, member.status, member.companyName, member.clientName,
+        member.tribunal, member.vara, member.courtInstance, member.legalArea, member.phase, member.risk,
+        member.groupTitle, member.groupLabel, ...member.assignees.map((a) => a.name),
+        ...member.interestedClients.map((c) => c.name), ...member.parties.map((party) => party.name),
+      ].some((value) => value?.toLowerCase().includes(num)));
+      const matchCli = !cli || members.some((member) =>
+        [member.clientName, ...member.interestedClients.map((c) => c.name)].some((value) => value?.toLowerCase().includes(cli))
+      );
       return matchNum && matchCli;
-    });
+    };
+    const matched = processes.filter(matches);
+    const matchedGroups = new Set(matched.map((p) => p.groupId).filter((id): id is string => !!id));
+    const included = processes.filter((p) => p.groupId ? matchedGroups.has(p.groupId) : matches(p));
+    return groupProcessList(included);
   }, [processes, searchNumber, searchClient]);
+  const underlyingVisibleCount = filtered.reduce((sum, p) => sum + (p.groupedRecords.length || 1), 0);
+  const hasFilters = !!(searchNumber || searchClient);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg shadow-sm">
@@ -139,22 +201,47 @@ export function ProcessesList({
         <div>
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Processos</h2>
           <p className="mt-0.5 text-sm text-slate-400 dark:text-slate-500">
-            {filtered.length} {filtered.length === 1 ? "processo" : "processos"}
-            {(searchNumber || searchClient) && processes.length !== filtered.length && (
-              <span> · {processes.length} no total</span>
-            )}
+            {filtered.length} {filtered.length === 1 ? "item" : "itens"} visíveis
+            <span> · {underlyingVisibleCount} {underlyingVisibleCount === 1 ? "registro" : "registros"}{hasFilters ? ` de ${processes.length}` : ""}</span>
           </p>
         </div>
         {canEdit && (
-          <button
-            type="button"
-            onClick={() => setOpenCreate(true)}
-            className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
-          >
-            <PlusIcon />
-            <span className="hidden sm:inline">Novo processo</span>
-            <span className="sm:hidden">Novo</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {canManageResponsibilityReport && unassignedCount > 0 && (
+              <Link
+                href="/dashboard/processos/responsaveis-pendentes"
+                className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-900 transition hover:bg-amber-100"
+              >
+                Corrigir responsáveis ({unassignedCount})
+              </Link>
+            )}
+              <button
+                type="button"
+                onClick={() => setOpenClientMerge(true)}
+                title="Atualizar clientes e fases"
+                aria-label="Atualizar clientes e fases"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkpanel text-slate-600 dark:text-slate-300 shadow-sm transition hover:border-brand hover:bg-brand-50 hover:text-brand dark:hover:bg-brand/10"
+              >
+                <CrossArrowsIcon />
+              </button>
+            <button
+              type="button"
+              onClick={() => setOpenImport(true)}
+              className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-darkline bg-white dark:bg-darkpanel px-3 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-sm transition hover:border-brand hover:text-brand"
+            >
+              <UploadIcon />
+              <span>Importar Lote</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpenCreate(true)}
+              className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
+            >
+              <PlusIcon />
+              <span className="hidden sm:inline">Novo processo</span>
+              <span className="sm:hidden">Novo</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -167,7 +254,7 @@ export function ProcessesList({
               type="search"
               value={searchNumber}
               onChange={(e) => setSearchNumber(e.target.value)}
-              placeholder="Número do processo…"
+              placeholder="Número, título ou tramitação…"
               className="w-full rounded-lg border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel py-2 pl-9 pr-4 text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none transition focus:border-brand focus:bg-white dark:focus:bg-darkbg focus:ring-2 focus:ring-brand/20"
             />
           </div>
@@ -205,46 +292,56 @@ export function ProcessesList({
                       <FolderIcon />
                     </div>
                     <span className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">
-                      {p.title}
+                      {p.groupId ? p.groupTitle || p.title : p.title}
                     </span>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
+                  {!p.groupId && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
                     {STATUS_LABELS[p.status] ?? p.status}
-                  </span>
+                  </span>}
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  {p.number && (
+                  {!p.groupId && p.number && (
                     <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                       <HashIcon />
                       <span className="font-mono">{p.number}</span>
                     </div>
                   )}
-                  {p.clientName && (
+                  {!p.groupId && p.clientName && (
                     <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                       <PersonIcon />
                       <span className="truncate">{p.clientName}</span>
                     </div>
                   )}
-                  {p.assignees.length > 0 && (
+                  {p.groupId && p.groupedRecords.length > 0 && (
+                    <div className="mt-1 space-y-1 rounded-lg bg-slate-50 p-2.5 dark:bg-darkpanel">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{p.groupedRecords.length} registros relacionados · tramitações independentes</p>
+                      {p.groupedRecords.map((member) => <div key={member.id} className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                        <span className="rounded bg-white px-1.5 py-0.5 font-semibold dark:bg-darkbg">{member.groupLabel || "Sem rótulo"}</span>
+                        {member.groupKind === "OVERLAP" && <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold uppercase text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Sobreposto</span>}
+                        <span className="font-mono">{member.number || "Número não informado"}</span>
+                      </div>)}
+                    </div>
+                  )}
+                  {!p.groupId && p.assignees.length > 0 && (
                     <div className="flex items-start gap-1.5 text-xs text-slate-400 dark:text-slate-500">
                       <BriefcaseIcon className="mt-0.5 shrink-0" />
                       <span className="truncate">{p.assignees.map((a) => a.name).join(", ")}</span>
                     </div>
                   )}
-                  {p.legalArea && (
+                  {!p.groupId && p.legalArea && (
                     <div className="flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500">
                       <ScaleIcon />
                       <span>{LEGAL_AREAS.find((a) => a.value === p.legalArea)?.label ?? p.legalArea}</span>
                     </div>
                   )}
-                  {p.phase && (
+                  {!p.groupId && p.phase && (
                     <div className="flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500">
                       <LayersIcon />
                       <span>{PHASE_LABELS[p.phase] ?? p.phase}</span>
                     </div>
                   )}
-                  {p.risk && (
+                  {!p.groupId && p.risk && (
                     <span className={`self-start rounded-full px-2 py-0.5 text-[10px] font-semibold ${RISK_COLORS[p.risk] ?? "bg-slate-100 text-slate-600"}`}>
                       Risco: {RISK_LABELS[p.risk] ?? p.risk}
                     </span>
@@ -255,16 +352,16 @@ export function ProcessesList({
                   <div className="flex min-w-0 flex-col gap-0.5 text-xs text-slate-400 dark:text-slate-500">
                     <span className="flex items-center gap-1">
                       <StepsIcon />
-                      {p.stepCount} {p.stepCount === 1 ? "movimentação" : "movimentações"}
+                      {p.groupId ? `${p.stepCount} movimentações no total` : `${p.stepCount} ${p.stepCount === 1 ? "movimentação" : "movimentações"}`}
                     </span>
                     <span className="flex items-center gap-1">
                       <ClockIcon />
                       {p.lastStepAt
-                        ? `Última: ${new Date(p.lastStepAt).toLocaleDateString("pt-BR")}`
+                        ? `${p.groupId ? "Atividade mais recente entre registros" : "Última"}: ${new Date(p.lastStepAt).toLocaleDateString("pt-BR", { timeZone: "America/Recife" })}`
                         : "Sem movimentações"}
                     </span>
                   </div>
-                  {canEdit && (
+                  {canEdit && !p.groupId && (
                     <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <button type="button" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar">
                         <EditIcon />
@@ -310,38 +407,44 @@ export function ProcessesList({
                 className="group cursor-pointer border-b border-slate-50 dark:border-darkline transition-colors last:border-0 hover:bg-slate-50/70 dark:hover:bg-darkpanel/50"
               >
                 <td className="px-6 py-3.5 text-slate-500 dark:text-slate-400">
-                  {p.number ? <span className="font-mono text-xs">{p.number}</span> : <span className="text-slate-300 dark:text-slate-600">—</span>}
+                    {p.groupId ? <span className="text-xs font-semibold text-brand">{p.groupedRecords.length} registros</span> : p.number ? <span className="font-mono text-xs">{p.number}</span> : <span className="text-slate-300 dark:text-slate-600">—</span>}
                 </td>
                 <td className="px-6 py-3.5">
                   <span className="font-medium text-slate-900 dark:text-slate-100 group-hover:text-brand">
-                    {p.title}
+                    {p.groupId ? p.groupTitle || p.title : p.title}
+                    {p.groupId && <div className="mt-1 flex max-w-md flex-wrap gap-1">
+                      {p.groupedRecords.map((member) => <span key={member.id} className={`rounded px-1.5 py-0.5 text-[10px] ${member.groupKind === "OVERLAP" ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" : "bg-slate-100 text-slate-600 dark:bg-darkpanel dark:text-slate-300"}`}>{member.groupLabel || "Sem rótulo"} · {member.number || "sem número"}{member.groupKind === "OVERLAP" ? " · SOBREPOSTO" : ""}</span>)}
+                    </div>}
+                    {p.groupId && <p className="mt-1 text-[10px] font-medium text-slate-400">{p.stepCount} movimentações no total · tramitações independentes</p>}
                   </span>
                 </td>
                 <td className="px-6 py-3.5 text-slate-500 dark:text-slate-400">
-                  {p.clientName ?? <span className="text-slate-300 dark:text-slate-600">—</span>}
+                  {p.groupId ? <span className="text-xs text-slate-400">Registros independentes</span> : p.clientName ?? <span className="text-slate-300 dark:text-slate-600">—</span>}
                 </td>
                 <td className="px-6 py-3.5">
                   <div className="flex flex-col gap-0.5">
-                    {p.legalArea && <span className="text-xs text-slate-500 dark:text-slate-400">{LEGAL_AREAS.find((a) => a.value === p.legalArea)?.label ?? p.legalArea}</span>}
-                    {p.phase && <span className="text-xs text-slate-400 dark:text-slate-500">{PHASE_LABELS[p.phase] ?? p.phase}</span>}
-                    {!p.legalArea && !p.phase && <span className="text-slate-300 dark:text-slate-600">—</span>}
+                    {!p.groupId && p.legalArea && <span className="text-xs text-slate-500 dark:text-slate-400">{LEGAL_AREAS.find((a) => a.value === p.legalArea)?.label ?? p.legalArea}</span>}
+                    {!p.groupId && p.phase && <span className="text-xs text-slate-400 dark:text-slate-500">{PHASE_LABELS[p.phase] ?? p.phase}</span>}
+                    {p.groupId && <span className="text-xs text-slate-400">Visualização agregada indisponível</span>}
+                    {!p.groupId && !p.legalArea && !p.phase && <span className="text-slate-300 dark:text-slate-600">—</span>}
                   </div>
                 </td>
                 <td className="px-6 py-3.5">
-                  {p.risk ? (
+                  {!p.groupId && p.risk ? (
                     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${RISK_COLORS[p.risk] ?? "bg-slate-100 text-slate-600"}`}>
                       {RISK_LABELS[p.risk] ?? p.risk}
                     </span>
                   ) : <span className="text-slate-300">—</span>}
                 </td>
                 <td className="px-6 py-3.5">
-                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
+                  {!p.groupId && <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_COLORS[p.status] ?? "bg-slate-100 text-slate-600"}`}>
                     {STATUS_LABELS[p.status] ?? p.status}
-                  </span>
+                  </span>}
+                  {p.groupId && <span className="text-xs text-slate-400">Por registro</span>}
                 </td>
                 <td className="px-6 py-3.5">
                   <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-                    {canEdit ? (
+                    {canEdit && !p.groupId ? (
                       <>
                         <button type="button" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand" title="Editar">
                           <EditIcon />
@@ -350,7 +453,7 @@ export function ProcessesList({
                           <TrashIcon />
                         </button>
                       </>
-                    ) : (
+                    ) : p.groupId ? <span className="text-xs text-slate-400">Abra o registro para editar</span> : (
                       <span className="text-slate-300">—</span>
                     )}
                   </div>
@@ -362,6 +465,24 @@ export function ProcessesList({
       </div>
 
       {/* Modals */}
+      <AppModal open={openImport} onClose={() => { if (!importBusy) setOpenImport(false); }} title="Importar processos em lote" size="2xl">
+        <ProcessImportForm
+          companies={companies}
+          canSelectCompany={canSelectCompany}
+          defaultCompanyId={defaultCompanyId}
+          onBusyChange={setImportBusy}
+          onDone={() => setOpenImport(false)}
+        />
+      </AppModal>
+
+      <ProcessClientMerge
+        open={openClientMerge}
+        onClose={() => setOpenClientMerge(false)}
+        companies={companies}
+        canSelectCompany={canSelectCompany}
+        defaultCompanyId={defaultCompanyId}
+      />
+
       <AppModal open={openCreate} onClose={() => setOpenCreate(false)} title="Novo processo">
         <ProcessForm
           clients={clients}
@@ -369,6 +490,7 @@ export function ProcessesList({
           companies={companies}
           canSelectCompany={canSelectCompany}
           defaultCompanyId={defaultCompanyId}
+          currentUserId={currentUserId}
           onSubmitted={() => setOpenCreate(false)}
         />
       </AppModal>
@@ -382,6 +504,7 @@ export function ProcessesList({
             companies={companies}
             canSelectCompany={canSelectCompany}
             defaultCompanyId={defaultCompanyId}
+            currentUserId={currentUserId}
             onSubmitted={() => setEditing(null)}
           />
         )}
@@ -499,13 +622,19 @@ function ComboboxPicker({
   );
 }
 
-/* ── Parties picker (suporta múltiplas partes por polo) ── */
+/* ── Editor compartilhado de partes e participantes ── */
 
 type PartyRow = {
+  id?: string;
   key: string;
   mode: "CLIENT" | "MANUAL";
+  pole: string;
   name: string;
+  proceduralRole: string;
+  originalIdentification: string;
   document: string;
+  address: string;
+  email: string;
   selectedClientId: string;
 };
 
@@ -513,18 +642,13 @@ function makeKey() {
   return `p_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
 }
 
-export function PartiesPicker({
-  pole,
-  label,
+export function ProcessPartiesEditor({
   initial,
   clients,
   fieldName,
 }: {
-  pole: "ACTIVE" | "PASSIVE";
-  label: string;
-  initial: { name: string; document: string | null }[];
+  initial: PartyItem[];
   clients: PersonOption[];
-  /** Nome do hidden input que carrega o JSON serializado */
   fieldName: string;
 }) {
   const [rows, setRows] = useState<PartyRow[]>(() =>
@@ -533,15 +657,20 @@ export function PartiesPicker({
       : initial.map((p) => {
           const matched = clients.find((c) => c.name === p.name);
           return {
+            id: p.id,
             key: makeKey(),
             mode: matched ? "CLIENT" : "MANUAL",
+            pole: p.pole,
             name: p.name,
+            proceduralRole: p.proceduralRole ?? "",
+            originalIdentification: p.originalIdentification ?? "",
             document: p.document ?? "",
+            address: p.address ?? "",
+            email: p.email ?? "",
             selectedClientId: matched?.id ?? "",
           };
         })
   );
-
   function update(key: string, patch: Partial<PartyRow>) {
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   }
@@ -551,43 +680,81 @@ export function PartiesPicker({
   function add() {
     setRows((prev) => [
       ...prev,
-      { key: makeKey(), mode: "CLIENT", name: "", document: "", selectedClientId: "" },
+      {
+        key: makeKey(),
+        mode: "MANUAL",
+        pole: "OTHER",
+        name: "",
+        proceduralRole: "",
+        originalIdentification: "",
+        document: "",
+        address: "",
+        email: "",
+        selectedClientId: "",
+      },
     ]);
   }
 
   const json = JSON.stringify(
     rows
-      .map((r) => ({ name: r.name.trim(), document: r.document.trim() }))
-      .filter((r) => r.name.length > 0)
+      .map((r) => ({
+        ...(r.id ? { id: r.id } : {}),
+        pole: r.pole,
+        name: r.name.trim(),
+        proceduralRole: r.proceduralRole.trim(),
+        originalIdentification: r.originalIdentification.trim(),
+        document: r.document.trim(),
+        address: r.address.trim(),
+        email: r.email.trim(),
+      }))
+      .filter((r) => r.name.length > 0 || "id" in r)
   );
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel p-3 space-y-2">
+    <div className="sm:col-span-2 rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel p-3 space-y-3">
       <div className="flex items-center gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Partes e participantes</p>
+          <p className="mt-0.5 text-[11px] text-slate-400">Usar um cliente apenas preenche o nome; não concede acesso ao portal.</p>
+        </div>
         <button
           type="button"
           onClick={add}
           className="ml-auto inline-flex items-center gap-1 rounded-lg border border-brand/20 bg-white dark:bg-darkbg px-2.5 py-1 text-[11px] font-semibold text-brand transition hover:bg-brand-50 dark:hover:bg-brand/10"
         >
-          <PlusIcon /> Adicionar
+          <PlusIcon /> Adicionar participante
         </button>
       </div>
 
+      <input type="hidden" name={fieldName} value={json} />
       {rows.length === 0 ? (
-        <p className="px-1 text-xs text-slate-400">Nenhuma parte adicionada.</p>
+        <p className="px-1 text-xs text-slate-400">Nenhuma parte ou participante adicionado.</p>
       ) : (
         <div className="space-y-2">
           {rows.map((row) => (
-            <div key={row.key} className="rounded-lg border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg p-2.5 space-y-2">
-              <div className="flex items-center gap-2">
+            <div key={row.key} className="rounded-lg border border-slate-200 dark:border-darkline bg-white dark:bg-darkbg p-3 space-y-3">
+              <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                <select
+                  aria-label="Polo ou tipo de participante"
+                  value={row.pole}
+                  onChange={(event) => update(row.key, { pole: event.target.value })}
+                  className={inputCls}
+                >
+                  <option value="ACTIVE">Polo ativo</option>
+                  <option value="PASSIVE">Polo passivo</option>
+                  <option value="THIRD_PARTY">Terceiro participante</option>
+                  <option value="OTHER">Outro participante</option>
+                  {!["ACTIVE", "PASSIVE", "THIRD_PARTY", "OTHER"].includes(row.pole) && (
+                    <option value={row.pole}>{row.pole}</option>
+                  )}
+                </select>
                 <div className="flex rounded-lg border border-slate-200 dark:border-darkline overflow-hidden text-[11px] font-semibold">
                   <button
                     type="button"
-                    onClick={() => update(row.key, { mode: "CLIENT", name: "", document: "", selectedClientId: "" })}
+                    onClick={() => update(row.key, { mode: "CLIENT", selectedClientId: "" })}
                     className={`px-2.5 py-1 transition ${row.mode === "CLIENT" ? "bg-brand text-white" : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-darkpanel"}`}
                   >
-                    Cliente
+                    Usar nome de cliente
                   </button>
                   <button
                     type="button"
@@ -618,7 +785,6 @@ export function PartiesPicker({
                       update(row.key, {
                         selectedClientId: opt?.id ?? "",
                         name: opt?.name ?? "",
-                        document: "",
                       })
                     }
                     emptyLabel="Nenhum"
@@ -626,29 +792,63 @@ export function PartiesPicker({
                   />
                 )
               ) : (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2 sm:grid-cols-2">
                   <input
                     type="text"
-                    placeholder="Nome completo"
+                    placeholder="Nome da parte ou participante"
                     value={row.name}
                     onChange={(e) => update(row.key, { name: e.target.value })}
                     className={inputCls}
+                    maxLength={300}
                   />
                   <input
                     type="text"
-                    placeholder="CPF / CNPJ"
+                    placeholder="Documento (CPF, CNPJ ou outro)"
                     value={row.document}
-                    onChange={(e) => update(row.key, { document: maskCpfCnpj(e.target.value) })}
+                    onChange={(e) => update(row.key, { document: e.target.value })}
                     className={inputCls}
+                    maxLength={80}
                   />
                 </div>
               )}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  placeholder="Papel processual"
+                  value={row.proceduralRole}
+                  onChange={(e) => update(row.key, { proceduralRole: e.target.value })}
+                  className={inputCls}
+                  maxLength={255}
+                />
+                <input
+                  type="text"
+                  placeholder="Identificação original no processo"
+                  value={row.originalIdentification}
+                  onChange={(e) => update(row.key, { originalIdentification: e.target.value })}
+                  className={inputCls}
+                  maxLength={255}
+                />
+                <input
+                  type="email"
+                  placeholder="E-mail"
+                  value={row.email}
+                  onChange={(e) => update(row.key, { email: e.target.value })}
+                  className={inputCls}
+                  maxLength={320}
+                />
+                <textarea
+                  placeholder="Endereço"
+                  value={row.address}
+                  onChange={(e) => update(row.key, { address: e.target.value })}
+                  className={`${inputCls} resize-y`}
+                  maxLength={2000}
+                  rows={2}
+                />
+              </div>
             </div>
           ))}
         </div>
       )}
-
-      <input type="hidden" name={fieldName} value={json} data-pole={pole} />
     </div>
   );
 }
@@ -659,10 +859,14 @@ function AssigneePicker({
   lawyers,
   selectedIds,
   onChange,
+  inputName = "assigneeIds",
+  placeholder = "Selecionar responsáveis…",
 }: {
   lawyers: PersonOption[];
   selectedIds: string[];
   onChange: (ids: string[]) => void;
+  inputName?: string;
+  placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -702,7 +906,7 @@ function AssigneePicker({
     <div ref={ref} className="relative mt-1">
       {/* Hidden inputs for form submission */}
       {selectedIds.map((id) => (
-        <input key={id} type="hidden" name="assigneeIds" value={id} />
+        <input key={id} type="hidden" name={inputName} value={id} />
       ))}
 
       {/* Chips trigger */}
@@ -714,7 +918,7 @@ function AssigneePicker({
         className="min-h-[42px] flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 dark:border-darkline bg-slate-50 dark:bg-darkpanel px-2.5 py-2 cursor-pointer transition hover:bg-white dark:hover:bg-darkline"
       >
         {selectedIds.length === 0 ? (
-          <span className="px-1 text-sm text-slate-400">Selecionar responsáveis…</span>
+          <span className="px-1 text-sm text-slate-400">{placeholder}</span>
         ) : (
           selectedIds.map((id) => {
             const lawyer = lawyers.find((l) => l.id === id);
@@ -791,17 +995,25 @@ const WIZARD_STEPS = [
   { label: "Identificação" },
   { label: "Partes" },
   { label: "Jurídico & Financeiro" },
+  { label: "Dados judiciais" },
+  { label: "Fonte de Dados" },
 ];
 
 function WizardStepIndicator({ current }: { current: number }) {
   return (
-    <div className="flex items-center gap-0 mb-6">
+    <div className="mb-6 grid grid-cols-5 items-start">
       {WIZARD_STEPS.map((s, i) => {
         const done = i < current;
         const active = i === current;
         return (
-          <div key={i} className="flex items-center flex-1 last:flex-none">
-            <div className="flex flex-col items-center gap-1">
+          <div key={i} className="relative flex min-w-0 flex-col items-center">
+            {i > 0 && (
+              <div
+                className={`absolute top-3.5 h-0.5 transition-colors ${i <= current ? "bg-brand" : "bg-slate-200"}`}
+                style={{ left: "-50%", right: "50%" }}
+              />
+            )}
+            <div className="relative z-10 flex flex-col items-center gap-1">
               <div
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors
                   ${done ? "bg-brand text-white" : active ? "border-2 border-brand bg-white dark:bg-darkbg text-brand" : "border-2 border-slate-200 dark:border-darkline bg-white dark:bg-darkbg text-slate-400"}`}
@@ -812,13 +1024,10 @@ function WizardStepIndicator({ current }: { current: number }) {
                   i + 1
                 )}
               </div>
-              <span className={`hidden sm:block text-[10px] font-semibold whitespace-nowrap ${active ? "text-brand" : done ? "text-slate-500" : "text-slate-300"}`}>
+              <span className={`hidden px-1 text-center text-[10px] font-semibold leading-tight sm:block ${active ? "text-brand" : done ? "text-slate-500" : "text-slate-300"}`}>
                 {s.label}
               </span>
             </div>
-            {i < WIZARD_STEPS.length - 1 && (
-              <div className={`flex-1 h-0.5 mx-1 mb-4 transition-colors ${done ? "bg-brand" : "bg-slate-200"}`} />
-            )}
           </div>
         );
       })}
@@ -835,6 +1044,7 @@ function ProcessForm({
   companies,
   canSelectCompany,
   defaultCompanyId,
+  currentUserId,
   onSubmitted,
 }: {
   process?: ProcessItem;
@@ -843,27 +1053,50 @@ function ProcessForm({
   companies: CompanyOption[];
   canSelectCompany: boolean;
   defaultCompanyId: string | null;
+  currentUserId: string;
   onSubmitted: () => void;
 }) {
   const initialCompanyId = process?.companyId ?? defaultCompanyId ?? "";
+  const currentUserIsLawyerInInitialCompany =
+    lawyers.some((lawyer) => lawyer.id === currentUserId && lawyer.companyId === initialCompanyId);
+  const defaultAssigneeId = !process && currentUserIsLawyerInInitialCompany ? currentUserId : "";
+  const initialAssigneeIds = process
+    ? process.assignees.map((assignee) => assignee.id)
+    : defaultAssigneeId
+      ? [defaultAssigneeId]
+      : [];
   const [step, setStep] = useState(0);
   const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId);
-  const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>(
-    process?.assignees.map((a) => a.id) ?? []
-  );
+  const [number, setNumber] = useState(process?.number ?? "");
+  const [title, setTitle] = useState(process?.title ?? "");
+  const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>(initialAssigneeIds);
   const [selectedClientId, setSelectedClientId] = useState(process?.clientId ?? "");
+  const [providerOverride, setProviderOverride] = useState<"INHERIT" | "DATAJUD" | "JUDIT">(
+    process?.juditTrackingActive ? "JUDIT" : process?.dataProviderOverride ?? "INHERIT"
+  );
+  const initialClient = clients.find((client) => client.id === process?.clientId);
+  const [juditTrackingRequested, setJuditTrackingRequested] = useState(
+    process?.juditTrackingActive ?? (!process && !!initialClient?.juditTrackingDefault)
+  );
+  const [selectedInterestedClientIds, setSelectedInterestedClientIds] = useState<string[]>(
+    process?.interestedClients?.map((c) => c.id) ?? []
+  );
   const [phase, setPhase] = useState(process?.phase ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [trackingConfirmationOpen, setTrackingConfirmationOpen] = useState(false);
+  const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
 
-  const action = async (fd: FormData) => {
+  const saveProcess = async (fd: FormData) => {
     setErrorMsg(null);
     setSubmitting(true);
     try {
       if (process) {
-        await updateProcess(fd);
+        const result = await updateProcess(fd);
+        if (result.warning) window.alert(result.warning);
       } else {
-        await createProcess(fd);
+        const result = await createProcess(fd);
+        if (result.warning) window.alert(result.warning);
       }
       onSubmitted();
     } catch (err) {
@@ -873,12 +1106,25 @@ function ProcessForm({
     }
   };
 
+  const action = async (fd: FormData) => {
+    if (juditTrackingRequested && !process?.juditTrackingActive) {
+      setPendingFormData(fd);
+      setTrackingConfirmationOpen(true);
+      return;
+    }
+    await saveProcess(fd);
+  };
+
   /** Valida os campos obrigatórios do passo atual antes de avançar.
    *  Os campos required ficam ocultos via `display:none` quando o passo
    *  não está visível, e o navegador bloqueia silenciosamente o submit
    *  ao tentar focar um inválido. Para evitar isso, validamos por etapa
    *  e usamos `noValidate` no form. */
   function tryAdvance(formEl: HTMLFormElement | null) {
+    if (step === 0 && selectedAssigneeIds.length === 0) {
+      setErrorMsg("Selecione ao menos um advogado responsável.");
+      return;
+    }
     if (!formEl) {
       setStep((s) => s + 1);
       return;
@@ -904,11 +1150,20 @@ function ProcessForm({
   const filteredLawyers = canSelectCompany && selectedCompanyId
     ? lawyers.filter((l) => l.companyId === selectedCompanyId)
     : lawyers;
+  const inheritedProvider =
+    filteredClients.find((client) => client.id === selectedClientId)?.processDataProvider ??
+    companies.find((company) => company.id === selectedCompanyId)?.defaultDataProvider ??
+    "DATAJUD";
+  const effectiveProvider = providerOverride === "INHERIT" ? inheritedProvider : providerOverride;
 
   function handleCompanyChange(id: string) {
     setSelectedCompanyId(id);
-    setSelectedAssigneeIds([]);
+    const currentUserIsLawyerInTargetCompany =
+      lawyers.some((lawyer) => lawyer.id === currentUserId && lawyer.companyId === id);
+    setSelectedAssigneeIds(currentUserIsLawyerInTargetCompany ? [currentUserId] : []);
     setSelectedClientId("");
+    setSelectedInterestedClientIds([]);
+    if (!process) setJuditTrackingRequested(false);
   }
 
   const showJudgment = JUDGMENT_PHASES.includes(phase);
@@ -924,6 +1179,51 @@ function ProcessForm({
 
       {/* ── Step 0: Identificação ── */}
       <div data-wizard-step="0" className={`grid gap-4 sm:grid-cols-2 ${step === 0 ? "" : "hidden"}`}>
+        <SectionDivider title="Identificação" />
+
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Número do processo *</label>
+          <input
+            name="number"
+            required
+            minLength={1}
+            value={number}
+            onChange={(event) => setNumber(event.target.value)}
+            className={inputCls}
+            placeholder="0000000-00.0000.0.00.0000"
+          />
+          {!process && (
+            <p className="mt-1 text-[11px] text-slate-500">
+              Informe o número CNJ do processo.
+            </p>
+          )}
+        </div>
+
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Título *</label>
+          <input
+            name="title"
+            required
+            minLength={2}
+            value={title}
+            onChange={(event) => {
+              setTitle(event.target.value);
+            }}
+            className={inputCls}
+            placeholder="Ex: Autor x Réu"
+          />
+        </div>
+
+        <div>
+          <label className={labelCls}>Status</label>
+          <select name="status" defaultValue={process?.status ?? "ACTIVE"} className={inputCls}>
+            <option value="ACTIVE">Em andamento</option>
+            <option value="CLOSED">Encerrado</option>
+            <option value="ARCHIVED">Arquivado</option>
+          </select>
+        </div>
+        <SectionDivider title="Vínculo e responsáveis" />
+
         {canSelectCompany && (
           <div className="sm:col-span-2">
             <label className={labelCls}>Escritório *</label>
@@ -939,7 +1239,15 @@ function ProcessForm({
           <ComboboxPicker
             options={filteredClients}
             selectedId={selectedClientId}
-            onSelect={(opt) => setSelectedClientId(opt?.id ?? "")}
+            onSelect={(opt) => {
+              const clientId = opt?.id ?? "";
+              setSelectedClientId(clientId);
+              if (!process) {
+                setJuditTrackingRequested(
+                  !!filteredClients.find((client) => client.id === clientId)?.juditTrackingDefault
+                );
+              }
+            }}
             emptyLabel="Nenhum"
             placeholder="Selecionar cliente…"
           />
@@ -949,50 +1257,44 @@ function ProcessForm({
         </div>
 
         <div className="sm:col-span-2">
-          <label className={labelCls}>Responsáveis</label>
-          <AssigneePicker lawyers={filteredLawyers} selectedIds={selectedAssigneeIds} onChange={setSelectedAssigneeIds} />
+          <label className={labelCls}>
+            Outros Interessados (opcional){" "}
+            {selectedInterestedClientIds.length > 0 && (
+              <span className="ml-1 rounded-full bg-slate-400 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                {selectedInterestedClientIds.length}
+              </span>
+            )}
+          </label>
+          <AssigneePicker
+            lawyers={filteredClients.filter((c) => c.id !== selectedClientId)}
+            selectedIds={selectedInterestedClientIds}
+            onChange={setSelectedInterestedClientIds}
+            inputName="interestedClientIds"
+            placeholder="Adicionar outros clientes interessados…"
+          />
         </div>
-
-        <SectionDivider title="Identificação" />
 
         <div className="sm:col-span-2">
-          <label className={labelCls}>Título *</label>
-          <input name="title" required minLength={2} defaultValue={process?.title ?? ""} className={inputCls} placeholder="Ex: Ação de cobrança — João Silva" />
+          <label className={labelCls}>Advogados responsáveis *</label>
+          <AssigneePicker
+            lawyers={filteredLawyers}
+            selectedIds={selectedAssigneeIds}
+            onChange={setSelectedAssigneeIds}
+          />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Consultas autenticadas ao PJe usam somente a credencial do usuário que as solicitar.
+          </p>
         </div>
-        <div>
-          <label className={labelCls}>Número *</label>
-          <input name="number" required minLength={1} defaultValue={process?.number ?? ""} className={inputCls} placeholder="0000000-00.0000.0.00.0000" />
-        </div>
-        <div>
-          <label className={labelCls}>Status</label>
-          <select name="status" defaultValue={process?.status ?? "ACTIVE"} className={inputCls}>
-            <option value="ACTIVE">Em andamento</option>
-            <option value="CLOSED">Encerrado</option>
-            <option value="ARCHIVED">Arquivado</option>
-          </select>
-        </div>
+
       </div>
 
       {/* ── Step 1: Partes ── */}
       <div data-wizard-step="1" className={`grid gap-4 sm:grid-cols-2 ${step === 1 ? "" : "hidden"}`}>
-        <div className="sm:col-span-2">
-          <PartiesPicker
-            pole="ACTIVE"
-            label="Polo ativo (autores)"
-            fieldName="partiesActiveJson"
-            initial={(process?.parties ?? []).filter((p) => p.pole === "ACTIVE")}
-            clients={filteredClients}
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <PartiesPicker
-            pole="PASSIVE"
-            label="Polo passivo (réus)"
-            fieldName="partiesPassiveJson"
-            initial={(process?.parties ?? []).filter((p) => p.pole === "PASSIVE")}
-            clients={filteredClients}
-          />
-        </div>
+        <ProcessPartiesEditor
+          initial={process?.parties ?? []}
+          clients={filteredClients}
+          fieldName="partiesJson"
+        />
       </div>
 
       {/* ── Step 2: Jurídico & Financeiro ── */}
@@ -1026,15 +1328,6 @@ function ProcessForm({
             <option value="MUITO_ALTO">Muito Alto</option>
           </select>
         </div>
-        <div>
-          <label className={labelCls}>Tribunal (opcional)</label>
-          <input type="text" name="tribunal" defaultValue={process?.tribunal ?? ""} className={inputCls} placeholder="Ex: TJSP" />
-        </div>
-        <div className="sm:col-span-2">
-          <label className={labelCls}>Vara (opcional)</label>
-          <input type="text" name="vara" defaultValue={process?.vara ?? ""} className={inputCls} placeholder="Ex: 3ª Vara Cível" />
-        </div>
-
         <SectionDivider title="Financeiro" />
         <div>
           <label className={labelCls}>Valor da causa (R$)</label>
@@ -1048,9 +1341,11 @@ function ProcessForm({
         </div>
         <div className="flex items-end pb-2.5">
           <label className="flex cursor-pointer items-center gap-2.5">
+            <input type="hidden" name="caseValueVisible" value="false" />
             <input
               type="checkbox"
               name="caseValueVisible"
+              value="true"
               defaultChecked={process?.caseValueVisible ?? false}
               className="h-4 w-4 rounded accent-brand"
             />
@@ -1076,6 +1371,71 @@ function ProcessForm({
         </div>
       </div>
 
+      {/* ── Step 3: Dados judiciais ── */}
+      <div data-wizard-step="3" className={`grid gap-4 sm:grid-cols-2 ${step === 3 ? "" : "hidden"}`}>
+        <ProcessJudicialFields value={process?.judicialData} />
+        <SectionDivider title="Audiências" />
+        <ProcessHearingsEditor initial={process?.hearings ?? EMPTY_PROCESS_HEARINGS} />
+      </div>
+
+      {/* ── Step 4: Fonte de dados e monitoramento ── */}
+      <div data-wizard-step="4" className={`grid gap-4 sm:grid-cols-2 ${step === 4 ? "" : "hidden"}`}>
+        <SectionDivider title="Fonte de dados" />
+        <div className="sm:col-span-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
+          <label className={labelCls}>Fonte de dados deste processo</label>
+          <select
+            name={process?.juditTrackingActive ? undefined : "dataProviderOverride"}
+            disabled={process?.juditTrackingActive}
+            value={providerOverride}
+            onChange={(event) => {
+              const nextOverride = event.target.value as "INHERIT" | "DATAJUD" | "JUDIT";
+              setProviderOverride(nextOverride);
+              const nextEffective = nextOverride === "INHERIT" ? inheritedProvider : nextOverride;
+              if (nextEffective !== "JUDIT") setJuditTrackingRequested(false);
+            }}
+            className={inputCls}
+          >
+            <option value="INHERIT">Herdar do cliente / escritório</option>
+            <option value="DATAJUD">DataJud (CNJ) somente neste processo</option>
+            <option value="JUDIT">Judit somente neste processo</option>
+          </select>
+          <p className="mt-1 text-xs text-slate-600">
+            Fonte que será consultada: <strong>{effectiveProvider === "JUDIT" ? "Judit" : "DataJud"}</strong>.
+            {process?.juditTrackingActive
+              ? " O monitoramento permanente está ativo e bloqueia mudanças de fonte."
+              : " O monitoramento diário é opcional e exige confirmação."}
+          </p>
+        </div>
+        {process?.juditTrackingActive && (
+          <input type="hidden" name="dataProviderOverride" value={providerOverride} />
+        )}
+        {effectiveProvider === "JUDIT" && (
+          <div className="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+            {process?.juditTrackingActive ? (
+              <>
+                <input type="hidden" name="juditTrackingRequested" value="on" />
+                <p className="text-sm font-semibold text-amber-900">Monitoramento Judit permanente ativo</p>
+                <p className="mt-1 text-xs text-amber-800">Não pode ser desativado. A fonte e o número deste processo ficam bloqueados para preservar a assinatura recorrente.</p>
+              </>
+            ) : (
+              <>
+                <label className="flex cursor-pointer items-start gap-2.5 text-sm font-medium text-amber-900">
+                  <input
+                    type="checkbox"
+                    name="juditTrackingRequested"
+                    checked={juditTrackingRequested}
+                    onChange={(event) => setJuditTrackingRequested(event.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded accent-amber-700"
+                  />
+                  <span>Ativar monitoramento diário da Judit para este processo</span>
+                </label>
+                <p className="mt-1 pl-6 text-xs text-amber-800">Será exibida uma confirmação antes da ativação. Depois de ativo, não poderá ser desativado e poderá gerar cobranças recorrentes.</p>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Erro do servidor */}
       {errorMsg && (
         <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
@@ -1098,7 +1458,7 @@ function ProcessForm({
         ) : (
           <div />
         )}
-        {step < 2 ? (
+        {step < 4 ? (
           <button
             key="btn-next"
             type="button"
@@ -1122,6 +1482,44 @@ function ProcessForm({
           </button>
         )}
       </div>
+      <AppModal
+        open={trackingConfirmationOpen}
+        title="Ativar monitoramento Judit permanente?"
+        onClose={() => {
+          setTrackingConfirmationOpen(false);
+          setPendingFormData(null);
+        }}
+        size="md"
+      >
+        <div className="space-y-4 text-sm text-slate-700">
+          <p>A Judit fará consultas recorrentes diárias para este processo. Isso pode gerar cobranças na sua API paga.</p>
+          <p className="font-semibold text-red-700">Depois de ativado, o monitoramento não poderá ser desativado. O número e a fonte deste processo também ficarão bloqueados.</p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTrackingConfirmationOpen(false);
+                setPendingFormData(null);
+              }}
+              className="rounded-lg border border-slate-200 px-4 py-2 font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const fd = pendingFormData;
+                setTrackingConfirmationOpen(false);
+                setPendingFormData(null);
+                if (fd) void saveProcess(fd);
+              }}
+              className="rounded-lg bg-amber-700 px-4 py-2 font-semibold text-white hover:bg-amber-800"
+            >
+              Confirmar ativação permanente
+            </button>
+          </div>
+        </div>
+      </AppModal>
     </form>
   );
 }
@@ -1153,6 +1551,8 @@ const labelCls = "block text-xs font-semibold uppercase tracking-wide text-slate
 
 /* ── Icons ── */
 function PlusIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>; }
+function CrossArrowsIcon() { return <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="m9.01 14-4 4 4 4v-3H16v-2H9.01v-3ZM21 6l-4-4v3h-6.99v2H17v3l4-4Z" /></svg>; }
+function UploadIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m17 8-5-5-5 5M12 3v12" /></svg>; }
 function EditIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" /></svg>; }
 function TrashIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>; }
 function EyeIcon() { return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>; }

@@ -7,6 +7,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { ROLES } from "@/lib/roles";
 import { randomBytes } from "crypto";
+import { guardAssignedUserMutation } from "@/lib/user-assignee-protection";
 
 const clientCreateSchema = z.object({
   name: z.string().min(2),
@@ -14,6 +15,8 @@ const clientCreateSchema = z.object({
   email: z.string().email().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   password: z.string().min(6).optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   companyId: z.string().min(1),
+  processDataProvider: z.enum(["DATAJUD", "JUDIT"]).optional(),
+  juditTrackingDefault: z.boolean().default(false),
   phone: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   address: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   cpfCnpj: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
@@ -27,6 +30,8 @@ export async function createClient(formData: FormData) {
     email: formData.get("email") || "",
     password: formData.get("password") || "",
     companyId: formData.get("companyId"),
+    processDataProvider: formData.get("processDataProvider") || undefined,
+    juditTrackingDefault: formData.get("juditTrackingDefault") === "on",
     phone: formData.get("phone") || "",
     address: formData.get("address") || "",
     cpfCnpj: formData.get("cpfCnpj") || "",
@@ -35,7 +40,7 @@ export async function createClient(formData: FormData) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   }
 
-  const { name, email, companyId, phone, address, cpfCnpj } = parsed.data;
+  const { name, email, companyId, phone, address, cpfCnpj, processDataProvider, juditTrackingDefault } = parsed.data;
   let { username, password } = parsed.data;
 
   if (
@@ -53,6 +58,10 @@ export async function createClient(formData: FormData) {
 
   const company = await prisma.company.findUnique({ where: { id: companyId } });
   if (!company) throw new Error("Escritório não encontrado");
+  const selectedProvider = processDataProvider ?? "DATAJUD";
+  if (juditTrackingDefault && selectedProvider !== "JUDIT") {
+    throw new Error("O padrão de monitoramento só pode ser ativado para clientes com Judit como fonte.");
+  }
 
   let normalizedUsername: string;
   if (username) {
@@ -80,6 +89,8 @@ export async function createClient(formData: FormData) {
       phone: phone ?? null,
       address: address ?? null,
       cpfCnpj: cpfCnpj ?? null,
+      processDataProvider: selectedProvider,
+      juditTrackingDefault,
       acceptedTermsAt: new Date(),
     },
   });
@@ -94,6 +105,8 @@ const clientUpdateSchema = z.object({
     .regex(/^[a-z0-9._-]+$/i, "Username inválido"),
   email: z.string().email().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   companyId: z.string().min(1),
+  processDataProvider: z.enum(["DATAJUD", "JUDIT"]).optional(),
+  juditTrackingDefault: z.boolean().default(false),
   phone: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   address: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
   cpfCnpj: z.string().optional().or(z.literal("")).transform((v) => (v === "" ? undefined : v)),
@@ -110,6 +123,8 @@ export async function updateClient(formData: FormData) {
     username: formData.get("username"),
     email: formData.get("email") || "",
     companyId: formData.get("companyId"),
+    processDataProvider: formData.get("processDataProvider") || undefined,
+    juditTrackingDefault: formData.get("juditTrackingDefault") === "on",
     phone: formData.get("phone") || "",
     address: formData.get("address") || "",
     cpfCnpj: formData.get("cpfCnpj") || "",
@@ -118,47 +133,72 @@ export async function updateClient(formData: FormData) {
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
   }
-  const { name, username, email, companyId, phone, address, cpfCnpj, newPassword } = parsed.data;
+  const { name, username, email, companyId, phone, address, cpfCnpj, newPassword, processDataProvider, juditTrackingDefault } = parsed.data;
   const normalizedUsername = username.toLowerCase().trim();
   const normalizedEmail = email ? email.toLowerCase().trim() : undefined;
 
-  const target = await prisma.user.findUnique({ where: { id: clientId } });
-  if (!target || target.role !== ROLES.CLIENT) throw new Error("Cliente não encontrado");
-  if (session.user.role === ROLES.MANAGER || session.user.role === ROLES.USER) {
-    if (!session.user.companyId) throw new Error("Sua conta não está vinculada a escritório");
-    if (target.companyId !== session.user.companyId || companyId !== session.user.companyId) {
-      throw new Error("Você só pode editar clientes do seu escritório");
-    }
-  }
-
-  const otherUsername = await prisma.user.findFirst({
-    where: { username: normalizedUsername, NOT: { id: clientId } },
-  });
-  if (otherUsername) throw new Error("Username já usado por outro usuário");
-
-  if (normalizedEmail) {
-    const otherEmail = await prisma.user.findFirst({
-      where: { email: normalizedEmail, NOT: { id: clientId } },
-    });
-    if (otherEmail) throw new Error("E-mail já usado por outro usuário");
-  }
-
   const passwordHash = newPassword ? await bcrypt.hash(newPassword, 10) : undefined;
+  await prisma.$transaction(async (tx) => {
+    const target = await guardAssignedUserMutation(
+      tx, session.user, clientId, { kind: "update", companyId }, true,
+    );
+    const company = await tx.company.findUnique({
+      where: { id: companyId },
+      select: { defaultDataProvider: true },
+    });
+    if (!company) throw new Error("Escritório não encontrado");
+    const selectedProvider = processDataProvider ?? target.processDataProvider ?? "DATAJUD";
+    if (juditTrackingDefault && selectedProvider !== "JUDIT") {
+      throw new Error("O padrão de monitoramento só pode ser ativado para clientes com Judit como fonte.");
+    }
+    if (selectedProvider !== "JUDIT") {
+      const inheritedActiveTrackings = await tx.process.findMany({
+        where: {
+          clientId,
+          dataProviderOverride: null,
+          juditTrackingId: { not: null },
+        },
+        select: { id: true },
+      });
+      if (inheritedActiveTrackings.length) {
+        await tx.process.updateMany({
+          where: { id: { in: inheritedActiveTrackings.map((process) => process.id) } },
+          data: { dataProviderOverride: "JUDIT" },
+        });
+      }
+    }
 
-  await prisma.user.update({
-    where: { id: clientId },
-    data: {
-      name,
-      username: normalizedUsername,
-      email: normalizedEmail ?? null,
-      companyId,
-      phone: phone ?? null,
-      address: address ?? null,
-      cpfCnpj: cpfCnpj ?? null,
-      ...(passwordHash ? { passwordHash } : {}),
-    },
+    const otherUsername = await tx.user.findFirst({
+      where: { username: normalizedUsername, NOT: { id: clientId } },
+    });
+    if (otherUsername) throw new Error("Username já usado por outro usuário");
+
+    if (normalizedEmail) {
+      const otherEmail = await tx.user.findFirst({
+        where: { email: normalizedEmail, NOT: { id: clientId } },
+      });
+      if (otherEmail) throw new Error("E-mail já usado por outro usuário");
+    }
+    await tx.user.update({
+      where: { id: clientId },
+      data: {
+        name,
+        username: normalizedUsername,
+        email: normalizedEmail ?? null,
+        companyId,
+        phone: phone ?? null,
+        address: address ?? null,
+        cpfCnpj: cpfCnpj ?? null,
+        processDataProvider: selectedProvider,
+        juditTrackingDefault: selectedProvider === "JUDIT" && juditTrackingDefault,
+        ...(passwordHash ? { passwordHash } : {}),
+      },
+    });
   });
   revalidatePath("/dashboard/clientes");
+  revalidatePath(`/dashboard/clientes/${clientId}`);
+  revalidatePath("/dashboard/processos");
+  return { warning: null };
 }
 
 export async function deleteClient(formData: FormData) {
@@ -166,13 +206,22 @@ export async function deleteClient(formData: FormData) {
   const clientId = String(formData.get("id") ?? "");
   if (!clientId) throw new Error("Cliente inválido");
 
-  const target = await prisma.user.findUnique({ where: { id: clientId } });
-  if (!target || target.role !== ROLES.CLIENT) throw new Error("Cliente não encontrado");
-  if (session.user.role === ROLES.MANAGER || session.user.role === ROLES.USER) {
-    if (!session.user.companyId || target.companyId !== session.user.companyId) {
-      throw new Error("Você só pode excluir clientes do seu escritório");
+  await prisma.$transaction(async (tx) => {
+    await guardAssignedUserMutation(tx, session.user, clientId, { kind: "delete" }, true);
+    const activeTrackings = await tx.process.findMany({
+      where: { clientId, juditTrackingId: { not: null } },
+      select: { id: true },
+    });
+    if (activeTrackings.length) {
+      await tx.process.updateMany({
+        where: {
+          id: { in: activeTrackings.map((process) => process.id) },
+          dataProviderOverride: null,
+        },
+        data: { dataProviderOverride: "JUDIT" },
+      });
     }
-  }
-  await prisma.user.delete({ where: { id: clientId } });
+    await tx.user.delete({ where: { id: clientId } });
+  });
   revalidatePath("/dashboard/clientes");
 }

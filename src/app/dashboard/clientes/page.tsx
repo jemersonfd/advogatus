@@ -37,8 +37,14 @@ export default async function ClientesPage() {
           cpfCnpj: c.cpfCnpj ?? null,
           companyId: c.companyId,
           companyName: c.company?.name ?? null,
+          processDataProvider: c.processDataProvider === "JUDIT" ? "JUDIT" : "DATAJUD",
+          juditTrackingDefault: c.juditTrackingDefault,
         }))}
-        companies={companies}
+        companies={companies.map((company) => ({
+          id: company.id,
+          name: company.name,
+          defaultDataProvider: company.defaultDataProvider === "JUDIT" ? "JUDIT" : "DATAJUD",
+        }))}
         canSelectCompany={isAdmin}
       />
     </div>

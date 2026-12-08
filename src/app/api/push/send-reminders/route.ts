@@ -36,6 +36,7 @@ type RecipientUser = {
   notificationsEnabled: boolean;
   notificationLeadMinutes: number;
   pushSubscriptions: { endpoint: string; p256dh: string; auth: string }[];
+  company: { slug: string | null } | null;
 };
 
 async function sendForRecipients(
@@ -64,10 +65,13 @@ async function sendForRecipients(
     const minLabel = formatLeadLabel(leadMin);
     const title = event.title;
     const body = `Começa às ${startTime} — em ${minLabel}`;
+    const dedupeKey = `${event.id}:${u.id}:${leadMin}`;
 
+    let notification: { id: string };
     try {
-      await prisma.notification.create({
-        data: { userId: u.id, type: "AGENDA_REMINDER", title, message: body, link },
+      notification = await prisma.notification.create({
+        data: { userId: u.id, type: "AGENDA_REMINDER", title, message: body, link, dedupeKey },
+        select: { id: true },
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
@@ -77,11 +81,18 @@ async function sendForRecipients(
       throw err;
     }
 
+    const companySlug = u.company?.slug;
+    const icon = companySlug
+      ? `/api/pwa/icon?slug=${encodeURIComponent(companySlug)}&size=192`
+      : undefined;
+
     for (const sub of u.pushSubscriptions) {
       const ok = await sendPushNotification(sub.endpoint, sub.p256dh, sub.auth, {
+        id: notification.id,
         title,
         body,
         url: link,
+        icon,
       });
       if (ok) counters.sent++;
       else {
@@ -99,6 +110,7 @@ const eventInclude = {
       notificationsEnabled: true,
       notificationLeadMinutes: true,
       pushSubscriptions: true,
+      company: { select: { slug: true } },
     },
   },
   invites: {
@@ -110,6 +122,7 @@ const eventInclude = {
           notificationsEnabled: true,
           notificationLeadMinutes: true,
           pushSubscriptions: true,
+          company: { select: { slug: true } },
         },
       },
     },

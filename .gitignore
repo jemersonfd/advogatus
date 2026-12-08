@@ -16,6 +16,7 @@
 # next.js
 /.next/
 /out/
+/tmp/
 
 # production
 /build
@@ -44,3 +45,5 @@ next-env.d.ts
 /prisma/dev.db
 /prisma/dev.db-journal
 /.local
+/.validation-data/
+/generated-artifacts/

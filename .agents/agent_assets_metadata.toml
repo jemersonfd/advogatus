@@ -1,8 +1,21 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "oiKaZ03Bv1LO3ENmcxcVa"
 uri = "file://artifacts/mockup-sandbox/public/images/hero-bg.png"
 type = "image"
 title = "Dark abstract tech law background"
+
+[[outputs]]
+id = "cCvlVHiMlKsVcZtdtuiMP"
+uri = "file://.validation-data/almeida/process-grouping-preflight.html"
+type = "html"
+title = "Prévia de agrupamentos por instância"
+description = "Relatório somente leitura: 11 grupos de CNJ repetido, evidências por registro, referências e diferenças de acesso/responsáveis. Nenhum vínculo foi alterado."
+logical_id = "66118ce3-9251-4e98-97eb-2bec193a25c6"
+content_hash = "sha256:b2783a48c33d3fcecb3a50617057381f2a617c2dcc3eb598ba8db387662bb876"
+size = 13055
+mtime_ms = 1793298916530
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:cd9ef839-03e3-4e1f-8eae-27a89f1dfb6c/66118ce3-9251-4e98-97eb-2bec193a25c6/11b1b2b5-f6d1-42e6-9428-c47121bb9848"
+storage_version_token = "1793298952884220"
+content_type = "text/html"

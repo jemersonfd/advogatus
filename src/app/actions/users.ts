@@ -7,6 +7,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { ROLES } from "@/lib/roles";
 import { isAgendaUserColorKey } from "@/lib/agenda-user-colors";
+import { guardAssignedUserMutation } from "@/lib/user-assignee-protection";
 
 const emailField = z
   .string()
@@ -134,37 +135,31 @@ export async function updateUserByAdmin(formData: FormData) {
     throw new Error("E-mail é obrigatório para este papel");
   }
 
-  const target = await prisma.user.findUnique({ where: { id: userId } });
-  if (!target) throw new Error("Usuário não encontrado");
-  if (session.user.role === ROLES.MANAGER) {
-    if (!session.user.companyId) throw new Error("Sua conta não está vinculada a escritório");
-    if (target.companyId !== session.user.companyId || companyId !== session.user.companyId) {
-      throw new Error("Você só pode editar usuários do seu escritório");
+  await prisma.$transaction(async (tx) => {
+    await guardAssignedUserMutation(tx, session.user, userId, { kind: "update", role, companyId });
+    if (normalizedEmail) {
+      const other = await tx.user.findFirst({
+        where: { email: normalizedEmail, NOT: { id: userId } },
+      });
+      if (other) throw new Error("E-mail já usado por outro usuário");
     }
-  }
-
-  if (normalizedEmail) {
-    const other = await prisma.user.findFirst({
-      where: { email: normalizedEmail, NOT: { id: userId } },
+    const otherUsername = await tx.user.findFirst({
+      where: { username: normalizedUsername, NOT: { id: userId } },
     });
-    if (other) throw new Error("E-mail já usado por outro usuário");
-  }
-  const otherUsername = await prisma.user.findFirst({
-    where: { username: normalizedUsername, NOT: { id: userId } },
-  });
-  if (otherUsername) throw new Error("Username já usado por outro usuário");
+    if (otherUsername) throw new Error("Username já usado por outro usuário");
 
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      name,
-      username: normalizedUsername,
-      email: normalizedEmail ?? null,
-      oab: normalizedOab,
-      role,
-      companyId,
-      agendaColor: agendaColor ?? null,
-    },
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        name,
+        username: normalizedUsername,
+        email: normalizedEmail ?? null,
+        oab: normalizedOab,
+        role,
+        companyId,
+        agendaColor: agendaColor ?? null,
+      },
+    });
   });
   revalidatePath("/dashboard/usuarios");
   revalidatePath("/dashboard/clientes");
@@ -178,14 +173,10 @@ export async function deleteUserByAdmin(formData: FormData) {
   if (session.user.id === userId) {
     throw new Error("Não é possível excluir sua própria conta");
   }
-  const target = await prisma.user.findUnique({ where: { id: userId } });
-  if (!target) throw new Error("Usuário não encontrado");
-  if (session.user.role === ROLES.MANAGER) {
-    if (!session.user.companyId || target.companyId !== session.user.companyId) {
-      throw new Error("Você só pode excluir usuários do seu escritório");
-    }
-  }
-  await prisma.user.delete({ where: { id: userId } });
+  await prisma.$transaction(async (tx) => {
+    await guardAssignedUserMutation(tx, session.user, userId, { kind: "delete" });
+    await tx.user.delete({ where: { id: userId } });
+  });
   revalidatePath("/dashboard/usuarios");
   revalidatePath("/dashboard/clientes");
 }

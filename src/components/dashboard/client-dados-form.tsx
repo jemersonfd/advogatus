@@ -1,9 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ClientEditForm, type ClientItem } from "@/components/crud/clients-crud";
-
-type Company = { id: string; name: string };
+import { ClientEditForm, type ClientCompanyOption, type ClientItem } from "@/components/crud/clients-crud";
 
 export function ClientDadosForm({
   client,
@@ -12,7 +10,7 @@ export function ClientDadosForm({
   clientId,
 }: {
   client: ClientItem;
-  companies: Company[];
+  companies: ClientCompanyOption[];
   canSelectCompany: boolean;
   clientId: string;
 }) {

@@ -18,6 +18,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Dados de assinatura inválidos" }, { status: 400 });
   }
 
+  // Remove todas as outras subscriptions do usuário antes de cadastrar a nova.
+  // Isso evita que múltiplas subscriptions obsoletas causem notificações duplicadas.
+  await prisma.pushSubscription.deleteMany({
+    where: { userId: session.user.id, endpoint: { not: endpoint } },
+  });
+
   await prisma.pushSubscription.upsert({
     where: { endpoint },
     update: {

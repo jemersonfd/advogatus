@@ -8,41 +8,48 @@ datasource db {
 }
 
 model Company {
-  id           String          @id @default(cuid())
-  name         String
-  cnpj         String
+  id                  String               @id @default(cuid())
+  name                String
+  cnpj                String
   /// Slug único para a página de login própria: base_url/slug (somente letras minúsculas, números e hífens)
-  slug         String?         @unique
+  slug                String?              @unique
   /// Domínio personalizado do portal do cliente (ex.: "portal.almeidaadvs.com.br"). Roteado automaticamente para /slug.
-  customDomain String?         @unique
+  customDomain        String?              @unique
   /// Token público para compartilhar o quadro kanban sem login
-  shareToken   String?         @unique
+  shareToken          String?              @unique
   /// Cor primária da marca em hex (ex.: "#7c3aed"). Null = padrão azul-marinho.
-  primaryColor String?
+  primaryColor        String?
   /// URL ou data-URL da logo da empresa exibida na sidebar
-  logoUrl      String?
-  state        String
-  city         String
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  logoUrl             String?
+  state               String
+  city                String
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
   /// Chave da API Pública DataJud (CNJ), criptografada com AES-256-GCM (formato iv.cipher.tag em base64). Opcional — quando ausente usa-se a chave pública padrão do CNJ definida em DATAJUD_API_KEY_DEFAULT.
-  datajudApiKey String?
-  users          User[]
-  processes      Process[]
-  deadlines      Deadline[]
-  events         CalendarEvent[]
-  emailConfig    EmailConfig?
-  tasks          Task[]
-  contacts       Contact[]
-  documents      Document[]
-  rooms          Room[]
-  kanbanColumns  KanbanColumn[]
-  contracts      Contract[]
-  agreements     FinancialAgreement[]
-  mniCredentials MniCredential[]
-  mniOperations  MniOperation[]
-  mniIntimations MniIntimation[]
-  agendaBlocks   AgendaBlock[]
+  datajudApiKey       String?
+  /// Token da API Judit, criptografado com AES-256-GCM. Provedor alternativo de dados processuais.
+  juditApiKey         String?
+  /// Provedor de dados padrão para consultas processuais: "DATAJUD" (padrão) ou "JUDIT".
+  defaultDataProvider String               @default("DATAJUD")
+  users               User[]
+  processes           Process[]
+  processGroups       ProcessGroup[]
+  processTransferReceipts ProcessTransferReceipt[]
+  deadlines           Deadline[]
+  events              CalendarEvent[]
+  emailConfig         EmailConfig?
+  tasks               Task[]
+  contacts            Contact[]
+  documents           Document[]
+  rooms               Room[]
+  kanbanColumns       KanbanColumn[]
+  contracts           Contract[]
+  agreements          FinancialAgreement[]
+  mniCredentials      MniCredential[]
+  pjeCredentials      PjeCredential[]
+  mniOperations       MniOperation[]
+  mniIntimations      MniIntimation[]
+  agendaBlocks        AgendaBlock[]
 }
 
 /// Contato avulso vinculado ao escritório (não é usuário do sistema)
@@ -67,45 +74,71 @@ model Contact {
 }
 
 model User {
-  id                  String          @id @default(cuid())
+  id                      String                @id @default(cuid())
   /// Opcional para clientes (role=CLIENT); obrigatorio para os demais.
-  email               String?         @unique
-  username            String          @unique
-  oab                 String?
-  agendaColor         String?
-  avatarUrl           String?
+  email                   String?               @unique
+  username                String                @unique
+  oab                     String?
+  agendaColor             String?
+  avatarUrl               String?
   /// Se o usuário ativou notificações push do navegador
-  notificationsEnabled    Boolean  @default(false)
+  notificationsEnabled    Boolean               @default(false)
   /// Antecedência em minutos para alertas de compromissos: 15 | 30 | 45 | 60
-  notificationLeadMinutes Int      @default(15)
-  passwordHash        String
-  name                String
+  notificationLeadMinutes Int                   @default(15)
+  passwordHash            String
+  name                    String
   /// ADMIN | MANAGER | USER | CLIENT
-  role                String          @default("USER")
-  companyId           String?
-  company             Company?        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  phone               String?
-  address             String?
-  cpfCnpj             String?
-  acceptedTermsAt     DateTime?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-  organizedEvents     CalendarEvent[]   @relation("EventOrganizer")
-  eventInvites        EventInvite[]     @relation("EventInvitee")
-  taskAssignments     TaskAssignee[]
-  createdTasks        Task[]            @relation("TaskCreatedBy")
-  processesAsClient   Process[]         @relation("ProcessClient")
-  processAssignments  ProcessAssignee[]
-  documents           Document[]
-  contacts            Contact[]         @relation("ClientContacts")
-  clientDocuments     Document[]        @relation("ClientDocuments")
-  stepDocuments       ProcessStepDocument[] @relation("StepDocumentUploader")
-  pushSubscriptions   PushSubscription[]
-  notifications       Notification[]
-  contracts           Contract[]            @relation("ClientContracts")
-  agreements          FinancialAgreement[]  @relation("ClientAgreements")
-  mniOperations       MniOperation[]        @relation("MniOperationPerformer")
-  agendaBlocks        AgendaBlock[]         @relation("AgendaBlockCreator")
+  role                    String                @default("USER")
+  companyId               String?
+  company                 Company?              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  phone                   String?
+  address                 String?
+  cpfCnpj                 String?
+  /// Fonte escolhida para os processos deste cliente.
+  processDataProvider     String?
+  juditTrackingDefault   Boolean               @default(false)
+  acceptedTermsAt         DateTime?
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @updatedAt
+  organizedEvents         CalendarEvent[]       @relation("EventOrganizer")
+  eventInvites            EventInvite[]         @relation("EventInvitee")
+  taskAssignments         TaskAssignee[]
+  createdTasks            Task[]                @relation("TaskCreatedBy")
+  processesAsClient       Process[]             @relation("ProcessClient")
+  processAssignments      ProcessAssignee[]
+  juditRequests           Process[]             @relation("JuditRequestRequester")
+  juditTrackings          Process[]             @relation("JuditTrackingRequester")
+  pjeCredential           PjeCredential?
+  processesAsInterested   ProcessInterested[]   @relation("ProcessInterested")
+  documents               Document[]
+  contacts                Contact[]             @relation("ClientContacts")
+  clientDocuments         Document[]            @relation("ClientDocuments")
+  stepDocuments           ProcessStepDocument[] @relation("StepDocumentUploader")
+  processDocuments        ProcessDocument[]     @relation("ProcessDocumentUploader")
+  pushSubscriptions       PushSubscription[]
+  notifications           Notification[]
+  contracts               Contract[]            @relation("ClientContracts")
+  agreements              FinancialAgreement[]  @relation("ClientAgreements")
+  mniOperations           MniOperation[]        @relation("MniOperationPerformer")
+  agendaBlocks            AgendaBlock[]         @relation("AgendaBlockCreator")
+}
+
+/// Referência segura à credencial PJe mantida no Cofre da Judit.
+/// A senha nunca é armazenada localmente.
+model PjeCredential {
+  id          String   @id @default(cuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerKey String   @unique
+  loginHint   String?
+  status      String   @default("CONFIGURED")
+  lastError   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([companyId])
 }
 
 /// Credencial de acesso ao MNI (Modelo Nacional de Interoperabilidade)
@@ -118,36 +151,36 @@ model User {
 /// authType: CERT_A1 (certificado .pfx + senha) | USER_PASS (login PJe).
 /// status:   PENDING | CONFIGURED | INVALID.
 model MniCredential {
-  id             String    @id @default(cuid())
-  companyId      String
-  company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id              String         @id @default(cuid())
+  companyId       String
+  company         Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   /// Alias normalizado do tribunal (mesmo do DataJud — ex.: "tjsp", "trf3", "trt2").
-  tribunalAlias  String
+  tribunalAlias   String
   /// Rótulo amigável para exibir na UI (ex.: "TJSP", "TRF3").
-  tribunalLabel  String
+  tribunalLabel   String
   /// CERT_A1 | USER_PASS
-  authType       String    @default("CERT_A1")
+  authType        String         @default("CERT_A1")
   /// Endpoint WSDL do MNI no tribunal (ex.: https://pje.tjsp.jus.br/pje/intercomunicacao?wsdl).
-  endpointUrl    String?
+  endpointUrl     String?
   /// Login PJe (cifrado AES-256-GCM) — usado quando authType=USER_PASS.
-  username       String?
+  username        String?
   /// Senha PJe ou senha do certificado (cifrada AES-256-GCM).
-  passwordEnc    String?
+  passwordEnc     String?
   /// Nome original do arquivo .pfx/.p12 enviado (não armazenamos o binário do certificado).
-  certFileName   String?
+  certFileName    String?
   /// Fingerprint (SHA-256) do certificado para identificação visual.
   certFingerprint String?
   /// Validade do certificado, informada pelo escritório no upload.
-  certValidUntil DateTime?
+  certValidUntil  DateTime?
   /// PENDING | CONFIGURED | INVALID
-  status         String    @default("PENDING")
+  status          String         @default("PENDING")
   /// Última verificação de saúde da credencial.
-  lastCheckedAt  DateTime?
+  lastCheckedAt   DateTime?
   /// Última mensagem de erro retornada pelo handshake (null quando ok).
-  lastError      String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  operations     MniOperation[]
+  lastError       String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  operations      MniOperation[]
 
   @@unique([companyId, tribunalAlias])
   @@index([companyId])
@@ -162,25 +195,25 @@ model MniCredential {
 ///   ACK_INTIMATION        — ciência (acknowledge) de intimação
 /// status: QUEUED | RUNNING | SUCCESS | FAILED
 model MniOperation {
-  id             String         @id @default(cuid())
-  processId      String
-  process        Process        @relation(fields: [processId], references: [id], onDelete: Cascade)
-  companyId      String
-  company        Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  credentialId   String?
-  credential     MniCredential? @relation(fields: [credentialId], references: [id], onDelete: SetNull)
-  type           String
-  status         String         @default("QUEUED")
+  id            String         @id @default(cuid())
+  processId     String
+  process       Process        @relation(fields: [processId], references: [id], onDelete: Cascade)
+  companyId     String
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  credentialId  String?
+  credential    MniCredential? @relation(fields: [credentialId], references: [id], onDelete: SetNull)
+  type          String
+  status        String         @default("QUEUED")
   /// Mensagem amigável ao usuário (sucesso ou erro).
-  message        String?
+  message       String?
   /// Payload enviado (JSON serializado, sem segredos).
-  requestJson    String?
+  requestJson   String?
   /// Resposta resumida do tribunal (JSON serializado).
-  responseJson   String?
-  performedById  String?
-  performedBy    User?          @relation("MniOperationPerformer", fields: [performedById], references: [id], onDelete: SetNull)
-  createdAt      DateTime       @default(now())
-  completedAt    DateTime?
+  responseJson  String?
+  performedById String?
+  performedBy   User?          @relation("MniOperationPerformer", fields: [performedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime       @default(now())
+  completedAt   DateTime?
 
   @@index([processId, createdAt])
   @@index([companyId, createdAt])
@@ -189,24 +222,24 @@ model MniOperation {
 /// Intimação eletrônica recebida via MNI para um processo.
 /// status: PENDING | READ | ACKNOWLEDGED | EXPIRED
 model MniIntimation {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   processId      String
-  process        Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
+  process        Process   @relation(fields: [processId], references: [id], onDelete: Cascade)
   companyId      String
-  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   /// Identificador da intimação no tribunal (quando disponível).
   externalId     String?
   subject        String
   bodyHtml       String?
-  receivedAt     DateTime @default(now())
+  receivedAt     DateTime  @default(now())
   /// Prazo legal para ciência/manifestação.
   dueAt          DateTime?
   readAt         DateTime?
   acknowledgedAt DateTime?
   /// PENDING | READ | ACKNOWLEDGED | EXPIRED
-  status         String   @default("PENDING")
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  status         String    @default("PENDING")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@unique([processId, externalId])
   @@index([processId, status])
@@ -214,26 +247,26 @@ model MniIntimation {
 }
 
 model CalendarEvent {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  startAt     DateTime
-  endAt       DateTime
-  companyId   String
-  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id              String        @id @default(cuid())
+  title           String
+  description     String?
+  startAt         DateTime
+  endAt           DateTime
+  companyId       String
+  company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   /// Organizador do compromisso — coluna DB mantida como "userId" para compatibilidade
-  createdById String   @map("userId")
-  createdBy   User     @relation("EventOrganizer", fields: [createdById], references: [id], onDelete: Cascade)
-  invites     EventInvite[]
+  createdById     String        @map("userId")
+  createdBy       User          @relation("EventOrganizer", fields: [createdById], references: [id], onDelete: Cascade)
+  invites         EventInvite[]
   /// Link de reunião online (Meet, Zoom, Teams…)
   meetingLink     String?
   /// Sala física vinculada ao compromisso (opcional)
   roomId          String?
-  room            Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  room            Room?         @relation(fields: [roomId], references: [id], onDelete: SetNull)
   /// Alarme por evento: minutos de antecedência (15/30/45/60). Null = usar preferência global do usuário.
   reminderMinutes Int?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   @@index([companyId, startAt, endAt])
   @@index([roomId])
@@ -242,131 +275,347 @@ model CalendarEvent {
 /// Convite para um compromisso — usuário interno (userId) ou externo (email).
 /// status: PENDING | ACCEPTED | REJECTED
 model EventInvite {
-  id          String        @id @default(cuid())
-  eventId     String
-  event       CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  id            String         @id @default(cuid())
+  eventId       String
+  event         CalendarEvent  @relation(fields: [eventId], references: [id], onDelete: Cascade)
   /// Usuário interno (null se externo)
-  userId      String?
-  user        User?         @relation("EventInvitee", fields: [userId], references: [id], onDelete: SetNull)
+  userId        String?
+  user          User?          @relation("EventInvitee", fields: [userId], references: [id], onDelete: SetNull)
   /// E-mail do convidado externo (null se interno)
-  email       String?
+  email         String?
   /// Nome de exibição (para externos; para internos usa user.name)
-  name        String?
+  name          String?
   /// PENDING | ACCEPTED | REJECTED
-  status      String        @default("PENDING")
+  status        String         @default("PENDING")
   /// Token único para links de aceite/recusa por e-mail (sem login)
-  token       String        @unique @default(cuid())
-  respondedAt DateTime?
+  token         String         @unique @default(cuid())
+  respondedAt   DateTime?
   notifications Notification[]
-  createdAt   DateTime      @default(now())
+  createdAt     DateTime       @default(now())
 
   @@index([eventId])
   @@index([userId])
   @@index([token])
 }
 
-/// Processo jurídico vinculado a um escritório, cliente e advogado responsável.
+/// Processo jurídico vinculado a um escritório, cliente e seus advogados responsáveis.
 /// status: ACTIVE | CLOSED | ARCHIVED
 /// phase: CONHECIMENTO | INSTRUCAO | CUMPRIMENTO | EXECUCAO
 /// risk: MUITO_BAIXO | BAIXO | MEDIO | ALTO | MUITO_ALTO
+/// Agrupamento visual reversível; não compartilha permissões nem dados das tramitações.
+model ProcessGroup {
+  id        String    @id @default(cuid())
+  companyId String
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  processes Process[]
+
+  @@index([companyId])
+}
+
 model Process {
-  id               String             @id @default(cuid())
-  title            String
-  number           String?
-  description      String?
+  id                       String              @id @default(cuid())
+  title                    String
+  number                   String?
+  description              String?
   /// ACTIVE | CLOSED | ARCHIVED
-  status           String             @default("ACTIVE")
-  companyId        String
-  company          Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  status                   String              @default("ACTIVE")
+  companyId                String
+  company                  Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  groupId                  String?
+  group                    ProcessGroup?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  groupLabel               String?
+  /// TRAMITATION ou OVERLAP; definido explicitamente no agrupamento.
+  groupKind                String?
   /// Cliente (User com role=CLIENT) vinculado ao processo
-  clientId         String?
-  client           User?              @relation("ProcessClient", fields: [clientId], references: [id], onDelete: SetNull)
+  clientId                 String?
+  client                   User?               @relation("ProcessClient", fields: [clientId], references: [id], onDelete: SetNull)
+  /// Null herda a fonte definida no cliente; sem cliente, herda a fonte padrão do escritório.
+  dataProviderOverride    String?
   /// Responsáveis pelo processo (relação many-to-many via ProcessAssignee)
-  assignees        ProcessAssignee[]
-  steps            ProcessStep[]
+  assignees                ProcessAssignee[]
+  assigneeMigrationIssues  ProcessAssigneeMigrationIssue[]
+  transferReceipts         ProcessTransferReceipt[]
+  /// Outros clientes interessados no processo (acesso ao portal sem ser o clientId principal)
+  interestedClients        ProcessInterested[]
+  steps                    ProcessStep[]
+  hearings                 ProcessHearing[]
   /// Polos ativo e passivo (uma linha por parte). Substitui os campos
   /// legados authorName/authorDocument/defendantName/defendantDocument.
-  parties          ProcessParty[]
+  parties                  ProcessParty[]
+  subjects                 ProcessSubject[]
+  priorities               ProcessPriority[]
+  externalLawyers          ProcessExternalLawyer[]
   /// Área do direito (ex: CIVIL, CRIMINAL, TRABALHISTA...)
-  legalArea        String?
+  legalArea                String?
   /// Valor da causa em reais
-  caseValue        Float?
+  caseValue                Decimal?            @db.Decimal(20, 2)
   /// Se true, o cliente pode ver o valor da causa
-  caseValueVisible Boolean            @default(false)
+  caseValueVisible         Boolean             @default(false)
   /// Fase processual: CONHECIMENTO | INSTRUCAO | CUMPRIMENTO | EXECUCAO
-  phase            String?
+  phase                    String?
   /// Nível de risco: MUITO_BAIXO | BAIXO | MEDIO | ALTO | MUITO_ALTO
-  risk             String?
+  risk                     String?
   /// Valor da sentença (visível apenas em fase CUMPRIMENTO/EXECUCAO)
-  judgmentValue    Float?
-  tribunal         String?
-  vara             String?
+  judgmentValue            Decimal?            @db.Decimal(20, 2)
+  tribunal                 String?
+  vara                     String?
+  /// Data de distribuição originalmente informada; campo preexistente mantido.
+  distributedAt            DateTime?
+  /// Data da última distribuição, distinta da distribuição original.
+  lastDistributionAt       DateTime?
+  /// Jurisdição do processo.
+  jurisdiction             String?
+  /// Código e abreviação da classe; a descrição reutiliza a coluna legada pjeClasse.
+  caseClassCode            String?
+  caseClassDescription     String?             @map("pjeClasse")
+  caseClassAbbreviation    String?
+  /// Datas independentes: autuação, ajuizamento (coluna legada) e última distribuição.
+  autuationAt              DateTime?
+  /// Data e texto do último movimento informado; não substituem Process.status.
+  lastMovementAt           DateTime?
+  lastMovementText         String?
+  /// Booleanos anuláveis: null representa dado desconhecido.
+  secretJustice            Boolean?
+  digitalCourt             Boolean?
+  legalAidRequested        Boolean?
+  legalAidGranted          Boolean?
+  tutelaLiminar            Boolean?
+  /// Estrutura judicial adicional.
+  judicialPosition         String?
+  competence               String?
+  rapporteur               String?
+  collegiateBody           String?
+  referenceProcessNumber   String?
   /// Alias DataJud (ex.: "tjsp", "trf3") deduzido do número CNJ. Quando preenchido, o processo é elegível para sincronização automática.
-  tribunalAlias    String?
-  /// Capa cacheada do DataJud — atualizada a cada sincronização.
-  pjeClasse           String?
-  pjeAssuntos         String?
-  pjeOrgaoJulgador    String?
-  pjeGrau             String?
-  pjeFormato          String?
-  pjeSistema          String?
-  pjeNivelSigilo      Int?
-  pjeDataAjuizamento  DateTime?
-  /// Última sincronização bem-sucedida com o DataJud.
-  lastDatajudSyncAt   DateTime?
-  /// Última mensagem de erro do DataJud (null quando ok).
-  lastDatajudError    String?
-  /// Próxima sincronização agendada (cadência ~2h, respeitando janela de silêncio).
-  nextDatajudSyncAt   DateTime?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-  mniOperations    MniOperation[]
-  mniIntimations   MniIntimation[]
+  tribunalAlias            String?
+  /// Capa legada do DataJud — preservada para processos sincronizados antes
+  /// da escolha de fonte.
+  /// Assuntos legados em texto; novos assuntos usam ProcessSubject.
+  pjeAssuntos              String?
+  judicialBody             String?             @map("pjeOrgaoJulgador")
+  courtInstance            String?             @map("pjeGrau")
+  pjeFormato               String?
+  pjeSistema               String?
+  confidentialityLevel     Int?                @map("pjeNivelSigilo")
+  filingDate               DateTime?           @map("pjeDataAjuizamento")
+  /// Última sincronização bem-sucedida de uma fonte processual.
+  lastDatajudSyncAt        DateTime?
+  /// Última mensagem de erro da sincronização (null quando ok).
+  lastDatajudError         String?
+  /// Fonte que produziu a última atualização processual: DATAJUD ou JUDIT.
+  lastDataProvider         String?
+  /// Metadados normalizados da última fonte, usados para renderizar campos próprios.
+  lastDataProviderMetadata Json?
+  /// Próxima sincronização geral agendada para a janela diária das 02:00.
+  nextDatajudSyncAt        DateTime?
+  /// Provedor usado na última sincronização bem-sucedida: DATAJUD ou JUDIT.
+  lastSyncProvider         String?
+  /// Horário da última sincronização bem-sucedida, independente do provedor.
+  lastProviderSyncAt       DateTime?
+  /// Última falha de qualquer provedor (null após sucesso).
+  lastProviderError        String?
+  /// Metadados normalizados retornados pela fonte da última sincronização.
+  providerMetadata         Json?
+  /// Consulta quente Judit reutilizada por até 24h para evitar cobranças duplicadas.
+  juditRequestId           String?
+  juditRequestStartedAt    DateTime?
+  juditRequestCnj          String?
+  /// Solicitante autenticado que iniciou a consulta quente, preservado para polling/webhook.
+  juditRequestRequesterId  String?
+  juditRequestRequester    User?               @relation("JuditRequestRequester", fields: [juditRequestRequesterId], references: [id], onDelete: SetNull)
+  /// Monitoramento Judit contínuo. Um processo pode ter no máximo um tracking.
+  juditTrackingId          String?             @unique
+  juditTrackingStatus      String?
+  juditTrackingUpdatedAt   DateTime?
+  /// Solicitante autenticado que criou o tracking; jobs não escolhem outro usuário.
+  juditTrackingRequesterId String?
+  juditTrackingRequester   User?               @relation("JuditTrackingRequester", fields: [juditTrackingRequesterId], references: [id], onDelete: SetNull)
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+  mniOperations            MniOperation[]
+  mniIntimations           MniIntimation[]
+  processDocuments         ProcessDocument[]
 
   @@index([companyId, status])
+  @@index([groupId])
   @@index([nextDatajudSyncAt])
+  @@index([juditTrackingStatus, status])
+  @@index([juditRequestRequesterId])
+  @@index([juditTrackingRequesterId])
 }
 
 /// Movimentação/andamento de um processo jurídico.
-model ProcessStep {
-  id              String   @id @default(cuid())
+/// Controle transacional de retomada de transferências de dados entre ambientes.
+model ProcessTransferReceipt {
+  companyId       String
+  batchId         String
+  sourceProcessId String
+  sourceDigest    String
   processId       String
-  process         Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
+  entityMap       Json
+  completedAt     DateTime @default(now())
+  company         Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  process         Process @relation(fields: [processId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, batchId, sourceProcessId])
+  @@index([processId])
+}
+
+model ProcessStep {
+  id              String                @id @default(cuid())
+  processId       String
+  process         Process               @relation(fields: [processId], references: [id], onDelete: Cascade)
   title           String
   description     String?
   /// Data em que a movimentação ocorreu (não necessariamente = createdAt)
-  occurredAt      DateTime @default(now())
+  occurredAt      DateTime              @default(now())
   /// Se true, o cliente pode ver esta movimentação no portal (padrão: oculto)
-  visibleToClient Boolean  @default(false)
-  sortOrder       Int      @default(0)
-  /// Origem da movimentação: "MANUAL" (cadastrada por advogado) ou "DATAJUD" (importada da API CNJ).
-  source          String   @default("MANUAL")
-  /// Código CNJ da movimentação quando importada do DataJud.
+  visibleToClient Boolean               @default(false)
+  sortOrder       Int                   @default(0)
+  /// Origem da movimentação: MANUAL, DATAJUD ou JUDIT.
+  source          String                @default("MANUAL")
+  /// Código externo da movimentação quando importada de um provedor.
   externalCode    Int?
-  /// Hash de deduplicação para movimentações importadas (codigo|nome|dataHora SHA-256). Único por processId via índice parcial.
+  externalId      String?
+  /// Hash de deduplicação para movimentações importadas, incluindo o provedor.
   externalHash    String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
   documents       ProcessStepDocument[]
 
   @@index([processId, sortOrder])
+}
+
+/// Audiência detectada ou informada para o processo; não é evento de agenda.
+model ProcessHearing {
+  id           String    @id @default(cuid())
+  processId    String
+  process      Process   @relation(fields: [processId], references: [id], onDelete: Cascade)
+  /// Instante efetivo em timestamptz; entradas de origem BRT são convertidas
+  /// explicitamente para UTC na escrita e formatadas em America/Fortaleza na leitura.
+  startsAt     DateTime? @db.Timestamptz(3)
+  description  String?   @db.Text
+  originalText String?   @db.Text
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([processId, startsAt])
 }
 
 /// Parte do processo (polo ativo ou passivo). Cada processo pode ter
 /// múltiplas partes em cada polo. Substitui os campos legados
 /// authorName/authorDocument/defendantName/defendantDocument.
 model ProcessParty {
+  id                         String                          @unique @default(cuid())
+  processId                  String
+  process                    Process                         @relation(fields: [processId], references: [id], onDelete: Cascade)
+  /// "ACTIVE" (polo ativo / autor) | "PASSIVE" (polo passivo / réu)
+  /// O campo permanece aberto para terceiros e outros participantes.
+  pole                       String
+  name                       String
+  proceduralRole             String?
+  originalIdentification     String?
+  document                   String?
+  address                    String?
+  email                      String?
+  sortOrder                  Int                             @default(0)
+  createdAt                  DateTime                        @default(now())
+  externalLawyerRepresentations ProcessPartyExternalLawyer[]
+  internalLawyerRepresentations ProcessPartyInternalLawyer[]
+
+  @@index([processId, pole])
+  // Publish establishes primary keys before dependent representation foreign keys.
+  // id remains individually unique for existing APIs and stable document/party IDs.
+  @@id([processId, id])
+}
+
+/// Assunto judicial estruturado; código pode estar ausente.
+model ProcessSubject {
+  id          String   @id @default(cuid())
+  processId   String
+  process     Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
+  code        String?
+  description String
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([processId, sortOrder])
+}
+
+/// Prioridade judicial. Um processo pode ter várias prioridades.
+model ProcessPriority {
   id        String   @id @default(cuid())
   processId String
   process   Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
-  /// "ACTIVE" (polo ativo / autor) | "PASSIVE" (polo passivo / réu)
-  pole      String
-  name      String
-  document  String?
+  code      String?
+  label     String
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
 
-  @@index([processId, pole])
+  @@index([processId, sortOrder])
+}
+
+/// Advogado externo vinculado diretamente a um processo; não cria User nem acesso ao portal.
+model ProcessExternalLawyer {
+  id                     String                          @id @default(cuid())
+  processId              String
+  process                Process                         @relation(fields: [processId], references: [id], onDelete: Cascade)
+  name                   String
+  oabNumber              String?
+  oabState               String?
+  document               String?
+  email                  String?
+  createdAt              DateTime                        @default(now())
+  partyRepresentations   ProcessPartyExternalLawyer[]
+
+  @@index([processId])
+  // Backed by a UNIQUE table constraint for publish-time FK dependency discovery.
+  @@unique([processId, id])
+}
+
+/// Preserva a representação de uma parte por advogado externo do mesmo processo.
+model ProcessPartyExternalLawyer {
+  processId       String
+  partyId         String
+  externalLawyerId String
+  party           ProcessParty          @relation(fields: [processId, partyId], references: [processId, id], onDelete: Cascade, map: "ProcessPartyExternalLawyer_party_fkey")
+  externalLawyer  ProcessExternalLawyer @relation(fields: [processId, externalLawyerId], references: [processId, id], onDelete: Cascade, map: "ProcessPartyExternalLawyer_lawyer_fkey")
+
+  @@id([processId, partyId, externalLawyerId])
+  @@index([processId, externalLawyerId])
+}
+
+/// Representação por advogado interno; a FK exige vínculo prévio em ProcessAssignee.
+model ProcessPartyInternalLawyer {
+  processId String
+  partyId   String
+  userId    String
+  party     ProcessParty    @relation(fields: [processId, partyId], references: [processId, id], onDelete: Cascade, map: "ProcessPartyInternalLawyer_party_fkey")
+  assignee  ProcessAssignee @relation(fields: [processId, userId], references: [processId, userId], onDelete: Cascade, map: "ProcessPartyInternalLawyer_assignee_fkey")
+
+  @@id([processId, partyId, userId])
+  @@index([processId, userId])
+}
+
+/// Documento diretamente vinculado a um processo (sem ser a uma movimentação).
+/// Apenas ADMIN/MANAGER/USER (advogados) podem fazer upload/excluir.
+model ProcessDocument {
+  id           String   @id @default(cuid())
+  processId    String
+  process      Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
+  name         String
+  objectKey    String
+  fileUrl      String   @default("")
+  mimeType     String   @default("application/octet-stream")
+  size         Int      @default(0)
+  uploadedById String
+  uploadedBy   User     @relation("ProcessDocumentUploader", fields: [uploadedById], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@index([processId, createdAt])
 }
 
 /// Documento anexado a uma movimentação (etapa) de processo. Apenas
@@ -383,9 +632,13 @@ model ProcessStepDocument {
   size         Int         @default(0)
   uploadedById String
   uploadedBy   User        @relation("StepDocumentUploader", fields: [uploadedById], references: [id], onDelete: Cascade)
+  /// Identidade do anexo no provedor, usada para tornar reentregas idempotentes.
+  provider     String?
+  externalId   String?
   createdAt    DateTime    @default(now())
 
   @@index([stepId, createdAt])
+  @@unique([stepId, provider, externalId])
 }
 
 /// Vínculo many-to-many entre Process e User (responsáveis pelo processo)
@@ -393,9 +646,38 @@ model ProcessAssignee {
   processId String
   userId    String
   process   Process @relation(fields: [processId], references: [id], onDelete: Cascade)
-  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  partyRepresentations ProcessPartyInternalLawyer[]
 
   @@id([processId, userId])
+  @@index([userId])
+}
+
+/// Registra vínculos legados que não puderam virar responsáveis válidos do mesmo escritório.
+model ProcessAssigneeMigrationIssue {
+  id            BigInt    @id @default(autoincrement())
+  processId     String
+  companyId     String
+  legacyUserId  String?
+  reason        String
+  resolvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  process       Process   @relation(fields: [processId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, reason, resolvedAt])
+  @@index([processId])
+}
+
+/// Outros clientes interessados no processo (além do cliente principal).
+/// Garante acesso ao portal do cliente sem alterar o clientId (1x1) existente.
+model ProcessInterested {
+  processId String
+  userId    String
+  process   Process @relation(fields: [processId], references: [id], onDelete: Cascade)
+  user      User    @relation("ProcessInterested", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([processId, userId])
+  @@index([userId])
 }
 
 model Deadline {
@@ -430,20 +712,20 @@ model EmailConfig {
 /// status: PLANNED | READY | IN_PROGRESS | IN_REVIEW | DONE
 /// priority: LOW | MEDIUM | HIGH
 model Task {
-  id            String         @id @default(cuid())
-  title         String
-  description   String?
-  status        String         @default("PLANNED")
-  priority      String         @default("MEDIUM")
-  sortOrder     Int            @default(0)
-  dueDate       DateTime?
-  companyId     String
-  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  assignees     TaskAssignee[]
-  createdById   String?
-  createdBy     User?          @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id          String         @id @default(cuid())
+  title       String
+  description String?
+  status      String         @default("PLANNED")
+  priority    String         @default("MEDIUM")
+  sortOrder   Int            @default(0)
+  dueDate     DateTime?
+  companyId   String
+  company     Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  assignees   TaskAssignee[]
+  createdById String?
+  createdBy   User?          @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
   @@index([companyId, status])
   @@index([companyId, status, sortOrder])
@@ -526,9 +808,9 @@ model PushSubscription {
 /// Notificação in-app entregue a um usuário (ex: agenda atribuída, tarefa atribuída, convite).
 /// type: AGENDA | TASK | EVENT_INVITE
 model Notification {
-  id        String      @id @default(cuid())
+  id        String       @id @default(cuid())
   userId    String
-  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// AGENDA | TASK | EVENT_INVITE
   type      String
   title     String
@@ -538,35 +820,38 @@ model Notification {
   /// Para type=EVENT_INVITE: referência ao EventInvite correspondente
   inviteId  String?
   invite    EventInvite? @relation(fields: [inviteId], references: [id], onDelete: SetNull)
-  read      Boolean     @default(false)
-  createdAt DateTime    @default(now())
+  read      Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  /// Chave de deduplicação — evita duplicatas quando send-reminders roda várias vezes.
+  /// Formato para AGENDA_REMINDER: "eventId:userId:leadMin"
+  dedupeKey String?      @unique
 
   @@index([userId, read, createdAt])
 }
 
 /// Documento armazenado no object storage, vinculado a um escritório.
 model Document {
-  id           String   @id @default(cuid())
+  id           String     @id @default(cuid())
   /// Nome amigável exibido ao usuário (pode ser renomeado)
   name         String
   /// Chave do objeto no bucket (ex: /replit-objstore-.../uploads/uuid)
   objectKey    String
   /// URL pública/GCS do objeto (referência permanente, sem expiração)
-  fileUrl      String   @default("")
+  fileUrl      String     @default("")
   /// Tipo MIME original do arquivo
-  mimeType     String   @default("application/octet-stream")
+  mimeType     String     @default("application/octet-stream")
   /// Tamanho em bytes
-  size         Int      @default(0)
+  size         Int        @default(0)
   companyId    String
-  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company      Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
   uploadedById String
-  uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  uploadedBy   User       @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
   /// Cliente (User com role=CLIENT) ao qual este documento pertence
   clientId     String?
-  clientOwner  User?    @relation("ClientDocuments", fields: [clientId], references: [id], onDelete: Cascade)
-  contracts        Contract[]
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  clientOwner  User?      @relation("ClientDocuments", fields: [clientId], references: [id], onDelete: Cascade)
+  contracts    Contract[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   @@index([companyId, createdAt])
   @@index([clientId])
@@ -576,19 +861,19 @@ model Document {
 /// financeiros (valor, entrada, parcelas) ficam no FinancialAgreement
 /// vinculado via ContractAgreement (M2M).
 model Contract {
-  id                String               @id @default(cuid())
-  name              String
-  startDate         DateTime
-  clientId          String
-  client            User                 @relation("ClientContracts", fields: [clientId], references: [id], onDelete: Cascade)
-  companyId         String
-  company           Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id         String              @id @default(cuid())
+  name       String
+  startDate  DateTime
+  clientId   String
+  client     User                @relation("ClientContracts", fields: [clientId], references: [id], onDelete: Cascade)
+  companyId  String
+  company    Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   /// Documento associado ao contrato (opcional)
-  documentId        String?
-  document          Document?            @relation(fields: [documentId], references: [id], onDelete: SetNull)
-  agreements        ContractAgreement[]
-  createdAt         DateTime             @default(now())
-  updatedAt         DateTime             @updatedAt
+  documentId String?
+  document   Document?           @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  agreements ContractAgreement[]
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
 
   @@index([clientId])
   @@index([companyId])
@@ -596,20 +881,20 @@ model Contract {
 
 /// Acordo financeiro do cliente. Pode cobrir um ou mais contratos.
 model FinancialAgreement {
-  id                String                @id @default(cuid())
+  id                String                 @id @default(cuid())
   name              String
   startDate         DateTime
   totalValue        Float
-  downPayment       Float                 @default(0)
-  installmentsCount Int                   @default(0)
+  downPayment       Float                  @default(0)
+  installmentsCount Int                    @default(0)
   clientId          String
-  client            User                  @relation("ClientAgreements", fields: [clientId], references: [id], onDelete: Cascade)
+  client            User                   @relation("ClientAgreements", fields: [clientId], references: [id], onDelete: Cascade)
   companyId         String
-  company           Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company           Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
   installments      AgreementInstallment[]
   contracts         ContractAgreement[]
-  createdAt         DateTime              @default(now())
-  updatedAt         DateTime              @updatedAt
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
 
   @@index([clientId])
   @@index([companyId])
@@ -617,27 +902,26 @@ model FinancialAgreement {
 
 /// Parcela de um acordo financeiro.
 model AgreementInstallment {
-  id           String              @id @default(cuid())
-  agreementId  String
-  agreement    FinancialAgreement  @relation(fields: [agreementId], references: [id], onDelete: Cascade)
-  sequence     Int
-  dueDate      DateTime
-  amount       Float
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
+  id          String             @id @default(cuid())
+  agreementId String
+  agreement   FinancialAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  sequence    Int
+  dueDate     DateTime
+  amount      Float
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   @@index([agreementId, sequence])
 }
 
 /// Junção M2M entre Contract e FinancialAgreement.
 model ContractAgreement {
-  contractId   String
-  contract     Contract            @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  agreementId  String
-  agreement    FinancialAgreement  @relation(fields: [agreementId], references: [id], onDelete: Cascade)
-  createdAt    DateTime            @default(now())
+  contractId  String
+  contract    Contract           @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  agreementId String
+  agreement   FinancialAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  createdAt   DateTime           @default(now())
 
   @@id([contractId, agreementId])
   @@index([agreementId])
 }
-

@@ -76,23 +76,17 @@ export function DocumentsCrud({ initialDocs, canDelete, clientId }: Props) {
     setUploadError(null);
 
     try {
-      const res = await fetch("/api/documents/request-url", {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/documents/upload", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: file.name, size: file.size, mimeType: file.type }),
+        body: formData,
       });
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? "Falha ao obter URL de upload.");
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "Falha ao fazer upload.");
       }
-      const { uploadUrl, objectKey, fileUrl } = await res.json();
-
-      const putRes = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type || "application/octet-stream" },
-        body: file,
-      });
-      if (!putRes.ok) throw new Error("Falha ao enviar arquivo para o storage.");
+      const { objectKey, fileUrl } = await res.json();
 
       const newDoc = await saveDocumentAction({
         name: file.name,

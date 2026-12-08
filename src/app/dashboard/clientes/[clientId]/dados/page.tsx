@@ -41,6 +41,8 @@ export default async function ClientDadosPage({
     address: client.address,
     companyId: client.companyId,
     companyName: client.company?.name ?? null,
+    processDataProvider: (client.processDataProvider === "JUDIT" ? "JUDIT" : "DATAJUD") as "DATAJUD" | "JUDIT",
+    juditTrackingDefault: client.juditTrackingDefault,
   };
 
   return (
@@ -49,7 +51,11 @@ export default async function ClientDadosPage({
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <ClientDadosForm
           client={clientItem}
-          companies={companies.map((c) => ({ id: c.id, name: c.name }))}
+          companies={companies.map((c) => ({
+            id: c.id,
+            name: c.name,
+            defaultDataProvider: c.defaultDataProvider === "JUDIT" ? "JUDIT" : "DATAJUD",
+          }))}
           canSelectCompany={isAdmin}
           clientId={clientId}
         />

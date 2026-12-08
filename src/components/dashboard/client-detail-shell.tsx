@@ -2,10 +2,8 @@
 
 import { useState, type ComponentType, type SVGProps } from "react";
 import Link from "next/link";
-import { ClientEditForm, type ClientItem } from "@/components/crud/clients-crud";
+import { ClientEditForm, type ClientCompanyOption, type ClientItem } from "@/components/crud/clients-crud";
 import { AppModal } from "@/components/ui/app-modal";
-
-type Company = { id: string; name: string };
 
 type SectionId = "dados" | "contatos" | "documentos" | "contratos" | "acordo-financeiro" | "processos";
 
@@ -32,7 +30,7 @@ export function ClientDetailShell({
   counts,
 }: {
   client: ClientItem;
-  companies: Company[];
+  companies: ClientCompanyOption[];
   canSelectCompany: boolean;
   counts: {
     contacts: number;

@@ -72,6 +72,7 @@ export function OfficeAgenda({
   blocks = [],
   canManageBlocks = false,
   readOnly = false,
+  defaultLeadMinutes = null,
 }: {
   companyId: string;
   currentUserId: string;
@@ -83,6 +84,8 @@ export function OfficeAgenda({
   blocks?: AgendaBlockItem[];
   canManageBlocks?: boolean;
   readOnly?: boolean;
+  /** Minutos de antecedência padrão do perfil do usuário (usado no formulário de novo evento). */
+  defaultLeadMinutes?: number | null;
 }) {
   const [view, setView] = useState<"day" | "week" | "month">("week");
   const [anchorDate, setAnchorDate] = useState(new Date());
@@ -548,6 +551,7 @@ export function OfficeAgenda({
           submitLabel="Criar"
           action={createAgendaEvent}
           slotDefaults={createSlot ?? undefined}
+          defaultLeadMinutes={defaultLeadMinutes}
           onSubmitted={() => {
             setOpenCreate(false);
             setCreateSlot(null);
@@ -1468,6 +1472,7 @@ function EventForm({
   action,
   initial,
   slotDefaults,
+  defaultLeadMinutes = null,
   onSubmitted,
   onDelete,
 }: {
@@ -1481,6 +1486,8 @@ function EventForm({
   initial?: EventItem;
   /** Preenchimento ao criar a partir de um clique na grade (30 min). */
   slotDefaults?: { startIso: string; endIso: string };
+  /** Minutos de antecedência padrão do perfil do usuário, usado quando o evento não tem alarme próprio. */
+  defaultLeadMinutes?: number | null;
   onSubmitted: () => void;
   onDelete?: () => void;
 }) {
@@ -1584,7 +1591,13 @@ function EventForm({
           await action(formData);
           onSubmitted();
         } catch (e) {
-          setError(e instanceof Error ? e.message : "Não foi possível salvar o compromisso");
+          // Em produção, Next.js substitui o e.message da server action por uma
+          // mensagem genérica. Por isso usamos sempre uma mensagem amigável aqui.
+          const raw = e instanceof Error ? e.message : "";
+          const isNextGeneric = raw.includes("Server Components") || raw.includes("digest");
+          setError(isNextGeneric
+            ? "Não foi possível salvar o compromisso. Verifique os dados e tente novamente."
+            : (raw || "Não foi possível salvar o compromisso."));
         }
       }}
       className="flex flex-col gap-0"
@@ -1681,7 +1694,10 @@ function EventForm({
         </div>
 
         {/* Alarm selector */}
-        <AlarmSelector defaultValue={initial?.reminderMinutes ?? null} />
+        <AlarmSelector
+          defaultValue={initial?.reminderMinutes ?? null}
+          defaultLeadMinutes={defaultLeadMinutes}
+        />
       </div>
 
       {/* ─── Tab 1: Participantes e Local ─── */}
@@ -1824,8 +1840,19 @@ function displayToMinutes(value: number, unit: AlarmUnit): number {
   return value;
 }
 
-function AlarmSelector({ defaultValue }: { defaultValue: number | null }) {
-  const init = defaultValue != null ? minutesToDisplay(defaultValue) : minutesToDisplay(30);
+function AlarmSelector({
+  defaultValue,
+  defaultLeadMinutes = null,
+}: {
+  defaultValue: number | null;
+  /** Minutos de antecedência padrão do perfil do usuário, usado como fallback para novos eventos. */
+  defaultLeadMinutes?: number | null;
+}) {
+  // Para novos eventos (defaultValue === null), usa a preferência do perfil
+  // do usuário (defaultLeadMinutes). Caso não haja preferência, usa 30 min.
+  // Para eventos existentes, usa o valor salvo no banco.
+  const effectiveDefault = defaultValue ?? defaultLeadMinutes ?? 30;
+  const init = minutesToDisplay(effectiveDefault);
   const [enabled, setEnabled] = useState(true);
   const [inputValue, setInputValue] = useState(String(init.value));
   const [unit, setUnit] = useState<AlarmUnit>(init.unit);

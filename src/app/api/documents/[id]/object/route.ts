@@ -30,9 +30,9 @@ export async function DELETE(
     return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
   }
 
-  // Clientes só podem excluir documentos que eles próprios enviaram
+  // Clientes só podem excluir documentos vinculados ao seu próprio perfil
   if (user.role === ROLES.CLIENT) {
-    if (doc.clientId !== user.id || doc.uploadedById !== user.id) {
+    if (doc.clientId !== user.id) {
       return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
     }
   }

@@ -28,7 +28,7 @@ const roleLabels: Record<string, string> = {
 
 const DEFAULT_GRADIENT = "linear-gradient(160deg, #0d1f32 0%, #0a2540 100%)";
 
-const CONFIG_ROUTES = ["/dashboard/salas", "/dashboard/configuracoes/email", "/dashboard/configuracoes/aparencia", "/dashboard/configuracoes/pje"];
+const CONFIG_ROUTES = ["/dashboard/usuarios", "/dashboard/salas", "/dashboard/configuracoes/email", "/dashboard/configuracoes/aparencia", "/dashboard/configuracoes/provedores", "/dashboard/configuracoes/credenciais"];
 
 function getInitials(name: string | null | undefined) {
   return (name ?? "?")
@@ -197,14 +197,15 @@ export function DashboardShell({
     ...(canSeeTasks ? [{ href: "/dashboard/processos", label: "Processos", icon: ProcessIcon }] : []),
     // Cliente acessa "Meu Processo" pelo card do hub em /dashboard, não pelo sidebar.
     ...(isAdmin ? [{ href: "/dashboard/empresas", label: "Escritórios", icon: BuildingIcon }] : []),
-    ...(canManageUsers ? [{ href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon }] : []),
     ...(canSeeClients ? [{ href: "/dashboard/clientes", label: "Clientes", icon: ClientIcon }] : []),
   ];
 
   const configSubItems = [
+    ...(canManageUsers ? [{ href: "/dashboard/usuarios", label: "Usuários", icon: UsersIcon }] : []),
     ...(canSeeTasks ? [{ href: "/dashboard/salas", label: "Salas", icon: RoomIcon }] : []),
     ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/email", label: "E-mail", icon: MailIcon }] : []),
-    ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/pje", label: "Integração PJe", icon: GavelIcon }] : []),
+    ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/provedores", label: "Provedores de Dados", icon: DatabaseIcon }] : []),
+    ...(canSeeTasks ? [{ href: "/dashboard/configuracoes/credenciais", label: "Credenciais", icon: UserIcon }] : []),
     ...(canCustomizeTheme ? [{ href: "/dashboard/configuracoes/aparencia", label: "Aparência", icon: PaletteIcon }] : []),
   ];
 
@@ -511,6 +512,16 @@ function PaletteIcon({ className = "h-4 w-4" }: NavIconProps) {
       <circle cx="8.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
       <circle cx="14" cy="5.5" r="1" fill="currentColor" stroke="none" />
       <circle cx="18" cy="8" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function DatabaseIcon({ className = "h-4 w-4" }: NavIconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <ellipse cx="12" cy="5" rx="9" ry="3" />
+      <path d="M3 5v6c0 1.657 4.03 3 9 3s9-1.343 9-3V5" />
+      <path d="M3 11v6c0 1.657 4.03 3 9 3s9-1.343 9-3v-6" />
     </svg>
   );
 }

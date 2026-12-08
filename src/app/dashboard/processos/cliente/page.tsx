@@ -2,7 +2,7 @@ import { requireSession } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { ROLES } from "@/lib/roles";
 import { redirect } from "next/navigation";
-import { ClientProcessView, type ClientProcessItem } from "@/components/processos/client-process-view";
+import { ClientProcessView, type ClientProcessSummary } from "@/components/processos/client-process-view";
 import { ClientPortalSectionHeader } from "@/components/client-portal/section-header";
 
 export default async function MeuProcessoPage() {
@@ -11,63 +11,62 @@ export default async function MeuProcessoPage() {
 
   if (role !== ROLES.CLIENT) redirect("/dashboard/processos");
 
-  const rawProcesses = await prisma.process.findMany({
-    where: {
-      clientId: userId,
-      companyId: userCompanyId ?? "__none__",
-    },
-    orderBy: { createdAt: "desc" },
-    include: {
-      assignees: { include: { user: { select: { name: true } } } },
-      steps: {
-        where: { visibleToClient: true },
-        orderBy: { sortOrder: "asc" },
-        include: {
-          documents: {
-            orderBy: { createdAt: "desc" },
-            include: { uploadedBy: { select: { name: true } } },
-          },
+  const [rawProcesses, company, currentUser] = await Promise.all([
+    prisma.process.findMany({
+      where: {
+        companyId: userCompanyId ?? "__none__",
+        OR: [
+          { clientId: userId },
+          { interestedClients: { some: { userId } } },
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+      include: {
+        assignees: { include: { user: { select: { name: true } } } },
+        parties: { orderBy: [{ pole: "asc" }, { sortOrder: "asc" }], select: { pole: true, name: true } },
+        _count: { select: { steps: { where: { visibleToClient: true } } } },
+        steps: {
+          where: { visibleToClient: true },
+          orderBy: { occurredAt: "desc" },
+          take: 1,
+          select: { occurredAt: true },
         },
       },
-    },
-  });
+    }),
+    prisma.company.findUnique({
+      where: { id: userCompanyId ?? "__none__" },
+      select: { name: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true },
+    }),
+  ]);
 
-  const processes: ClientProcessItem[] = rawProcesses.map((p) => ({
+  const processes: ClientProcessSummary[] = rawProcesses.map((p) => ({
     id: p.id,
     title: p.title,
     number: p.number,
     status: p.status,
     assigneeNames: p.assignees.map((a) => a.user.name),
+    parties: p.parties.map((pp) => ({ pole: pp.pole as "ACTIVE" | "PASSIVE", name: pp.name })),
     createdAt: p.createdAt.toISOString(),
-    caseValue: p.caseValueVisible ? p.caseValue : null,
-    phase: p.phase,
     legalArea: p.legalArea,
+    phase: p.phase,
     tribunal: p.tribunal,
     vara: p.vara,
-    lastDatajudSyncAt: p.lastDatajudSyncAt ? p.lastDatajudSyncAt.toISOString() : null,
-    steps: p.steps.map((s) => ({
-      id: s.id,
-      title: s.title,
-      description: s.description,
-      occurredAt: s.occurredAt.toISOString(),
-      visibleToClient: s.visibleToClient,
-      sortOrder: s.sortOrder,
-      source: s.source,
-      documents: s.documents.map((d) => ({
-        id: d.id,
-        name: d.name,
-        mimeType: d.mimeType,
-        size: d.size,
-        createdAt: d.createdAt.toISOString(),
-        uploadedByName: d.uploadedBy?.name ?? null,
-      })),
-    })),
+    stepCount: p._count.steps,
+    lastStepAt: p.steps[0]?.occurredAt.toISOString() ?? null,
   }));
 
   return (
     <div className="mx-auto max-w-4xl">
       <ClientPortalSectionHeader title="Meus Processos" />
-      <ClientProcessView processes={processes} />
+      <ClientProcessView
+        processes={processes}
+        officeName={company?.name ?? ""}
+        clientName={currentUser?.name ?? ""}
+      />
     </div>
   );
 }

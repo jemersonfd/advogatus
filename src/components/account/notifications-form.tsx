@@ -223,9 +223,12 @@ export function NotificationsForm({ initial }: { initial: Initial }) {
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
   const [busy, setBusy] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
+  const [testingPush, setTestingPush] = useState(false);
+  const [testingLocal, setTestingLocal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [showDeniedModal, setShowDeniedModal] = useState(false);
+  const [companyIconUrl, setCompanyIconUrl] = useState("/icons/icon-192.png");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -238,6 +241,13 @@ export function NotificationsForm({ initial }: { initial: Initial }) {
     if (perm === "denied") {
       setShowDeniedModal(true);
     }
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/pwa/my-icon")
+      .then((r) => r.json())
+      .then((d: { iconUrl?: string }) => { if (d.iconUrl) setCompanyIconUrl(d.iconUrl); })
+      .catch(() => {});
   }, []);
 
   function clearMessages() {
@@ -351,6 +361,86 @@ export function NotificationsForm({ initial }: { initial: Initial }) {
       setError(err instanceof Error ? err.message : "Erro ao desativar notificações.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleTestPush() {
+    clearMessages();
+    setTestingPush(true);
+    try {
+      const res = await fetch("/api/push/test", { method: "POST" });
+      const data = await res.json() as {
+        sent?: number;
+        total?: number;
+        error?: string;
+        notification?: { id: string; title: string; message: string; link: string | null };
+      };
+      if (!res.ok || data.error) {
+        setError(data.error ?? "Erro ao enviar notificação de teste.");
+        return;
+      }
+
+      // Sinaliza o bell da topbar para atualizar imediatamente
+      window.dispatchEvent(new CustomEvent("notifications:refresh"));
+
+      // Tenta exibir diretamente via Service Worker (caminho mais confiável no Chrome)
+      if (data.notification && "serviceWorker" in navigator && Notification.permission === "granted") {
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          await reg.showNotification(data.notification.title, {
+            body: data.notification.message,
+            icon: companyIconUrl,
+            badge: "/icons/icon-192.png",
+            tag: data.notification.id,
+            data: { url: data.notification.link ?? "/dashboard/agenda" },
+          });
+          setSavedMsg("✅ Notificação criada e exibida! O badge na topbar também foi atualizado.");
+          return;
+        } catch (swErr) {
+          const errMsg = swErr instanceof Error ? swErr.message : String(swErr);
+          setError(`Push criado no banco (badge da topbar atualizado), mas o browser bloqueou a exibição popup: ${errMsg}. Verifique as configurações de notificação do Chrome e do sistema operacional.`);
+          return;
+        }
+      }
+
+      if (Notification.permission !== "granted") {
+        setError(`Notificação criada no banco (badge da topbar atualizado), mas permissão de notificação está "${Notification.permission}". Reative as notificações para receber popups.`);
+        return;
+      }
+
+      setSavedMsg("✅ Notificação criada — o badge na topbar foi atualizado.");
+    } catch {
+      setError("Erro de rede ao testar notificação.");
+    } finally {
+      setTestingPush(false);
+    }
+  }
+
+  async function handleTestLocal() {
+    clearMessages();
+    setTestingLocal(true);
+    try {
+      if (!("serviceWorker" in navigator)) {
+        setError("Este browser não suporta Service Worker.");
+        return;
+      }
+      if (Notification.permission !== "granted") {
+        setError(`Permissão de notificação: "${Notification.permission}". Reative as notificações primeiro.`);
+        return;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification("🔔 Teste local — Jurídico Online", {
+        body: "Se apareceu, o Service Worker está funcionando corretamente.",
+        icon: companyIconUrl,
+        badge: "/icons/icon-192.png",
+        tag: "local-test-" + Date.now(),
+      });
+      setSavedMsg("✅ Notificação local exibida com sucesso! O Service Worker está ativo.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(`❌ Falha no teste local: ${msg}`);
+    } finally {
+      setTestingLocal(false);
     }
   }
 
@@ -476,12 +566,34 @@ export function NotificationsForm({ initial }: { initial: Initial }) {
           </div>
         )}
 
-        <div className="mt-5 flex justify-end">
+        <div className="mt-5 flex items-center justify-between gap-3 flex-wrap">
+          {enabled && (
+            <div className="flex gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={handleTestLocal}
+                disabled={testingLocal || busy}
+                title="Testa se o Service Worker consegue exibir notificação localmente, sem envolver servidores push"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                {testingLocal ? "Testando SW…" : "🔔 Testar SW local"}
+              </button>
+              <button
+                type="button"
+                onClick={handleTestPush}
+                disabled={testingPush || busy}
+                title="Envia um push real pelo servidor e tenta exibir via Service Worker"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                {testingPush ? "Enviando…" : "📡 Testar push completo"}
+              </button>
+            </div>
+          )}
           <button
             type="button"
             onClick={handleSavePrefs}
             disabled={savingPrefs || busy}
-            className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60"
+            className="ml-auto rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60"
           >
             {savingPrefs ? "Salvando..." : "Salvar antecedência"}
           </button>

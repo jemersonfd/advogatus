@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createClient, deleteClient, updateClient } from "@/app/actions/clients";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import { ClientProcessMatcher } from "@/components/dashboard/client-process-matcher";
 import { useMemo, useState } from "react";
 
 function maskCpfCnpj(value: string): string {
@@ -26,7 +27,12 @@ function maskPhone(value: string): string {
   return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
 }
 
-type Company = { id: string; name: string };
+type DataProvider = "DATAJUD" | "JUDIT";
+export type ClientCompanyOption = {
+  id: string;
+  name: string;
+  defaultDataProvider: DataProvider;
+};
 export type ClientItem = {
   id: string;
   name: string;
@@ -37,6 +43,8 @@ export type ClientItem = {
   cpfCnpj: string | null;
   companyId: string | null;
   companyName: string | null;
+  processDataProvider: DataProvider;
+  juditTrackingDefault: boolean;
 };
 
 export function ClientsCrud({
@@ -45,7 +53,7 @@ export function ClientsCrud({
   canSelectCompany,
 }: {
   clients: ClientItem[];
-  companies: Company[];
+  companies: ClientCompanyOption[];
   canSelectCompany: boolean;
 }) {
   const [openCreate, setOpenCreate] = useState(false);
@@ -151,14 +159,18 @@ export function ClientsCrud({
                   </Link>
                   <div className="flex items-center justify-between border-t border-slate-100 dark:border-darkline px-5 py-3">
                     <span className="text-xs text-slate-400 dark:text-slate-500">@{c.username}</span>
-                    <button
-                      type="button"
-                      onClick={() => setDeleting(c)}
-                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
-                      title="Excluir"
-                    >
-                      <TrashIcon />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <ClientProcessMatcher clientId={c.id} clientName={c.name} cpfCnpj={c.cpfCnpj} />
+                      <button
+                        type="button"
+                        onClick={() => setDeleting(c)}
+                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                        title="Excluir"
+                        aria-label={`Excluir ${c.name}`}
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -176,7 +188,7 @@ export function ClientsCrud({
                   {canSelectCompany && (
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Escritório</th>
                   )}
-                  <th className="px-4 py-3" />
+                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-darkline">
@@ -210,15 +222,19 @@ export function ClientsCrud({
                           {c.companyName ?? <span className="text-slate-300 dark:text-slate-600">—</span>}
                         </td>
                       )}
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-2">
+                        <ClientProcessMatcher clientId={c.id} clientName={c.name} cpfCnpj={c.cpfCnpj} />
                         <button
                           type="button"
                           onClick={() => setDeleting(c)}
                           className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
                           title="Excluir"
+                          aria-label={`Excluir ${c.name}`}
                         >
                           <TrashIcon />
                         </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -285,11 +301,14 @@ function FormTabs({ active, onChange }: { active: TabId; onChange: (t: TabId) =>
 
 /* ── Create form ── */
 
-function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
+function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { companies: ClientCompanyOption[]; canSelectCompany: boolean; onSubmitted: () => void }) {
   const [tab, setTab] = useState<TabId>("pessoal");
   const [cpfCnpj, setCpfCnpj] = useState("");
   const [phone, setPhone] = useState("");
   const defaultCompanyId = !canSelectCompany && companies.length === 1 ? companies[0].id : "";
+  const [selectedCompanyId, setSelectedCompanyId] = useState(defaultCompanyId);
+  const [processDataProvider, setProcessDataProvider] = useState<DataProvider>("DATAJUD");
+  const [juditTrackingDefault, setJuditTrackingDefault] = useState(false);
 
   return (
     <form action={async (fd) => { await createClient(fd); onSubmitted(); }}>
@@ -314,13 +333,56 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
         {canSelectCompany ? (
           <div>
             <label className={labelCls}>Escritório</label>
-            <select name="companyId" required defaultValue={defaultCompanyId} className={inputCls}>
+            <select
+              name="companyId"
+              required
+              value={selectedCompanyId}
+              onChange={(event) => {
+                const companyId = event.target.value;
+                setSelectedCompanyId(companyId);
+                setProcessDataProvider("DATAJUD");
+                setJuditTrackingDefault(false);
+              }}
+              className={inputCls}
+            >
               <option value="">Selecione...</option>
               {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
         ) : (
           <input type="hidden" name="companyId" value={defaultCompanyId} />
+        )}
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Fonte dos processos deste cliente</label>
+          <select
+            name="processDataProvider"
+            value={processDataProvider}
+            onChange={(event) => setProcessDataProvider(event.target.value as DataProvider)}
+            className={inputCls}
+          >
+            <option value="DATAJUD">DataJud (CNJ)</option>
+            <option value="JUDIT">Judit</option>
+          </select>
+          <p className="mt-1 text-xs text-slate-500">
+            Novos clientes começam em DataJud; você pode escolher Judit para este cliente. Isso não ativa consultas recorrentes, que exigem ativação separada por processo.
+          </p>
+        </div>
+        {processDataProvider === "JUDIT" && (
+          <div className="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm font-medium text-amber-900">
+              <input
+                type="checkbox"
+                name="juditTrackingDefault"
+                checked={juditTrackingDefault}
+                onChange={(event) => setJuditTrackingDefault(event.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded accent-amber-700"
+              />
+              <span>Usar monitoramento Judit como padrão para novos processos deste cliente</span>
+            </label>
+            <p className="mt-1 pl-6 text-xs text-amber-800">
+              Não altera processos existentes. Cada novo processo pedirá confirmação antes de ativar o monitoramento permanente e diário.
+            </p>
+          </div>
         )}
         <div className="sm:col-span-2 flex justify-end pt-2">
           <button
@@ -359,13 +421,19 @@ function ClientCreateForm({ companies, canSelectCompany, onSubmitted }: { compan
 
 /* ── Edit form ── */
 
-export function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { client: ClientItem; companies: Company[]; canSelectCompany: boolean; onSubmitted: () => void }) {
+export function ClientEditForm({ client, companies, canSelectCompany, onSubmitted }: { client: ClientItem; companies: ClientCompanyOption[]; canSelectCompany: boolean; onSubmitted: () => void }) {
   const [tab, setTab] = useState<TabId>("pessoal");
   const [cpfCnpj, setCpfCnpj] = useState(maskCpfCnpj(client.cpfCnpj ?? ""));
   const [phone, setPhone] = useState(maskPhone(client.phone ?? ""));
+  const [processDataProvider, setProcessDataProvider] = useState<DataProvider>(client.processDataProvider);
+  const [juditTrackingDefault, setJuditTrackingDefault] = useState(client.juditTrackingDefault);
 
   return (
-    <form action={async (fd) => { await updateClient(fd); onSubmitted(); }}>
+    <form action={async (fd) => {
+      const result = await updateClient(fd);
+      if (result.warning) window.alert(result.warning);
+      onSubmitted();
+    }}>
       <input type="hidden" name="id" value={client.id} />
       <FormTabs active={tab} onChange={setTab} />
 
@@ -395,6 +463,44 @@ export function ClientEditForm({ client, companies, canSelectCompany, onSubmitte
           </div>
         ) : (
           <input type="hidden" name="companyId" value={client.companyId ?? ""} />
+        )}
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Fonte padrão dos processos deste cliente</label>
+          <select
+            name="processDataProvider"
+            value={processDataProvider}
+            onChange={(event) => {
+              const nextProvider = event.target.value as DataProvider;
+              setProcessDataProvider(nextProvider);
+              if (nextProvider !== "JUDIT") setJuditTrackingDefault(false);
+            }}
+            className={inputCls}
+          >
+            <option value="DATAJUD">DataJud (CNJ)</option>
+            <option value="JUDIT">Judit</option>
+          </select>
+          <p className="mt-1 text-xs text-slate-500">
+            Processos sem monitoramento ativo herdarão esta fonte. Processos com monitoramento permanente continuam explicitamente na Judit; a nova fonte vale para processos futuros.
+          </p>
+        </div>
+        {processDataProvider === "JUDIT" ? (
+          <div className="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm font-medium text-amber-900">
+              <input
+                type="checkbox"
+                name="juditTrackingDefault"
+                checked={juditTrackingDefault}
+                onChange={(event) => setJuditTrackingDefault(event.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded accent-amber-700"
+              />
+              <span>Usar monitoramento Judit como padrão para novos processos deste cliente</span>
+            </label>
+            <p className="mt-1 pl-6 text-xs text-amber-800">
+              Só vale para processos novos; não desativa os monitoramentos permanentes já ativos.
+            </p>
+          </div>
+        ) : (
+          <input type="hidden" name="juditTrackingDefault" value="false" />
         )}
         <div className="sm:col-span-2 flex justify-end pt-2">
           <button

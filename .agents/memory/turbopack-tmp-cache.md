@@ -1,21 +1,18 @@
 ---
-name: Turbopack cache em /tmp
-description: Por que e como o cache Turbopack foi movido para /tmp para dev no Replit.
+name: Turbopack /tmp cache for dev performance
+description: Mover o cache do Turbopack para disco local (/tmp) melhora drasticamente o tempo de compilação em dev no Replit.
 ---
 
 ## Regra
+Verificar o caminho efetivo do `distDir` nos logs e no Git antes de assumir que `NEXT_DIST_DIR=/tmp/next` usa o `/tmp` do sistema. Neste workspace ele apareceu como `workspace/tmp/next`, no filesystem de rede.
 
-No modo dev, o cache do Turbopack (distDir) deve ficar em `/tmp/next`, não em `.next`.
+## Por que funciona
+O filesystem de rede do Replit é lento e um diretório temporário realmente local pode acelerar compilações. Porém, o valor absoluto configurado pode ser resolvido dentro do workspace pelo `distDir`, gerando muitos arquivos no Git sem o ganho esperado.
 
-**Why:** O workspace do Replit usa um filesystem de rede (`/dev/vde`). O próprio Turbopack detecta e avisa: "Slow filesystem detected. The benchmark took 342-359ms." O cache `.next/dev` cresceu para 1.5GB na rede, causando latências altíssimas em toda compilação.
+## Como aplicar
+- Confira o caminho indicado pelo aviso do Next/Turbopack e `git status` antes de limpar ou aceitar a alteração do script.
+- Use uma localização temporária que o Next resolva fora do workspace; confirme que ela não aparece como arquivos gerados no repositório.
 
-**How to apply:**
-- `package.json` → `"dev": "NEXT_DIST_DIR=/tmp/next next dev -p 5000 -H 0.0.0.0"`
-- `next.config.ts` → `distDir: process.env.NEXT_DIST_DIR ?? ".next"`
-- O build/start de produção continuam usando `.next` normalmente (sem a env var)
-- `/tmp` é volátil (perdido no restart), mas o cache de dev já é regenerado em cada restart
-
-## O que NÃO fazer
-
-- Não rodar `tsc --noEmit` — sempre dá timeout (>120s) neste projeto. Usar erros do HMR/Turbopack em vez disso.
-- Não deixar o cache crescer em `.next/dev` — se necessário, rodar `rm -rf .next/dev`.
+## Gotcha
+- Next.js adiciona entradas do diretório de build ao `tsconfig.json` automaticamente — isso é esperado e necessário para tipos.
+- Ao reiniciar após problemas de CSS, remova apenas o diretório de build efetivo e `.next`; confirme os caminhos antes de apagar.
